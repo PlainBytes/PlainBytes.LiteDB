@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Buffers;
+using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using static PlainBytes.LiteDB.Constants;
 
 namespace PlainBytes.LiteDB.Engine
@@ -126,6 +129,55 @@ namespace PlainBytes.LiteDB.Engine
         public int Write(byte[] buffer) => this.Write(buffer, 0, buffer.Length);
 
         /// <summary>
+        /// Write bytes from span into segments (same semantics as Write(byte[], int, int))
+        /// </summary>
+        private int Write(ReadOnlySpan<byte> buffer)
+        {
+            var bufferPosition = 0;
+            var count = buffer.Length;
+
+            while (bufferPosition < count)
+            {
+                var bytesLeft = _current.Count - _currentPosition;
+                var bytesToCopy = Math.Min(count - bufferPosition, bytesLeft);
+
+                buffer.Slice(bufferPosition, bytesToCopy).CopyTo(_current.Array.AsSpan(_current.Offset + _currentPosition, bytesToCopy));
+
+                bufferPosition += bytesToCopy;
+
+                // move position in current segment (and go to next segment if finish)
+                this.MoveForward(bytesToCopy);
+
+                if (_isEOF) break;
+            }
+
+            ENSURE(count == bufferPosition, "current value must fit inside defined buffer");
+
+            return bufferPosition;
+        }
+
+        /// <summary>
+        /// Span to write the next <paramref name="size"/> bytes into: the current segment when they fit in it,
+        /// otherwise <paramref name="scratch"/> (then <see cref="CommitSpan"/> copies it across segments)
+        /// </summary>
+        private Span<byte> GetSpan(int size, Span<byte> scratch) =>
+            _currentPosition + size <= _current.Count
+                ? _current.Array.AsSpan(_current.Offset + _currentPosition, size)
+                : scratch.Slice(0, size);
+
+        private void CommitSpan(Span<byte> written, Span<byte> scratch)
+        {
+            if (written.Overlaps(scratch))
+            {
+                this.Write((ReadOnlySpan<byte>)written);
+            }
+            else
+            {
+                this.MoveForward(written.Length);
+            }
+        }
+
+        /// <summary>
         /// Skip bytes (same as Write but with no array copy)
         /// </summary>
         public int Skip(int count) => this.Write(null, 0, count);
@@ -178,7 +230,7 @@ namespace PlainBytes.LiteDB.Engine
 
                 this.MoveForward(1);
 
-                _bufferPool.Return(buffer, true);
+                _bufferPool.Return(buffer);
             }
         }
 
@@ -210,7 +262,7 @@ namespace PlainBytes.LiteDB.Engine
 
                 this.Write(buffer, 0, count);
 
-                _bufferPool.Return(buffer, true);
+                _bufferPool.Return(buffer);
             }
 
             if (specs)
@@ -223,34 +275,42 @@ namespace PlainBytes.LiteDB.Engine
 
         #region Numbers
 
-        private void WriteNumber<T>(T value, Action<T, byte[], int> toBytes, int size)
+        public void Write(Int32 value)
         {
-            if (_currentPosition + size <= _current.Count)
-            {
-                toBytes(value, _current.Array, _current.Offset + _currentPosition);
-
-                this.MoveForward(size);
-            }
-            else
-            {
-                var buffer = _bufferPool.Rent(size);
-
-                toBytes(value, buffer, 0);
-
-                this.Write(buffer, 0, size);
-
-                _bufferPool.Return(buffer, true);
-            }
+            Span<byte> scratch = stackalloc byte[4];
+            var span = this.GetSpan(4, scratch);
+            BinaryPrimitives.WriteInt32LittleEndian(span, value);
+            this.CommitSpan(span, scratch);
         }
 
-        public void Write(Int32 value) => this.WriteNumber(value, BufferExtensions.ToBytes, 4);
-        public void Write(Int64 value) => this.WriteNumber(value, BufferExtensions.ToBytes, 8);
-        public void Write(UInt32 value) => this.WriteNumber(value, BufferExtensions.ToBytes, 4);
-        public void Write(Double value) => this.WriteNumber(value, BufferExtensions.ToBytes, 8);
+        public void Write(Int64 value)
+        {
+            Span<byte> scratch = stackalloc byte[8];
+            var span = this.GetSpan(8, scratch);
+            BinaryPrimitives.WriteInt64LittleEndian(span, value);
+            this.CommitSpan(span, scratch);
+        }
+
+        public void Write(UInt32 value)
+        {
+            Span<byte> scratch = stackalloc byte[4];
+            var span = this.GetSpan(4, scratch);
+            BinaryPrimitives.WriteUInt32LittleEndian(span, value);
+            this.CommitSpan(span, scratch);
+        }
+
+        public void Write(Double value)
+        {
+            Span<byte> scratch = stackalloc byte[8];
+            var span = this.GetSpan(8, scratch);
+            BinaryPrimitives.WriteDoubleLittleEndian(span, value);
+            this.CommitSpan(span, scratch);
+        }
 
         public void Write(Decimal value)
         {
-            var bits = Decimal.GetBits(value);
+            Span<int> bits = stackalloc int[4];
+            Decimal.GetBits(value, bits);
             this.Write(bits[0]);
             this.Write(bits[1]);
             this.Write(bits[2]);
@@ -276,10 +336,11 @@ namespace PlainBytes.LiteDB.Engine
         /// </summary>
         public void Write(Guid value)
         {
-            // there is no avaiable value.TryWriteBytes (TODO: implement conditional compile)?
-            var bytes = value.ToByteArray();
-
-            this.Write(bytes, 0, 16);
+            // same byte layout as Guid.ToByteArray()
+            Span<byte> scratch = stackalloc byte[16];
+            var span = this.GetSpan(16, scratch);
+            value.TryWriteBytes(span);
+            this.CommitSpan(span, scratch);
         }
 
         /// <summary>
@@ -301,7 +362,7 @@ namespace PlainBytes.LiteDB.Engine
 
                 this.Write(buffer, 0, 12);
 
-                _bufferPool.Return(buffer, true);
+                _bufferPool.Return(buffer);
             }
         }
 
@@ -347,13 +408,21 @@ namespace PlainBytes.LiteDB.Engine
 
             for (var i = 0; i < value.Count; i++)
             {
-                this.WriteElement(i.ToString(), value[i]);
+                this.WriteElement(ArrayIndexKey(i), value[i]);
             }
 
             this.Write((byte)0x00);
 
             return bytesCount;
         }
+
+        private static readonly string[] _arrayIndexKeys = Enumerable.Range(0, 1024).Select(i => i.ToString(CultureInfo.InvariantCulture)).ToArray();
+
+        /// <summary>
+        /// BSON array element name ("0", "1", ...), cached for the first 1024 indexes
+        /// </summary>
+        internal static string ArrayIndexKey(int index) =>
+            (uint)index < (uint)_arrayIndexKeys.Length ? _arrayIndexKeys[index] : index.ToString(CultureInfo.InvariantCulture);
 
         /// <summary>
         /// Write BsonDocument as BSON specs. Returns document bytes count

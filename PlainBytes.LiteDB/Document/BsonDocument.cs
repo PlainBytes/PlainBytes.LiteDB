@@ -9,9 +9,20 @@ namespace PlainBytes.LiteDB
 {
     public class BsonDocument : BsonValue, IDictionary<string, BsonValue>
     {
+        /// <summary>
+        /// Same instance as base RawValue, typed to avoid casts and interface dispatch in hot paths
+        /// </summary>
+        private readonly Dictionary<string, BsonValue> _dict;
+
         public BsonDocument()
-            : base(BsonType.Document, new Dictionary<string, BsonValue>(StringComparer.OrdinalIgnoreCase))
+            : this(new Dictionary<string, BsonValue>(StringComparer.OrdinalIgnoreCase))
         {
+        }
+
+        private BsonDocument(Dictionary<string, BsonValue> dict)
+            : base(BsonType.Document, dict)
+        {
+            _dict = dict;
         }
 
         public BsonDocument(ConcurrentDictionary<string, BsonValue> dict)
@@ -36,7 +47,7 @@ namespace PlainBytes.LiteDB
             }
         }
 
-        public new IDictionary<string, BsonValue> RawValue => base.RawValue as IDictionary<string, BsonValue>;
+        public new IDictionary<string, BsonValue> RawValue => _dict;
 
         /// <summary>
         /// Get/Set position of this document inside database. It's filled when used in Find operation.
@@ -50,11 +61,11 @@ namespace PlainBytes.LiteDB
         {
             get
             {
-                return this.RawValue.GetOrDefault(key, BsonValue.Null);
+                return _dict.TryGetValue(key, out var value) ? value : BsonValue.Null;
             }
             set
             {
-                this.RawValue[key] = value ?? BsonValue.Null;
+                _dict[key] = value ?? BsonValue.Null;
             }
         }
 
@@ -65,19 +76,21 @@ namespace PlainBytes.LiteDB
             // if types are different, returns sort type order
             if (other.Type != BsonType.Document) return this.Type.CompareTo(other.Type);
 
-            var thisKeys = this.Keys.ToArray();
-            var thisLength = thisKeys.Length;
+            var thisLength = _dict.Count;
 
             var otherDoc = other.AsDocument;
-            var otherKeys = otherDoc.Keys.ToArray();
-            var otherLength = otherKeys.Length;
+            var otherLength = otherDoc.Count;
 
             var result = 0;
             var i = 0;
             var stop = Math.Min(thisLength, otherLength);
 
-            for (; 0 == result && i < stop; i++)
-                result = this[thisKeys[i]].CompareTo(otherDoc[thisKeys[i]]);
+            // compare values in this document key order (values of other document are looked up by the same key)
+            using (var e = _dict.GetEnumerator())
+            {
+                for (; 0 == result && i < stop && e.MoveNext(); i++)
+                    result = e.Current.Value.CompareTo(otherDoc[e.Current.Key]);
+            }
 
             // are different
             if (result != 0) return result;
@@ -92,39 +105,40 @@ namespace PlainBytes.LiteDB
 
         #region IDictionary
 
-        public ICollection<string> Keys => this.RawValue.Keys;
+        public ICollection<string> Keys => _dict.Keys;
 
-        public ICollection<BsonValue> Values => this.RawValue.Values;
+        public ICollection<BsonValue> Values => _dict.Values;
 
-        public int Count => this.RawValue.Count;
+        public int Count => _dict.Count;
 
         public bool IsReadOnly => false;
 
-        public bool ContainsKey(string key) => this.RawValue.ContainsKey(key);
+        public bool ContainsKey(string key) => _dict.ContainsKey(key);
 
         /// <summary>
         /// Get all document elements - Return "_id" as first of all (if exists)
         /// </summary>
         public IEnumerable<KeyValuePair<string, BsonValue>> GetElements()
         {
-            if(this.RawValue.TryGetValue("_id", out var id))
+            // note: "_id" lookup is case-insensitive while the exclusion below is ordinal (kept for compatibility)
+            if (_dict.TryGetValue("_id", out var id))
             {
                 yield return new KeyValuePair<string, BsonValue>("_id", id);
             }
 
-            foreach(var item in this.RawValue.Where(x => x.Key != "_id"))
+            foreach (var item in _dict)
             {
-                yield return item;
+                if (item.Key != "_id") yield return item;
             }
         }
 
-        public void Add(string key, BsonValue value) => this.RawValue.Add(key, value ?? BsonValue.Null);
+        public void Add(string key, BsonValue value) => _dict.Add(key, value ?? BsonValue.Null);
 
-        public bool Remove(string key) => this.RawValue.Remove(key);
+        public bool Remove(string key) => _dict.Remove(key);
 
-        public void Clear() => this.RawValue.Clear();
+        public void Clear() => _dict.Clear();
 
-        public bool TryGetValue(string key, out BsonValue value) => this.RawValue.TryGetValue(key, out value);
+        public bool TryGetValue(string key, out BsonValue value) => _dict.TryGetValue(key, out value);
 
         public void Add(KeyValuePair<string, BsonValue> item) => this.Add(item.Key, item.Value);
 
@@ -159,7 +173,7 @@ namespace PlainBytes.LiteDB
 
             var length = 5;
 
-            foreach(var element in this.RawValue)
+            foreach (var element in _dict)
             {
                 length += this.GetBytesCountElement(element.Key, element.Value);
             }

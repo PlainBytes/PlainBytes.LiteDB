@@ -13,7 +13,7 @@ namespace PlainBytes.LiteDB
         /// <summary>
         /// A zero 12-bytes ObjectId
         /// </summary>
-        public static ObjectId Empty => new ObjectId();
+        public static ObjectId Empty { get; } = new ObjectId();
 
         #region Properties
 
@@ -128,6 +128,12 @@ namespace PlainBytes.LiteDB
 
             var bytes = new byte[12];
 
+            // fast path for valid hex; anything else goes through the original parser (same results and exceptions)
+            if (Convert.FromHexString(value, bytes, out _, out _) == System.Buffers.OperationStatus.Done)
+            {
+                return bytes;
+            }
+
             for (var i = 0; i < 24; i += 2)
             {
                 bytes[i / 2] = Convert.ToByte(value.Substring(i, 2), 16);
@@ -222,7 +228,22 @@ namespace PlainBytes.LiteDB
 
         public override string ToString()
         {
-            return BitConverter.ToString(this.ToByteArray()).Replace("-", "").ToLower();
+            Span<byte> bytes = stackalloc byte[12];
+
+            bytes[0] = (byte)(this.Timestamp >> 24);
+            bytes[1] = (byte)(this.Timestamp >> 16);
+            bytes[2] = (byte)(this.Timestamp >> 8);
+            bytes[3] = (byte)(this.Timestamp);
+            bytes[4] = (byte)(this.Machine >> 16);
+            bytes[5] = (byte)(this.Machine >> 8);
+            bytes[6] = (byte)(this.Machine);
+            bytes[7] = (byte)(this.Pid >> 8);
+            bytes[8] = (byte)(this.Pid);
+            bytes[9] = (byte)(this.Increment >> 16);
+            bytes[10] = (byte)(this.Increment >> 8);
+            bytes[11] = (byte)(this.Increment);
+
+            return Convert.ToHexStringLower(bytes);
         }
 
         #endregion

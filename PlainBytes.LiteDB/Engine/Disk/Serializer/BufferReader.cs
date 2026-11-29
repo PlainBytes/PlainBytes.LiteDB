@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Buffers;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using static PlainBytes.LiteDB.Constants;
@@ -125,6 +126,56 @@ namespace PlainBytes.LiteDB.Engine
         }
 
         /// <summary>
+        /// Read bytes from source and copy into span (same semantics as Read(byte[], int, int))
+        /// </summary>
+        private int Read(Span<byte> buffer)
+        {
+            var bufferPosition = 0;
+            var count = buffer.Length;
+
+            while (bufferPosition < count)
+            {
+                var bytesLeft = _current.Count - _currentPosition;
+                var bytesToCopy = Math.Min(count - bufferPosition, bytesLeft);
+
+                _current.Array.AsSpan(_current.Offset + _currentPosition, bytesToCopy).CopyTo(buffer.Slice(bufferPosition));
+
+                bufferPosition += bytesToCopy;
+
+                // move position in current segment (and go to next segment if finish)
+                this.MoveForward(bytesToCopy);
+
+                if (_isEOF) break;
+            }
+
+            ENSURE(count == bufferPosition, "current value must fit inside defined buffer");
+
+            return bufferPosition;
+        }
+
+        /// <summary>
+        /// Returns the next <paramref name="size"/> bytes: a slice of the current segment when they fit in it,
+        /// otherwise they are copied (across segments) into <paramref name="scratch"/>.
+        /// </summary>
+        private ReadOnlySpan<byte> ReadSpan(int size, Span<byte> scratch)
+        {
+            if (_currentPosition + size <= _current.Count)
+            {
+                var span = new ReadOnlySpan<byte>(_current.Array, _current.Offset + _currentPosition, size);
+
+                this.MoveForward(size);
+
+                return span;
+            }
+
+            var target = scratch.Slice(0, size);
+
+            this.Read(target);
+
+            return target;
+        }
+
+        /// <summary>
         /// Skip bytes (same as Read but with no array copy)
         /// </summary>
         public int Skip(int count) => this.Read(null, 0, count);
@@ -162,14 +213,14 @@ namespace PlainBytes.LiteDB.Engine
             }
             else
             {
-                // rent a buffer to be re-usable
+                // rent a buffer to be re-usable (holds no sensitive data: no need to clear on return)
                 var buffer = _bufferPool.Rent(count);
 
                 this.Read(buffer, 0, count);
 
                 value = StringEncoding.UTF8.GetString(buffer, 0, count);
 
-                _bufferPool.Return(buffer, true);
+                _bufferPool.Return(buffer);
             }
 
             return value;
@@ -240,43 +291,35 @@ namespace PlainBytes.LiteDB.Engine
 
         #region Read Numbers
 
-        private T ReadNumber<T>(Func<byte[], int, T> convert, int size)
+        public Int32 ReadInt32()
         {
-            T value;
-
-            // if fits in current segment, use inner array - otherwise copy from multiples segments
-            if (_currentPosition + size <= _current.Count)
-            {
-                value = convert(_current.Array, _current.Offset + _currentPosition);
-
-                this.MoveForward(size);
-            }
-            else
-            {
-                var buffer = _bufferPool.Rent(size);
-
-                this.Read(buffer, 0, size);
-
-                value = convert(buffer, 0);
-
-                _bufferPool.Return(buffer, true);
-            }
-
-            return value;
+            Span<byte> scratch = stackalloc byte[4];
+            return BinaryPrimitives.ReadInt32LittleEndian(this.ReadSpan(4, scratch));
         }
 
-        public Int32 ReadInt32() => this.ReadNumber(BitConverter.ToInt32, 4);
-        public Int64 ReadInt64() => this.ReadNumber(BitConverter.ToInt64, 8);
-        public UInt32 ReadUInt32() => this.ReadNumber(BitConverter.ToUInt32, 4);
-        public Double ReadDouble() => this.ReadNumber(BitConverter.ToDouble, 8);
+        public Int64 ReadInt64()
+        {
+            Span<byte> scratch = stackalloc byte[8];
+            return BinaryPrimitives.ReadInt64LittleEndian(this.ReadSpan(8, scratch));
+        }
+
+        public UInt32 ReadUInt32()
+        {
+            Span<byte> scratch = stackalloc byte[4];
+            return BinaryPrimitives.ReadUInt32LittleEndian(this.ReadSpan(4, scratch));
+        }
+
+        public Double ReadDouble()
+        {
+            Span<byte> scratch = stackalloc byte[8];
+            return BinaryPrimitives.ReadDoubleLittleEndian(this.ReadSpan(8, scratch));
+        }
 
         public Decimal ReadDecimal()
         {
-            var a = this.ReadInt32();
-            var b = this.ReadInt32();
-            var c = this.ReadInt32();
-            var d = this.ReadInt32();
-            return new Decimal(new int[] { a, b, c, d });
+            ReadOnlySpan<int> bits = stackalloc int[] { this.ReadInt32(), this.ReadInt32(), this.ReadInt32(), this.ReadInt32() };
+
+            return new Decimal(bits);
         }
 
         #endregion
@@ -298,21 +341,9 @@ namespace PlainBytes.LiteDB.Engine
         /// </summary>
         public Guid ReadGuid()
         {
-            Guid value;
+            Span<byte> scratch = stackalloc byte[16];
 
-            if (_currentPosition + 16 <= _current.Count)
-            {
-                value = _current.ReadGuid(_currentPosition);
-
-                this.MoveForward(16);
-            }
-            else
-            {
-                // can't use _tempoBuffer because Guid validate 16 bytes array length
-                value = new Guid(this.ReadBytes(16));
-            }
-
-            return value;
+            return new Guid(this.ReadSpan(16, scratch));
         }
 
         /// <summary>
@@ -336,7 +367,7 @@ namespace PlainBytes.LiteDB.Engine
 
                 value = new ObjectId(buffer, 0);
 
-                _bufferPool.Return(buffer, true);
+                _bufferPool.Return(buffer);
             }
 
             return value;
@@ -432,19 +463,20 @@ namespace PlainBytes.LiteDB.Engine
             {
                 var length = this.ReadInt32();
                 var end = _position + length - 5;
-                var remaining = fields == null || fields.Count == 0 ? null : new HashSet<string>(fields, StringComparer.OrdinalIgnoreCase);
 
-                while (_position < end && (remaining == null || remaining?.Count > 0))
+                // projection: a field is "remaining" while it is selected and not yet read into the document
+                // (document keys are case-insensitive, like the selection). Only copy the set when its comparer differs.
+                var selected = fields == null || fields.Count == 0 ? null :
+                    ReferenceEquals(fields.Comparer, StringComparer.OrdinalIgnoreCase) ? fields : new HashSet<string>(fields, StringComparer.OrdinalIgnoreCase);
+
+                while (_position < end && (selected == null || doc.Count < selected.Count))
                 {
-                    var value = this.ReadElement(remaining, out string name);
+                    var value = this.ReadElement(selected, doc, out string name);
 
                     // null value means are not selected field
                     if (value != null)
                     {
                         doc[name] = value;
-
-                        // remove from remaining fields
-                        remaining?.Remove(name);
                     }
                 }
 
@@ -472,7 +504,7 @@ namespace PlainBytes.LiteDB.Engine
 
                 while (_position < end)
                 {
-                    var value = this.ReadElement(null, out string name);
+                    var value = this.ReadElement(null, null, out string name);
                     arr.Add(value);
                 }
 
@@ -489,13 +521,13 @@ namespace PlainBytes.LiteDB.Engine
         /// <summary>
         /// Reads an element (key-value) from an reader
         /// </summary>
-        private BsonValue ReadElement(HashSet<string> remaining, out string name)
+        private BsonValue ReadElement(HashSet<string> selected, BsonDocument doc, out string name)
         {
             var type = this.ReadByte();
             name = this.ReadCString();
 
-            // check if need skip this element
-            if (remaining != null && !remaining.Contains(name))
+            // check if need skip this element (not selected, or already read)
+            if (selected != null && (!selected.Contains(name) || doc.ContainsKey(name)))
             {
                 // define skip length according type
                 var length =

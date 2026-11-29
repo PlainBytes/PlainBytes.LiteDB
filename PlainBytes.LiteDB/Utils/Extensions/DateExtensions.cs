@@ -14,9 +14,8 @@ namespace PlainBytes.LiteDB
                 return dt;
             }
 
-            return new DateTime(dt.Year, dt.Month, dt.Day,
-                dt.Hour, dt.Minute, dt.Second, dt.Millisecond, 
-                dt.Kind);
+            // same value as rebuilding from components (year ... millisecond, kind), without the calendar math
+            return new DateTime(dt.Ticks - dt.Ticks % TimeSpan.TicksPerMillisecond, dt.Kind);
         }
 
         public static int MonthDifference(this DateTime startDate, DateTime endDate)
