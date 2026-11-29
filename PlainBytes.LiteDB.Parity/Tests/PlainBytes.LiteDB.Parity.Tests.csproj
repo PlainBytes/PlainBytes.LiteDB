@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+        Differential (parity) tests: every test runs the same scenario through the upstream LiteDB driver and the
+        PlainBytes.LiteDB driver and requires identical observable results (bytes, text, ordering, errors, files).
+    -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LiteDbTargetFrameworks)</TargetFrameworks>
+        <Nullable>disable</Nullable>
+        <IsPackable>false</IsPackable>
+        <IsTestProject>true</IsTestProject>
+        <RootNamespace>PlainBytes.LiteDB.Parity.Tests</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="Golden\**\*.db" LogicalName="Golden/%(RecursiveDir)%(Filename)%(Extension)" />
+        <!-- legacy (LiteDB v4) data files shared with PlainBytes.LiteDB.Tests -->
+        <EmbeddedResource Include="..\..\PlainBytes.LiteDB.Tests\Resources\v4.db;..\..\PlainBytes.LiteDB.Tests\Resources\Issue_2494_EncryptedV4.db;..\..\PlainBytes.LiteDB.Tests\Resources\Issue2417_MyData.db" LogicalName="Legacy/%(Filename)%(Extension)" Link="Legacy\%(Filename)%(Extension)" />
+        <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="AwesomeAssertions" Version="9.6.0" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+        <PackageReference Include="xunit" Version="2.9.3" />
+        <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Contracts\PlainBytes.LiteDB.Parity.Contracts.csproj" />
+        <ProjectReference Include="..\Driver.Upstream\PlainBytes.LiteDB.Parity.Driver.Upstream.csproj" />
+        <ProjectReference Include="..\Driver.Current\PlainBytes.LiteDB.Parity.Driver.Current.csproj" />
+    </ItemGroup>
+
+</Project>

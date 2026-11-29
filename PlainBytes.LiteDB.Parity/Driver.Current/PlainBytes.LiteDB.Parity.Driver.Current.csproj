@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- Parity driver compiled against PlainBytes.LiteDB. Source is shared with Driver.Upstream. -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LiteDbTargetFrameworks)</TargetFrameworks>
+        <Nullable>disable</Nullable>
+        <IsPackable>false</IsPackable>
+        <NoWarn>$(NoWarn);CS0618</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Include="..\Driver\**\*.cs" LinkBase="Driver" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\PlainBytes.LiteDB\PlainBytes.LiteDB.csproj" />
+        <ProjectReference Include="..\Contracts\PlainBytes.LiteDB.Parity.Contracts.csproj" />
+    </ItemGroup>
+
+</Project>
