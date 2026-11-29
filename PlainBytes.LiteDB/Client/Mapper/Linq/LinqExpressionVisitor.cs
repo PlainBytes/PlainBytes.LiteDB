@@ -704,9 +704,16 @@ namespace PlainBytes.LiteDB
 
                 value = constant.Value;
             }
+            // captured variable (field of a closure object) or static field: read directly, no lambda compilation
+            else if (expr is MemberExpression { Member: System.Reflection.FieldInfo field } member &&
+                (member.Expression is ConstantExpression { Value: not null } || (member.Expression == null && field.IsStatic)))
+            {
+                value = field.GetValue(((ConstantExpression)member.Expression)?.Value);
+            }
             else
             {
-                var func = Expression.Lambda(expr).Compile();
+                // one-shot evaluation: interpreting is much cheaper than compiling to IL
+                var func = Expression.Lambda(expr).Compile(preferInterpretation: true);
 
                 value = func.DynamicInvoke();
             }

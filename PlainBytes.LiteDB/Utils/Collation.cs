@@ -65,6 +65,16 @@ namespace PlainBytes.LiteDB
             return result < 0 ? -1 : result > 0 ? +1 : 0;
         }
 
+        /// <summary>
+        /// Compare two single characters (same result as Compare(left.ToString(), right.ToString()) without allocations)
+        /// </summary>
+        internal int Compare(char left, char right)
+        {
+            var result = _compareInfo.Compare(new ReadOnlySpan<char>(in left), new ReadOnlySpan<char>(in right), this.SortOptions);
+
+            return result < 0 ? -1 : result > 0 ? +1 : 0;
+        }
+
         public int Compare(BsonValue left, BsonValue rigth)
         {
             return left.CompareTo(rigth, this);

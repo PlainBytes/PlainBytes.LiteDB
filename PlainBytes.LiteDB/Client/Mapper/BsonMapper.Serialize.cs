@@ -187,8 +187,14 @@ namespace PlainBytes.LiteDB
                 doc["_type"] = new BsonValue(_typeNameBinder.GetName(t));
             }
 
-            foreach (var member in entity.Members.Where(x => x.Getter != null))
+            var members = entity.Members;
+
+            for (var i = 0; i < members.Count; i++)
             {
+                var member = members[i];
+
+                if (member.Getter == null) continue;
+
                 // get member value
                 var value = member.Getter(obj);
 
