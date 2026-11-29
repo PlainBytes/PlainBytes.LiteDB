@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- Parity driver compiled against upstream LiteDB (pinned NuGet version). Source is shared with Driver.Current. -->
+    <PropertyGroup>
+        <TargetFrameworks>$(LiteDbTargetFrameworks)</TargetFrameworks>
+        <Nullable>disable</Nullable>
+        <IsPackable>false</IsPackable>
+        <DefineConstants>$(DefineConstants);UPSTREAM</DefineConstants>
+        <NoWarn>$(NoWarn);CS0618</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Include="..\Driver\**\*.cs" LinkBase="Driver" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="LiteDB" Version="5.0.21" />
+        <ProjectReference Include="..\Contracts\PlainBytes.LiteDB.Parity.Contracts.csproj" />
+    </ItemGroup>
+
+</Project>

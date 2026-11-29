@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFrameworks>$(LiteDbTargetFrameworks)</TargetFrameworks>
+        <Nullable>disable</Nullable>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>PlainBytes.LiteDB.Parity</RootNamespace>
+    </PropertyGroup>
+
+</Project>
