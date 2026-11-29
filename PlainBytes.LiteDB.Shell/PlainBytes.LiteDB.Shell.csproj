@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net9.0</TargetFramework>
+        <TargetFrameworks>$(LiteDbTargetFrameworks)</TargetFrameworks>
         <PackageId>PlainBytes.LiteDB.Shell</PackageId>
         <OutputType>Exe</OutputType>
         <RootNamespace>LiteDB.Shell</RootNamespace>

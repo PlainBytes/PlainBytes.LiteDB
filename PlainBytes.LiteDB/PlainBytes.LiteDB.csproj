@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+        <TargetFrameworks>$(LiteDbTargetFrameworks)</TargetFrameworks>
         
         <Authors>PlainBytes contrubutors and Maurício David original author</Authors>
         <Product>LiteDB</Product>
@@ -23,6 +23,9 @@
         <NoWarn>1701;1702;1705;1591;0618;0649;2200;2022;</NoWarn>
         <DocumentationFile>bin\$(Configuration)\$(TargetFramework)\PlainBytes.LiteDB.xml</DocumentationFile>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+        <!-- Performance analyzers (CA18xx) are report-only: they surface candidates for optimization work -->
+        <AnalysisModePerformance>All</AnalysisModePerformance>
     </PropertyGroup>
 
     <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|AnyCPU'">
@@ -41,12 +44,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="System.Threading.AccessControl" Version="9.0.9" />
-        <PackageReference Include="DotNet.ReproducibleBuilds" Version="1.2.39">
+        <PackageReference Include="DotNet.ReproducibleBuilds" Version="2.0.5">
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
             <PrivateAssets>all</PrivateAssets>
         </PackageReference>
-        <PackageReference Include="MinVer" Version="6.0.0">
+        <PackageReference Include="MinVer" Version="8.0.0">
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
             <PrivateAssets>all</PrivateAssets>
         </PackageReference>

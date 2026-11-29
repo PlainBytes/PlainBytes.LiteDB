@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <TargetFramework>net9.0</TargetFramework>
+        <TargetFrameworks>$(LiteDbTargetFrameworks)</TargetFrameworks>
         <IsPackable>false</IsPackable>
         <RootNamespace>LiteDB.Stress</RootNamespace>
     </PropertyGroup>
