@@ -57,7 +57,7 @@ namespace PlainBytes.LiteDB
                     break;
 
                 case BsonType.Boolean:
-                    _writer.Write(value.AsBoolean.ToString().ToLower());
+                    _writer.Write(value.AsBoolean ? "true" : "false");
                     break;
 
                 case BsonType.String:
@@ -147,7 +147,7 @@ namespace PlainBytes.LiteDB
                 // do not do this tests if is not pretty format - to better performance
                 if (this.Pretty && item != null)
                 {
-                    if (!((item.IsDocument && item.AsDocument.Keys.Any()) || (item.IsArray && item.AsArray.Count > 0)))
+                    if (!((item.IsDocument && item.AsDocument.Count > 0) || (item.IsArray && item.AsArray.Count > 0)))
                     {
                         this.WriteIndent();
                     }
@@ -165,6 +165,44 @@ namespace PlainBytes.LiteDB
             this.WriteEndBlock("]", hasData);
         }
 
+        /// <summary>
+        /// Characters written as-is (not escaped): printable ASCII except quote and backslash, and non-ASCII
+        /// characters of the allowed unicode categories (see default case below)
+        /// </summary>
+        private static bool IsVerbatim(char c)
+        {
+            if (c < 0x80)
+            {
+                return c >= 0x20 && c != 0x7f && c != '\"' && c != '\\';
+            }
+
+            switch (CharUnicodeInfo.GetUnicodeCategory(c))
+            {
+                case UnicodeCategory.UppercaseLetter:
+                case UnicodeCategory.LowercaseLetter:
+                case UnicodeCategory.TitlecaseLetter:
+                case UnicodeCategory.OtherLetter:
+                case UnicodeCategory.DecimalDigitNumber:
+                case UnicodeCategory.LetterNumber:
+                case UnicodeCategory.OtherNumber:
+                case UnicodeCategory.SpaceSeparator:
+                case UnicodeCategory.ConnectorPunctuation:
+                case UnicodeCategory.DashPunctuation:
+                case UnicodeCategory.OpenPunctuation:
+                case UnicodeCategory.ClosePunctuation:
+                case UnicodeCategory.InitialQuotePunctuation:
+                case UnicodeCategory.FinalQuotePunctuation:
+                case UnicodeCategory.OtherPunctuation:
+                case UnicodeCategory.MathSymbol:
+                case UnicodeCategory.CurrencySymbol:
+                case UnicodeCategory.ModifierSymbol:
+                case UnicodeCategory.OtherSymbol:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         private void WriteString(string s)
         {
             _writer.Write('\"');
@@ -172,6 +210,18 @@ namespace PlainBytes.LiteDB
             for (var index = 0; index < l; index++)
             {
                 var c = s[index];
+
+                // write runs of verbatim characters at once
+                if (IsVerbatim(c))
+                {
+                    var start = index;
+
+                    while (index + 1 < l && IsVerbatim(s[index + 1])) index++;
+
+                    _writer.Write(s.AsSpan(start, index - start + 1));
+                    continue;
+                }
+
                 switch (c)
                 {
                     case '\"':
@@ -263,7 +313,7 @@ namespace PlainBytes.LiteDB
             {
                 _writer.Write(' ');
 
-                if (value != null && ((value.IsDocument && value.AsDocument.Keys.Any()) || (value.IsArray && value.AsArray.Count > 0)))
+                if (value != null && ((value.IsDocument && value.AsDocument.Count > 0) || (value.IsArray && value.AsArray.Count > 0)))
                 {
                     this.WriteNewLine();
                 }
@@ -316,11 +366,23 @@ namespace PlainBytes.LiteDB
             }
         }
 
+        private string[] _indents = Array.Empty<string>();
+
         private void WriteIndent()
         {
             if (this.Pretty)
             {
-                _writer.Write("".PadRight(_indent * this.Indent, ' '));
+                var size = _indent * this.Indent;
+
+                if (size <= 0) return;
+
+                // cache indent strings per level (Indent may change between writes, so cache by size)
+                if (size >= _indents.Length)
+                {
+                    Array.Resize(ref _indents, size + 1);
+                }
+
+                _writer.Write(_indents[size] ??= new string(' ', size));
             }
         }
     }

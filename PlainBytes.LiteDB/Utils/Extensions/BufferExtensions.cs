@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Buffers.Binary;
 using System.Text;
 
 namespace PlainBytes.LiteDB
@@ -11,57 +12,23 @@ namespace PlainBytes.LiteDB
             if (lh == null) return rh == null ? 0 : -1;
             if (rh == null) return 1;
 
-            var result = 0;
-            var i = 0;
-            var stop = Math.Min(lh.Length, rh.Length);
+            // lexicographic byte order, shorter array first when one is a prefix of the other
+            var result = lh.AsSpan().SequenceCompareTo(rh);
 
-            for (; 0 == result && i < stop; i++)
-                result = lh[i].CompareTo(rh[i]);
-
-            if (result != 0) return result < 0 ? -1 : 1;
-            if (i == lh.Length) return i == rh.Length ? 0 : -1;
-            return 1;
+            return result < 0 ? -1 : result > 0 ? 1 : 0;
         }
 
         /// <summary>
         /// Very fast way to check if all byte array is full of zero
         /// </summary>
-        public static unsafe bool IsFullZero(this byte[] data)
-        {
-            fixed (byte* bytes = data)
-            {
-                int len = data.Length;
-                int rem = len % (sizeof(long) * 16);
-                long* b = (long*)bytes;
-                long* e = (long*)(bytes + len - rem);
-
-                while (b < e)
-                {
-                    if ((*(b) | *(b + 1) | *(b + 2) | *(b + 3) | *(b + 4) |
-                        *(b + 5) | *(b + 6) | *(b + 7) | *(b + 8) |
-                        *(b + 9) | *(b + 10) | *(b + 11) | *(b + 12) |
-                        *(b + 13) | *(b + 14) | *(b + 15)) != 0)
-                        return false;
-                    b += 16;
-                }
-
-                for (int i = 0; i < rem; i++)
-                    if (data[len - 1 - i] != 0)
-                        return false;
-
-                return true;
-            }
-        }
+        public static bool IsFullZero(this byte[] data) => !data.AsSpan().ContainsAnyExcept((byte)0);
 
         /// <summary>
         /// Fill all array with defined value
         /// </summary>
         public static byte[] Fill(this byte[] array, byte value, int offset, int count)
         {
-            for(var i = 0; i < count; i++)
-            {
-                array[i + offset] = value;
-            }
+            array.AsSpan(offset, count).Fill(value);
 
             return array;
         }
@@ -86,99 +53,31 @@ namespace PlainBytes.LiteDB
             return null;
         }
 
-        #region ToBytes BitConverter helper
+        #region ToBytes helpers (little endian, the datafile byte order)
 
-        /// <summary>
-        /// Copy Int16 bytes direct into buffer
-        /// </summary>
-        public static unsafe void ToBytes(this Int16 value, byte[] array, int startIndex)
-        {
-            fixed (byte* ptr = &array[startIndex])
-            {
-                *(Int16*)ptr = value;
-            }
-        }
+        public static void ToBytes(this Int16 value, byte[] array, int startIndex) =>
+            BinaryPrimitives.WriteInt16LittleEndian(array.AsSpan(startIndex), value);
 
-        /// <summary>
-        /// Copy Int32 bytes direct into buffer
-        /// </summary>
-        public static unsafe void ToBytes(this Int32 value, byte[] array, int startIndex)
-        {
-            fixed (byte* ptr = &array[startIndex])
-            {
-                *(Int32*)ptr = value;
-            }
-        }
+        public static void ToBytes(this Int32 value, byte[] array, int startIndex) =>
+            BinaryPrimitives.WriteInt32LittleEndian(array.AsSpan(startIndex), value);
 
-        /// <summary>
-        /// Copy Int64 bytes direct into buffer
-        /// </summary>
-        public static unsafe void ToBytes(this Int64 value, byte[] array, int startIndex)
-        {
-            fixed (byte* ptr = &array[startIndex])
-            {
-                *(Int64*)ptr = value;
-            }
-        }
+        public static void ToBytes(this Int64 value, byte[] array, int startIndex) =>
+            BinaryPrimitives.WriteInt64LittleEndian(array.AsSpan(startIndex), value);
 
-        /// <summary>
-        /// Copy UInt16 bytes direct into buffer
-        /// </summary>
-        public static unsafe void ToBytes(this UInt16 value, byte[] array, int startIndex)
-        {
-            fixed (byte* ptr = &array[startIndex])
-            {
-                *(UInt16*)ptr = value;
-            }
-        }
+        public static void ToBytes(this UInt16 value, byte[] array, int startIndex) =>
+            BinaryPrimitives.WriteUInt16LittleEndian(array.AsSpan(startIndex), value);
 
-        /// <summary>
-        /// Copy UInt32 bytes direct into buffer
-        /// </summary>
-        public static unsafe void ToBytes(this UInt32 value, byte[] array, int startIndex)
-        {
-            fixed (byte* ptr = &array[startIndex])
-            {
-                *(UInt32*)ptr = value;
-            }
-        }
+        public static void ToBytes(this UInt32 value, byte[] array, int startIndex) =>
+            BinaryPrimitives.WriteUInt32LittleEndian(array.AsSpan(startIndex), value);
 
-        /// <summary>
-        /// Copy Int64 bytes direct into buffer
-        /// </summary>
-        public static unsafe void ToBytes(this UInt64 value, byte[] array, int startIndex)
-        {
-            fixed (byte* ptr = &array[startIndex])
-            {
-                *(UInt64*)ptr = value;
-            }
-        }
+        public static void ToBytes(this UInt64 value, byte[] array, int startIndex) =>
+            BinaryPrimitives.WriteUInt64LittleEndian(array.AsSpan(startIndex), value);
 
-        /// <summary>
-        /// Copy Single bytes direct into buffer
-        /// </summary>
-        public static unsafe void ToBytes(this Single value, byte[] array, int startIndex)
-        {
-            ToBytes(*(UInt32*)(&value), array, startIndex);
+        public static void ToBytes(this Single value, byte[] array, int startIndex) =>
+            BinaryPrimitives.WriteSingleLittleEndian(array.AsSpan(startIndex), value);
 
-            //fixed (byte* ptr = &array[startIndex])
-            //{
-            //    *(Single*)ptr = value;
-            //}
-        }
-
-        /// <summary>
-        /// Copy Double bytes direct into buffer
-        /// </summary>
-        public static unsafe void ToBytes(this Double value, byte[] array, int startIndex)
-        {
-            ToBytes(*(UInt64*)(&value), array, startIndex);
-
-            //fixed (byte* ptr = &array[startIndex])
-            //{
-            //    *(Double*)ptr = value;
-            //}
-        }
+        public static void ToBytes(this Double value, byte[] array, int startIndex) =>
+            BinaryPrimitives.WriteDoubleLittleEndian(array.AsSpan(startIndex), value);
 
         #endregion
     }

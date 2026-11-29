@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using System;
+using System.Diagnostics;
 
 namespace PlainBytes.LiteDB.Engine
 {
@@ -6,11 +7,11 @@ namespace PlainBytes.LiteDB.Engine
     /// Represents a page address inside a page structure - index could be byte offset position OR index in a list (6 bytes)
     /// </summary>
     [DebuggerStepThrough]
-    internal struct PageAddress
+    internal readonly struct PageAddress : IEquatable<PageAddress>
     {
         public const int SIZE = 5;
 
-        public static PageAddress Empty = new PageAddress(uint.MaxValue, byte.MaxValue);
+        public static readonly PageAddress Empty = new PageAddress(uint.MaxValue, byte.MaxValue);
 
         /// <summary>
         /// PageID (4 bytes)
@@ -27,12 +28,9 @@ namespace PlainBytes.LiteDB.Engine
         /// </summary>
         public bool IsEmpty => this.PageID == uint.MaxValue && this.Index == byte.MaxValue;
 
-        public override bool Equals(object obj)
-        {
-            var other = (PageAddress)obj;
+        public bool Equals(PageAddress other) => this.PageID == other.PageID && this.Index == other.Index;
 
-            return this.PageID == other.PageID && this.Index == other.Index;
-        }
+        public override bool Equals(object obj) => this.Equals((PageAddress)obj);
 
         public static bool operator ==(PageAddress lhs, PageAddress rhs)
         {

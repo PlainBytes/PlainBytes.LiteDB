@@ -1,5 +1,6 @@
 ﻿using PlainBytes.LiteDB.Engine;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("LiteDB.Tests, PublicKey=002400000480000094000000060200000024000052534131000400000100010029e66990e22110ce40a7197e37f8f82df3332c399e696df7f27d09e14ee590ac2dda735d4777fe554c427540bde93b14d3d26c04731c963383dcaa18859c8cbcd4a1a9c394d1204f474c2ab6f23a2eaadf81eb8a7a3d3cc73658868b0302163b92a2614ca050ab703be33c3e1d76f55b11f4f87cb73558f3aa69c1ce726d9ee8")]
@@ -34,12 +35,12 @@ namespace PlainBytes.LiteDB
         /// <summary>
         /// Define ShareCounter buffer as writable
         /// </summary>
-        public static int BUFFER_WRITABLE = -1;
+        public const int BUFFER_WRITABLE = -1;
 
         /// <summary>
         /// Define index name max length
         /// </summary>
-        public static int INDEX_NAME_MAX_LENGTH = 32;
+        public const int INDEX_NAME_MAX_LENGTH = 32;
 
         /// <summary>
         /// Max level used on skip list (index).
@@ -144,20 +145,40 @@ namespace PlainBytes.LiteDB
             }
         }
 
+        // Generic overloads: on the success path (hot loops) the arguments are neither boxed nor collected
+        // into a params array. Formatting only happens in EnsureFailed.
+
         [DebuggerHidden]
-        public static void ENSURE(bool conditional, string format, params object[] args)
+        public static void ENSURE<T1>(bool conditional, string format, T1 arg1)
         {
-            if (conditional == false)
+            if (conditional == false) EnsureFailed(format, arg1);
+        }
+
+        [DebuggerHidden]
+        public static void ENSURE<T1, T2>(bool conditional, string format, T1 arg1, T2 arg2)
+        {
+            if (conditional == false) EnsureFailed(format, arg1, arg2);
+        }
+
+        [DebuggerHidden]
+        public static void ENSURE<T1, T2, T3>(bool conditional, string format, T1 arg1, T2 arg2, T3 arg3)
+        {
+            if (conditional == false) EnsureFailed(format, arg1, arg2, arg3);
+        }
+
+        [DebuggerHidden]
+        [DoesNotReturn]
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void EnsureFailed(string format, params object[] args)
+        {
+            if (Debugger.IsAttached)
             {
-                if (Debugger.IsAttached)
-                {
-                    Debugger.Break();
-                }
-
-                var message = string.Format(CultureInfo.InvariantCulture, format, args);
-
-                throw LiteException.InvalidDatafileState(format);
+                Debugger.Break();
             }
+
+            var message = string.Format(CultureInfo.InvariantCulture, format, args);
+
+            throw LiteException.InvalidDatafileState(format);
         }
 
         /// <summary>

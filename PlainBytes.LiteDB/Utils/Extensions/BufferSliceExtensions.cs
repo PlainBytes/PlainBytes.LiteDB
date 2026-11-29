@@ -1,5 +1,6 @@
 ﻿using PlainBytes.LiteDB.Engine;
 using System;
+using System.Buffers.Binary;
 using System.Text;
 using static PlainBytes.LiteDB.Constants;
 
@@ -21,41 +22,45 @@ namespace PlainBytes.LiteDB
 
         public static Int16 ReadInt16(this BufferSlice buffer, int offset)
         {
-            return BitConverter.ToInt16(buffer.Array, buffer.Offset + offset);
+            return BinaryPrimitives.ReadInt16LittleEndian(buffer.Array.AsSpan(buffer.Offset + offset));
         }
 
         public static UInt16 ReadUInt16(this BufferSlice buffer, int offset)
         {
-            return BitConverter.ToUInt16(buffer.Array, buffer.Offset + offset);
+            return BinaryPrimitives.ReadUInt16LittleEndian(buffer.Array.AsSpan(buffer.Offset + offset));
         }
 
         public static Int32 ReadInt32(this BufferSlice buffer, int offset)
         {
-            return BitConverter.ToInt32(buffer.Array, buffer.Offset + offset);
+            return BinaryPrimitives.ReadInt32LittleEndian(buffer.Array.AsSpan(buffer.Offset + offset));
         }
 
         public static UInt32 ReadUInt32(this BufferSlice buffer, int offset)
         {
-            return BitConverter.ToUInt32(buffer.Array, buffer.Offset + offset);
+            return BinaryPrimitives.ReadUInt32LittleEndian(buffer.Array.AsSpan(buffer.Offset + offset));
         }
 
         public static Int64 ReadInt64(this BufferSlice buffer, int offset)
         {
-            return BitConverter.ToInt64(buffer.Array, buffer.Offset + offset);
+            return BinaryPrimitives.ReadInt64LittleEndian(buffer.Array.AsSpan(buffer.Offset + offset));
         }
 
         public static double ReadDouble(this BufferSlice buffer, int offset)
         {
-            return BitConverter.ToDouble(buffer.Array, buffer.Offset + offset);
+            return BinaryPrimitives.ReadDoubleLittleEndian(buffer.Array.AsSpan(buffer.Offset + offset));
         }
 
         public static Decimal ReadDecimal(this BufferSlice buffer, int offset)
         {
-            var a = buffer.ReadInt32(offset);
-            var b = buffer.ReadInt32(offset + 4);
-            var c = buffer.ReadInt32(offset + 8);
-            var d = buffer.ReadInt32(offset + 12);
-            return new Decimal(new int[] { a, b, c, d });
+            ReadOnlySpan<int> bits = stackalloc int[]
+            {
+                buffer.ReadInt32(offset),
+                buffer.ReadInt32(offset + 4),
+                buffer.ReadInt32(offset + 8),
+                buffer.ReadInt32(offset + 12),
+            };
+
+            return new Decimal(bits);
         }
 
         public static ObjectId ReadObjectId(this BufferSlice buffer, int offset)
@@ -65,7 +70,8 @@ namespace PlainBytes.LiteDB
 
         public static Guid ReadGuid(this BufferSlice buffer, int offset)
         {
-            return new Guid(buffer.ReadBytes(offset, 16));
+            // same byte layout as Guid(byte[]) / Guid.ToByteArray()
+            return new Guid(buffer.Array.AsSpan(buffer.Offset + offset, 16));
         }
 
         public static byte[] ReadBytes(this BufferSlice buffer, int offset, int count)
@@ -212,7 +218,8 @@ namespace PlainBytes.LiteDB
 
         public static void Write(this BufferSlice buffer, Decimal value, int offset)
         {
-            var bits = Decimal.GetBits(value);
+            Span<int> bits = stackalloc int[4];
+            Decimal.GetBits(value, bits);
             buffer.Write(bits[0], offset);
             buffer.Write(bits[1], offset + 4);
             buffer.Write(bits[2], offset + 8);
@@ -232,7 +239,8 @@ namespace PlainBytes.LiteDB
 
         public static void Write(this BufferSlice buffer, Guid value, int offset)
         {
-            buffer.Write(value.ToByteArray(), offset);
+            // same byte layout as Guid.ToByteArray()
+            value.TryWriteBytes(buffer.Array.AsSpan(buffer.Offset + offset, 16));
         }
 
         public static void Write(this BufferSlice buffer, ObjectId value, int offset)

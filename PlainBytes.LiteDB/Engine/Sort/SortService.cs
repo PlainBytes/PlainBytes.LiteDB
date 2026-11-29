@@ -44,13 +44,22 @@ namespace PlainBytes.LiteDB.Engine
 
             _reader = new Lazy<Stream>(() => _disk.GetReader());
 
-            var bytes = new byte [disk.ContainerSize];
+            // container buffer is large (100 pages): rent it instead of allocating on the LOH for every sort.
+            // Cleared because the whole container (not only the written items) can be written to the temp disk.
+            var bytes = _bufferPool.Rent(_containerSize);
+            Array.Clear(bytes, 0, _containerSize);
 
             _buffer = new BufferSlice(bytes, 0, _containerSize);
         }
 
+        private bool _disposed;
+
         public void Dispose()
         {
+            // the rented buffer must never be returned twice to the pool
+            if (_disposed) return;
+            _disposed = true;
+
             // release all container positions
             foreach(var container in _containers)
             {
@@ -68,6 +77,9 @@ namespace PlainBytes.LiteDB.Engine
             {
                 _disk.Return(_reader.Value);
             }
+
+            // buffer contains sort keys (user data): clear when returning to the shared pool
+            _bufferPool.Return(_buffer.Array, true);
         }
 
         /// <summary>

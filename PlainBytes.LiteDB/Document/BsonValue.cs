@@ -222,16 +222,16 @@ namespace PlainBytes.LiteDB
         public string AsString => (string)this.RawValue;
 
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        public int AsInt32 => Convert.ToInt32(this.RawValue);
+        public int AsInt32 => this.RawValue is int value ? value : Convert.ToInt32(this.RawValue);
 
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        public long AsInt64 => Convert.ToInt64(this.RawValue);
+        public long AsInt64 => this.RawValue is long value ? value : Convert.ToInt64(this.RawValue);
 
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        public double AsDouble => Convert.ToDouble(this.RawValue);
+        public double AsDouble => this.RawValue is double value ? value : Convert.ToDouble(this.RawValue);
 
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        public decimal AsDecimal => Convert.ToDecimal(this.RawValue);
+        public decimal AsDecimal => this.RawValue is decimal value ? value : Convert.ToDecimal(this.RawValue);
 
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
         public DateTime AsDateTime => (DateTime)this.RawValue;
@@ -530,6 +530,13 @@ namespace PlainBytes.LiteDB
                 // it's the slowest way, but more secure
                 if (this.IsNumber && other.IsNumber)
                 {
+                    // Int32/Int64 pairs are exact as Int64 (same result as decimal). Anything involving Double must keep
+                    // the decimal conversion: it rounds to 15 significant digits, which defines index ordering on disk.
+                    if (this.Type is BsonType.Int32 or BsonType.Int64 && other.Type is BsonType.Int32 or BsonType.Int64)
+                    {
+                        return this.AsInt64.CompareTo(other.AsInt64);
+                    }
+
                     return Convert.ToDecimal(this.RawValue).CompareTo(Convert.ToDecimal(other.RawValue));
                 }
                 // if not, order by sort type order

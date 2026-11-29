@@ -141,7 +141,7 @@ namespace PlainBytes.LiteDB
             
             for (var i = 0; i < array.Count; i++)
             {
-                length += this.GetBytesCountElement(i.ToString(), array[i]);
+                length += this.GetBytesCountElement(Engine.BufferWriter.ArrayIndexKey(i), array[i]);
             }
 
             return _length = length;
