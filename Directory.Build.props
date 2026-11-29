@@ -1,0 +1,12 @@
+<Project>
+    <!--
+        Shared target frameworks for all projects in the solution.
+        Override locally (e.g. when only the .NET 10 SDK is installed) with an environment variable:
+            export LiteDbTargetFrameworks=net10.0
+        Environment variables flow into child builds too (e.g. BenchmarkDotNet generated projects).
+    -->
+    <PropertyGroup>
+        <LiteDbTargetFrameworks Condition="'$(LiteDbTargetFrameworks)' == ''">net10.0;net11.0</LiteDbTargetFrameworks>
+        <LangVersion>latest</LangVersion>
+    </PropertyGroup>
+</Project>
