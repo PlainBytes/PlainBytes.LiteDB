@@ -54,14 +54,26 @@ namespace PlainBytes.LiteDB
         {
         }
 
-        public string GetName(Type type) => type.FullName + ", " + type.GetTypeInfo().Assembly.GetName().Name;
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<Type, string> _names = new System.Collections.Concurrent.ConcurrentDictionary<Type, string>();
+
+        // only successful resolutions are cached: a type that can't be resolved now may be resolvable after an assembly load
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Type> _types = new System.Collections.Concurrent.ConcurrentDictionary<string, Type>(StringComparer.Ordinal);
+
+        public string GetName(Type type) =>
+            _names.GetOrAdd(type, static t => t.FullName + ", " + t.GetTypeInfo().Assembly.GetName().Name);
 
         public Type GetType(string name)
         {
-            var type = Type.GetType(name);
-            if (type == null)
+            if (!_types.TryGetValue(name, out var type))
             {
-                return null;
+                type = Type.GetType(name);
+
+                if (type == null)
+                {
+                    return null;
+                }
+
+                _types.TryAdd(name, type);
             }
 
             if (_disallowedTypeNames.Contains(type.FullName))

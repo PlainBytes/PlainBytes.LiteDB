@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
 
@@ -91,6 +92,37 @@ namespace PlainBytes.LiteDB
         }
 
         /// <summary>
+        /// Reflection facts that only depend on the Type (not on mapper configuration), computed once per type
+        /// </summary>
+        private sealed class TypeFacts
+        {
+            public TypeFacts(Type type)
+            {
+                this.NullableUnderlying = Reflection.IsNullable(type) ? Reflection.UnderlyingTypeOf(type) : null;
+                this.IsEnum = type.GetTypeInfo().IsEnum;
+                this.IsAnonymous = new Lazy<bool>(() => type.IsAnonymousType());
+                this.ListItemType = new Lazy<Type>(() => Reflection.GetListItemType(type));
+                this.AddMethod = new Lazy<MethodInfo>(() => type.GetMethod("Add", new Type[] { this.ListItemType.Value }));
+            }
+
+            /// <summary>Underlying type when Nullable&lt;T&gt;, otherwise null</summary>
+            public Type NullableUnderlying { get; }
+
+            public bool IsEnum { get; }
+
+            /// <summary>Lazy: only evaluated for document values, like before</summary>
+            public Lazy<bool> IsAnonymous { get; }
+
+            public Lazy<Type> ListItemType { get; }
+
+            public Lazy<MethodInfo> AddMethod { get; }
+        }
+
+        private static readonly ConcurrentDictionary<Type, TypeFacts> _typeFacts = new ConcurrentDictionary<Type, TypeFacts>();
+
+        private static TypeFacts GetTypeFacts(Type type) => _typeFacts.GetOrAdd(type, static t => new TypeFacts(t));
+
+        /// <summary>
         /// Deserilize a BsonValue to .NET object based on type parameter
         /// </summary>
         public object Deserialize(Type type, BsonValue value)
@@ -108,9 +140,12 @@ namespace PlainBytes.LiteDB
             if (value.IsNull) return null;
 
             // if is nullable, get underlying type
-            if (Reflection.IsNullable(type))
+            var facts = GetTypeFacts(type);
+
+            if (facts.NullableUnderlying != null)
             {
-                type = Reflection.UnderlyingTypeOf(type);
+                type = facts.NullableUnderlying;
+                facts = GetTypeFacts(type);
             }
 
             // test if has a custom type implementation
@@ -118,8 +153,6 @@ namespace PlainBytes.LiteDB
             {
                 return custom(value);
             }
-
-            var typeInfo = type.GetTypeInfo();
 
             // check if your type is already a BsonValue/BsonDocument/BsonArray
             if (type == typeof(BsonValue))
@@ -154,7 +187,7 @@ namespace PlainBytes.LiteDB
             }
 
             // enum value is an int
-            else if (typeInfo.IsEnum)
+            else if (facts.IsEnum)
             {
                 if (value.IsString) return Enum.Parse(type, value.AsString);
 
@@ -183,7 +216,7 @@ namespace PlainBytes.LiteDB
             else if (value.IsDocument)
             {
                 // if type is anonymous use special handler
-                if (type.IsAnonymousType())
+                if (facts.IsAnonymous.Value)
                 {
                     return this.DeserializeAnonymousType(type, value.AsDocument);
                 }
@@ -266,7 +299,8 @@ namespace PlainBytes.LiteDB
 
         private object DeserializeList(Type type, BsonArray value)
         {
-            var itemType = Reflection.GetListItemType(type);
+            var facts = GetTypeFacts(type);
+            var itemType = facts.ListItemType.Value;
             var enumerable = (IEnumerable)Reflection.CreateInstance(type);
 
             if (enumerable is IList list)
@@ -278,7 +312,7 @@ namespace PlainBytes.LiteDB
             }
             else
             {
-                var addMethod = type.GetMethod("Add", new Type[] { itemType });
+                var addMethod = facts.AddMethod.Value;
 
                 foreach (BsonValue item in value)
                 {
@@ -303,8 +337,14 @@ namespace PlainBytes.LiteDB
 
         private void DeserializeObject(EntityMapper entity, object obj, BsonDocument value)
         {
-            foreach (var member in entity.Members.Where(x => x.Setter != null))
+            var members = entity.Members;
+
+            for (var i = 0; i < members.Count; i++)
             {
+                var member = members[i];
+
+                if (member.Setter == null) continue;
+
                 if (value.TryGetValue(member.FieldName, out var val))
                 {
                     // check if has a custom deserialize function

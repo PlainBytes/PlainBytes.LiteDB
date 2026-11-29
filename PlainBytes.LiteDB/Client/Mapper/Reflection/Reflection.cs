@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -24,7 +25,25 @@ namespace PlainBytes.LiteDB
     {
         #region CreateInstance
 
-        private static readonly Dictionary<Type, CreateObject> _cacheCtor = new Dictionary<Type, CreateObject>();
+        // concurrent: read without lock on the hot path (a plain Dictionary must not be read while another thread writes it)
+        private static readonly ConcurrentDictionary<Type, CreateObject> _cacheCtor = new ConcurrentDictionary<Type, CreateObject>();
+
+        private static readonly object _cacheCtorLock = new object();
+
+        /// <summary>
+        /// Create instance of the concrete type used for a known interface and cache its factory for the interface too
+        /// </summary>
+        private static object CreateInstanceAs(Type interfaceType, Type concreteType)
+        {
+            var instance = CreateInstance(concreteType);
+
+            if (_cacheCtor.TryGetValue(concreteType, out var factory))
+            {
+                _cacheCtor.TryAdd(interfaceType, factory);
+            }
+
+            return instance;
+        }
 
         /// <summary>
         /// Create a new instance from a Type
@@ -43,7 +62,7 @@ namespace PlainBytes.LiteDB
                 throw LiteException.InvalidCtor(type, ex);
             }
 
-            lock (_cacheCtor)
+            lock (_cacheCtorLock)
             {
                 try
                 {
@@ -56,7 +75,7 @@ namespace PlainBytes.LiteDB
 
                     if (typeInfo.IsClass)
                     {
-                        _cacheCtor.Add(type, c = CreateClass(type));
+                        _cacheCtor.TryAdd(type, c = CreateClass(type));
                     }
                     else if (typeInfo.IsInterface) // some know interfaces
                     {
@@ -66,21 +85,21 @@ namespace PlainBytes.LiteDB
 
                             if (typeDef == typeof(ISet<>))
                             {
-                                return CreateInstance(GetGenericSetOfType(UnderlyingTypeOf(type)));
+                                return CreateInstanceAs(type, GetGenericSetOfType(UnderlyingTypeOf(type)));
                             }
                             else if (typeDef == typeof(IDictionary<,>))
                             {
                                 var k = type.GetGenericArguments()[0];
                                 var v = type.GetGenericArguments()[1];
 
-                                return CreateInstance(GetGenericDictionaryOfType(k, v));
+                                return CreateInstanceAs(type, GetGenericDictionaryOfType(k, v));
                             }
                             else if (typeDef == typeof(IList<>) ||
                                      typeDef == typeof(ICollection<>) ||
                                      typeDef == typeof(IEnumerable<>) ||
                                      typeof(IEnumerable).IsAssignableFrom(typeDef))
                             {
-                                return CreateInstance(GetGenericListOfType(UnderlyingTypeOf(type)));
+                                return CreateInstanceAs(type, GetGenericListOfType(UnderlyingTypeOf(type)));
                             }
                         }
 
@@ -88,7 +107,7 @@ namespace PlainBytes.LiteDB
                     }
                     else // structs
                     {
-                        _cacheCtor.Add(type, c = CreateStruct(type));
+                        _cacheCtor.TryAdd(type, c = CreateStruct(type));
                     }
 
                     return c(null);

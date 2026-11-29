@@ -106,7 +106,7 @@ namespace PlainBytes.LiteDB
 
                 if (isWildCardOn)
                 {
-                    if (collation.Compare(c.ToString(), p.ToString()) == 0)
+                    if (collation.Compare(c, p) == 0)
                     {
                         isWildCardOn = false;
                         patternIndex++;
@@ -138,7 +138,7 @@ namespace PlainBytes.LiteDB
                 }
                 else
                 {
-                    if (collation.Compare(c.ToString(), p.ToString()) == 0)
+                    if (collation.Compare(c, p) == 0)
                     {
                         patternIndex++;
                     }

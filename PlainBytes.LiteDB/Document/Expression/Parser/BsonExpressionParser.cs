@@ -73,6 +73,11 @@ namespace PlainBytes.LiteDB
             ["OR"] = Tuple.Create(" OR ", (MethodInfo)null, BsonExpressionType.Or)
         };
 
+        /// <summary>
+        /// Operators in precedence (declaration) order, indexable without walking the dictionary (must be declared after _operators)
+        /// </summary>
+        private static readonly KeyValuePair<string, Tuple<string, MethodInfo, BsonExpressionType>>[] _operatorsByPrecedence = _operators.ToArray();
+
         private static readonly MethodInfo _parameterPathMethod = M("PARAMETER_PATH");
         private static readonly MethodInfo _memberPathMethod = M("MEMBER_PATH");
         private static readonly MethodInfo _arrayIndexMethod = M("ARRAY_INDEX");
@@ -125,7 +130,7 @@ namespace PlainBytes.LiteDB
             // now, process operator in correct order
             while (values.Count >= 2)
             {
-                var op = _operators.ElementAt(order);
+                var op = _operatorsByPrecedence[order];
                 var n = ops.IndexOf(op.Key);
 
                 if (n == -1)

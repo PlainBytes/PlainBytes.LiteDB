@@ -197,7 +197,7 @@ namespace PlainBytes.LiteDB
             {
                 if (value.IsString && pattern.IsString)
                 {
-                    var values = Regex.Split(value.AsString, pattern.AsString, RegexOptions.Compiled);
+                    var values = Regex.Split(value.AsString, pattern.AsString);
 
                     foreach (var str in values)
                     {

@@ -105,9 +105,12 @@ namespace PlainBytes.LiteDB
         /// <summary>
         /// Indicate when predicate expression uses ANY keywork for filter array items
         /// </summary>
-        internal bool IsANY =>
-            this.IsPredicate &&
-            this.Expression.ToString().Contains("_ANY");
+        internal bool IsANY => this.IsPredicate && (_isANY ??= this.Expression.ToString().Contains("_ANY"));
+
+        /// <summary>
+        /// Cached result of the (expensive) LINQ expression ToString() scan used by IsANY
+        /// </summary>
+        private bool? _isANY;
 
         /// <summary>
         /// Compiled Expression into a function to be executed: func(source[], root, current, parameters)[]
@@ -278,6 +281,39 @@ namespace PlainBytes.LiteDB
         private static readonly ConcurrentDictionary<string, BsonExpressionScalarDelegate> _cacheScalar = new ConcurrentDictionary<string, BsonExpressionScalarDelegate>();
 
         /// <summary>
+        /// Parsed (and compiled) expressions by source. The parse result only depends on the source text: parameter
+        /// values are read at execution time from the Parameters document, so each Create returns a clone with its own
+        /// Parameters/Fields instances.
+        /// </summary>
+        private static readonly ConcurrentDictionary<string, BsonExpression> _cacheParsed = new ConcurrentDictionary<string, BsonExpression>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Upper bound for each cache: sources with inline literals (e.g. generated SQL) would otherwise grow them forever
+        /// </summary>
+        private const int MAX_CACHE_SIZE = 4096;
+
+        private static void EnsureCacheSize<T>(ConcurrentDictionary<string, T> cache)
+        {
+            if (cache.Count >= MAX_CACHE_SIZE) cache.Clear();
+        }
+
+        /// <summary>
+        /// Deep copy of the expression tree (Left/Right nodes and Fields sets) sharing the immutable LINQ expression and
+        /// the compiled delegates, using the given parameters document for all nodes
+        /// </summary>
+        private BsonExpression Clone(BsonDocument parameters)
+        {
+            var clone = (BsonExpression)this.MemberwiseClone();
+
+            clone.Parameters = parameters;
+            clone.Fields = new HashSet<string>(this.Fields, StringComparer.OrdinalIgnoreCase);
+            clone.Left = this.Left?.Clone(parameters);
+            clone.Right = this.Right?.Clone(parameters);
+
+            return clone;
+        }
+
+        /// <summary>
         /// Parse string and create new instance of BsonExpression - can be cached
         /// </summary>
         public static BsonExpression Create(string expression)
@@ -307,11 +343,20 @@ namespace PlainBytes.LiteDB
         {
             if (string.IsNullOrWhiteSpace(expression)) throw new ArgumentNullException(nameof(expression));
 
+            if (_cacheParsed.TryGetValue(expression, out var cached))
+            {
+                return cached.Clone(parameters);
+            }
+
             var tokenizer = new Tokenizer(expression);
 
             var expr = Create(tokenizer, BsonExpressionParserMode.Full, parameters);
 
             tokenizer.LookAhead().Expect(TokenType.EOF);
+
+            // only successfully parsed expressions are cached; keep a private template (never handed out)
+            EnsureCacheSize(_cacheParsed);
+            _cacheParsed.TryAdd(expression, expr.Clone(new BsonDocument()));
 
             return expr;
         }
@@ -353,23 +398,25 @@ namespace PlainBytes.LiteDB
             // in both case, try use cached compiled version
             if (expr.IsScalar)
             {
-                var cached = _cacheScalar.GetOrAdd(expr.Source, s =>
+                if (!_cacheScalar.TryGetValue(expr.Source, out var cached))
                 {
                     var lambda = System.Linq.Expressions.Expression.Lambda<BsonExpressionScalarDelegate>(expr.Expression, context.Source, context.Root, context.Current, context.Collation, context.Parameters);
 
-                    return lambda.Compile();
-                });
+                    EnsureCacheSize(_cacheScalar);
+                    cached = _cacheScalar.GetOrAdd(expr.Source, lambda.Compile());
+                }
 
                 expr._funcScalar = cached;
             }
             else
             {
-                var cached = _cacheEnumerable.GetOrAdd(expr.Source, s =>
+                if (!_cacheEnumerable.TryGetValue(expr.Source, out var cached))
                 {
                     var lambda = System.Linq.Expressions.Expression.Lambda<BsonExpressionEnumerableDelegate>(expr.Expression, context.Source, context.Root, context.Current, context.Collation, context.Parameters);
 
-                    return lambda.Compile();
-                });
+                    EnsureCacheSize(_cacheEnumerable);
+                    cached = _cacheEnumerable.GetOrAdd(expr.Source, lambda.Compile());
+                }
 
                 expr._funcEnumerable = cached;
             }
