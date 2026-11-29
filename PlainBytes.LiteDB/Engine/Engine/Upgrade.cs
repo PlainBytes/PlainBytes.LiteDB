@@ -31,7 +31,7 @@ namespace PlainBytes.LiteDB.Engine
 
 
                 stream.Position = 0;
-                stream.ReadExactly(buffer, 0, bufferSize);
+                stream.ReadAtLeast(buffer.AsSpan(0, bufferSize), bufferSize, throwOnEndOfStream: false);
 
                 if (FileReaderV7.IsVersion(buffer) == false) return;
             }

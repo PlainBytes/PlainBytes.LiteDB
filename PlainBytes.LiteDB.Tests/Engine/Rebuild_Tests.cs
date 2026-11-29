@@ -31,6 +31,29 @@ namespace PlainBytes.LiteDB.Tests.Engine
         }
 
         [Fact]
+        public void Rebuild_When_Data_File_Has_Only_Header_Page()
+        {
+            // regression: with auto-checkpoint disabled all changes stay in the log file and the data file is a
+            // single 8KB page; reading the "first 16KB" of it must not throw (EndOfStreamException)
+            using (var file = new TempFile())
+            using (var db = new LiteDatabase(file.Filename))
+            {
+                db.CheckpointSize = 0;
+
+                var col = db.GetCollection("col");
+                col.Insert(new BsonDocument { ["_id"] = 1, ["name"] = "a" });
+                col.Insert(new BsonDocument { ["_id"] = 2, ["name"] = "b" });
+
+                file.Size.Should().Be(8192);
+
+                db.Rebuild();
+
+                col.Count().Should().Be(2);
+                col.FindById(2)["name"].AsString.Should().Be("b");
+            }
+        }
+
+        [Fact]
         public void Rebuild_Large_Files()
         {
             // do some tests
