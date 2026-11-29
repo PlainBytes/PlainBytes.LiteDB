@@ -46,7 +46,7 @@ namespace PlainBytes.LiteDB.Tests.Engine
                     .Select(x => x["name"].AsString)
                     .ToArray();
 
-                sortByOrderByName.Should().BeEquivalentTo(sortByLinq);
+                sortByOrderByName.Should().Equal(sortByLinq); // order matters
                 findByExpr.Should().BeEquivalentTo(findByLinq);
 
                 // index test
@@ -64,7 +64,7 @@ namespace PlainBytes.LiteDB.Tests.Engine
                     .Select(x => x["name"].AsString)
                     .ToArray();
 
-                sortByIndexName.Should().BeEquivalentTo(sortByLinq);
+                sortByIndexName.Should().Equal(sortByLinq); // order matters
                 findByIndex.Should().BeEquivalentTo(findByLinq);
             }
         }
