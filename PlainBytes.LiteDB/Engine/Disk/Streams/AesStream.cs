@@ -81,7 +81,7 @@ namespace PlainBytes.LiteDB.Engine
                         throw LiteException.FileNotEncrypted();
                     }
 
-                    _stream.ReadExactly(this.Salt, 0, ENCRYPTION_SALT_SIZE);
+                    _stream.ReadAtLeast(this.Salt.AsSpan(0, ENCRYPTION_SALT_SIZE), ENCRYPTION_SALT_SIZE, throwOnEndOfStream: false);
                 }
 
                 _aes = Aes.Create();
@@ -117,7 +117,7 @@ namespace PlainBytes.LiteDB.Engine
                 if (!isNew)
                 {
                     // check whether bytes 32 to 64 is empty. This indicates PlainBytes.LiteDB was unable to write encrypted 1s during last attempt.
-                    _stream.ReadExactly(checkBuffer, 0, checkBufferSize);
+                    _stream.ReadAtLeast(checkBuffer.AsSpan(0, checkBufferSize), checkBufferSize, throwOnEndOfStream: false);
                     isNew = checkBuffer.All(x => x == 0);
 
                     // reset checkBuffer and stream position
@@ -138,7 +138,7 @@ namespace PlainBytes.LiteDB.Engine
                 }
                 else
                 {
-                    _reader.ReadExactly(checkBuffer, 0, checkBufferSize);
+                    _reader.ReadAtLeast(checkBuffer.AsSpan(0, checkBufferSize), checkBufferSize, throwOnEndOfStream: false);
 
                     if (!checkBuffer.All(x => x == 1))
                     {
@@ -151,7 +151,7 @@ namespace PlainBytes.LiteDB.Engine
                 using (var ms = new MemoryStream(msBuffer))
                 using (var tempStream = new CryptoStream(ms, _decryptor, CryptoStreamMode.Read))
                 {
-                    tempStream.ReadExactly(_decryptedZeroes, 0, _decryptedZeroes.Length);
+                    tempStream.ReadAtLeast(_decryptedZeroes.AsSpan(0, _decryptedZeroes.Length), _decryptedZeroes.Length, throwOnEndOfStream: false);
                 }
             }
             catch

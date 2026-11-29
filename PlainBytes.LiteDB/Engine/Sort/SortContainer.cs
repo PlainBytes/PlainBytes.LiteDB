@@ -122,7 +122,7 @@ namespace PlainBytes.LiteDB.Engine
             {
                 stream.Position = this.Position + _readPosition;
 
-                stream.ReadExactly(bytes, 0, PAGE_SIZE);
+                stream.ReadAtLeast(bytes.AsSpan(0, PAGE_SIZE), PAGE_SIZE, throwOnEndOfStream: false);
 
                 _readPosition += PAGE_SIZE;
 

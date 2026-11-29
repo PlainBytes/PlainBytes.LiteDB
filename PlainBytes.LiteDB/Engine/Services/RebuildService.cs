@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using static PlainBytes.LiteDB.Constants;
 
 namespace PlainBytes.LiteDB.Engine
@@ -115,7 +116,7 @@ namespace PlainBytes.LiteDB.Engine
             using (var stream = factory.GetStream(false, true))
             {
                 stream.Position = 0;
-                stream.ReadExactly(buffer, 0, buffer.Length);
+                stream.ReadAtLeast(buffer.AsSpan(0, buffer.Length), buffer.Length, throwOnEndOfStream: false);
             }
 
             return buffer;

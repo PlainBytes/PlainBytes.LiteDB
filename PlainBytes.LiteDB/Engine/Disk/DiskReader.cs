@@ -59,7 +59,7 @@ namespace PlainBytes.LiteDB.Engine
 
             stream.Position = position;
 
-            stream.ReadExactly(buffer.Array, buffer.Offset, buffer.Count);
+            stream.ReadAtLeast(buffer.Array.AsSpan(buffer.Offset, buffer.Count), buffer.Count, throwOnEndOfStream: false);
 
             DEBUG(buffer.All(0) == false, "check if are not reading out of file length");
         }

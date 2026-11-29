@@ -43,7 +43,7 @@ namespace PlainBytes.LiteDB
                 crypto.FlushFinalBlock();
                 stream.Position = 0;
                 var encrypted = new byte[stream.Length];
-                stream.ReadExactly(encrypted, 0, encrypted.Length);
+                stream.ReadAtLeast(encrypted.AsSpan(0, encrypted.Length), encrypted.Length, throwOnEndOfStream: false);
 
                 return encrypted;
             }
@@ -62,7 +62,7 @@ namespace PlainBytes.LiteDB
                 crypto.FlushFinalBlock();
                 stream.Position = 0;
                 var decryptedBytes = new byte[stream.Length];
-                stream.ReadExactly(decryptedBytes, 0, decryptedBytes.Length);
+                stream.ReadAtLeast(decryptedBytes.AsSpan(0, decryptedBytes.Length), decryptedBytes.Length, throwOnEndOfStream: false);
 
                 return decryptedBytes;
             }
