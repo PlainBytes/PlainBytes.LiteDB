@@ -39,8 +39,8 @@ namespace PlainBytes.LiteDB.Engine
                 _logStream.Value;
 
             var page = writable ?
-                _cache.GetWritablePage(position, origin, (pos, buf) => this.ReadStream(stream, pos, buf)) :
-                _cache.GetReadablePage(position, origin, (pos, buf) => this.ReadStream(stream, pos, buf));
+                _cache.GetWritablePage(position, origin, ReadStream, stream) :
+                _cache.GetReadablePage(position, origin, ReadStream, stream);
 
 #if DEBUG
             _state.SimulateDiskReadFail?.Invoke(page);
@@ -52,7 +52,7 @@ namespace PlainBytes.LiteDB.Engine
         /// <summary>
         /// Read bytes from stream into buffer slice
         /// </summary>
-        private void ReadStream(Stream stream, long position, BufferSlice buffer)
+        private static void ReadStream(Stream stream, long position, BufferSlice buffer)
         {
             // can't test "Length" from out-to-date stream
             // ENSURE(stream.Length <= position - PAGE_SIZE, "can't be read from beyond file length");
