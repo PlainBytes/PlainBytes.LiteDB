@@ -23,6 +23,10 @@ public static class KnownDivergences
         new("expr-eval/big % 7", "Int64 modulo supported (b167504b)"),
         new("expr-eval-ordinal/big % 7", "Int64 modulo supported (b167504b)"),
         new("expr-eval-de/big % 7", "Int64 modulo supported (b167504b)"),
+
+        // ENSURE(cond, format, args) threw the unformatted format string ("Detected loop in FindAll({0})");
+        // PlainBytes.LiteDB throws the formatted message. Same exception type and error code.
+        new("legacy/Issue2417_MyData.db", "ENSURE throws the formatted message (corrupted file error text)"),
     };
 
     public static Divergence Find(string key) =>
