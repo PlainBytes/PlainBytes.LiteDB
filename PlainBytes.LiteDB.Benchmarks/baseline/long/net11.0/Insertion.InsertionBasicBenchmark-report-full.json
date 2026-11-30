@@ -1,0 +1,4816 @@
+{
+ "Title": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark-20261130-193250",
+ "HostEnvironmentInfo": {
+  "BenchmarkDotNetCaption": "BenchmarkDotNet",
+  "BenchmarkDotNetVersion": "0.15.8",
+  "OsVersion": "Linux Ubuntu 26.04.1 LTS (Resolute Raccoon)",
+  "ProcessorName": "AMD Ryzen 9 5900X",
+  "PhysicalProcessorCount": 1,
+  "PhysicalCoreCount": 12,
+  "LogicalCoreCount": 24,
+  "RuntimeVersion": ".NET 11.0.0 (11.0.0, 11.0.26.53018)",
+  "Architecture": "X64",
+  "HasAttachedDebugger": false,
+  "HasRyuJit": true,
+  "Configuration": "RELEASE",
+  "DotNetCliVersion": "11.0.100",
+  "ChronometerFrequency": {
+   "Hertz": 1000000000
+  },
+  "HardwareTimerKind": "Unknown"
+ },
+ "Benchmarks": [
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Insertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Insertion",
+   "MethodTitle": "Insertion",
+   "Parameters": "DatasetSize=10&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Insertion(DatasetSize: 10, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     1397990,
+     1354759,
+     1262169,
+     1273819,
+     1267930,
+     1330079,
+     1303010,
+     1299909,
+     1296450,
+     1323739,
+     1289179,
+     1343549,
+     1273780,
+     1299470,
+     1327620,
+     1346160,
+     1334650,
+     1255039,
+     1266619,
+     1307749,
+     1261680,
+     1271748,
+     1353929,
+     1253288,
+     1302349,
+     1304619,
+     1263069,
+     1301259
+    ],
+    "N": 28,
+    "Min": 1253288,
+    "LowerFence": 1184631.625,
+    "Q1": 1270793.5,
+    "Median": 1300584,
+    "Mean": 1302343.2142857143,
+    "Q3": 1328234.75,
+    "UpperFence": 1414396.625,
+    "Max": 1397990,
+    "InterquartileRange": 57441.25,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 6883.636468085336,
+    "Variance": 1326764628.693122,
+    "StandardDeviation": 36424.78042065761,
+    "Skewness": 0.5993159868472931,
+    "Kurtosis": 2.6572647313792443,
+    "ConfidenceInterval": {
+     "N": 28,
+     "Mean": 1302343.2142857143,
+     "StandardError": 6883.636468085336,
+     "Level": 12,
+     "Margin": 25397.808060036117,
+     "Lower": 1276945.4062256783,
+     "Upper": 1327741.0223457504
+    },
+    "Percentiles": {
+     "P0": 1253288,
+     "P25": 1270793.5,
+     "P50": 1300584,
+     "P67": 1309188.0999999999,
+     "P80": 1332821.6,
+     "P85": 1343104.05,
+     "P90": 1348490.7,
+     "P95": 1354468.5,
+     "P100": 1397990
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 99432
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 99432,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.InsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "InsertionWithLoop",
+   "MethodTitle": "InsertionWithLoop",
+   "Parameters": "DatasetSize=10&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.InsertionWithLoop(DatasetSize: 10, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     1477891,
+     1594411,
+     1501071,
+     1503781,
+     1549482,
+     1575671,
+     1549861,
+     1499071,
+     1485461,
+     1527391,
+     1545421,
+     1564051,
+     1525331,
+     1548970,
+     1583621,
+     1511171,
+     1502411,
+     1495920,
+     1614342,
+     1511651,
+     1550511,
+     1583382,
+     1563460
+    ],
+    "N": 23,
+    "Min": 1477891,
+    "LowerFence": 1412106.75,
+    "Q1": 1503096,
+    "Median": 1545421,
+    "Mean": 1537579.6956521738,
+    "Q3": 1563755.5,
+    "UpperFence": 1654744.75,
+    "Max": 1614342,
+    "InterquartileRange": 60659.5,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 7908.254426661886,
+    "Variance": 1438431225.7667983,
+    "StandardDeviation": 37926.65587376243,
+    "Skewness": 0.21933968408568513,
+    "Kurtosis": 1.8502032102378012,
+    "ConfidenceInterval": {
+     "N": 23,
+     "Mean": 1537579.6956521738,
+     "StandardError": 7908.254426661886,
+     "Level": 12,
+     "Margin": 29989.134163052946,
+     "Lower": 1507590.5614891208,
+     "Upper": 1567568.8298152268
+    },
+    "Percentiles": {
+     "P0": 1477891,
+     "P25": 1503096,
+     "P50": 1545421,
+     "P67": 1550342,
+     "P80": 1571023,
+     "P85": 1581068.7000000002,
+     "P90": 1583573.2000000002,
+     "P95": 1593332,
+     "P100": 1614342
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 555920
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 555920,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Upsertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Upsertion",
+   "MethodTitle": "Upsertion",
+   "Parameters": "DatasetSize=10&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Upsertion(DatasetSize: 10, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     1261589,
+     1256689,
+     1333180,
+     1300769,
+     1344980,
+     1280869,
+     1297050,
+     1301930,
+     1242328,
+     1258828,
+     1265239,
+     1290689,
+     1320699,
+     1279469,
+     1249548,
+     1307370,
+     1302839,
+     1301229,
+     1295449
+    ],
+    "N": 19,
+    "Min": 1242328,
+    "LowerFence": 1204958.25,
+    "Q1": 1263414,
+    "Median": 1295449,
+    "Mean": 1288986.4736842106,
+    "Q3": 1302384.5,
+    "UpperFence": 1360840.25,
+    "Max": 1344980,
+    "InterquartileRange": 38970.5,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 6476.657507992739,
+    "Variance": 796994757.0409356,
+    "StandardDeviation": 28231.095569264322,
+    "Skewness": 0.11620286416021651,
+    "Kurtosis": 2.059080426036088,
+    "ConfidenceInterval": {
+     "N": 19,
+     "Mean": 1288986.4736842106,
+     "StandardError": 6476.657507992739,
+     "Level": 12,
+     "Margin": 25399.156870187697,
+     "Lower": 1263587.3168140228,
+     "Upper": 1314385.6305543983
+    },
+    "Percentiles": {
+     "P0": 1242328,
+     "P25": 1263414,
+     "P50": 1295449,
+     "P67": 1301271.06,
+     "P80": 1304651.4,
+     "P85": 1311368.7,
+     "P90": 1323195.2,
+     "P95": 1334360,
+     "P100": 1344980
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 109840
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 109840,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.UpsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "UpsertionWithLoop",
+   "MethodTitle": "UpsertionWithLoop",
+   "Parameters": "DatasetSize=10&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.UpsertionWithLoop(DatasetSize: 10, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     1520351,
+     1549371,
+     1503560,
+     1511621,
+     1531641,
+     1532511,
+     1504340,
+     1450911,
+     1500140,
+     1570551,
+     1454540,
+     1465221,
+     1538301,
+     1540760,
+     1529951,
+     1503261,
+     1497670,
+     1506921
+    ],
+    "N": 18,
+    "Min": 1450911,
+    "LowerFence": 1453860.375,
+    "Q1": 1500920.25,
+    "Median": 1509271,
+    "Mean": 1511756.7777777778,
+    "Q3": 1532293.5,
+    "UpperFence": 1579353.375,
+    "Max": 1570551,
+    "InterquartileRange": 31373.25,
+    "LowerOutliers": [
+     1450911
+    ],
+    "UpperOutliers": [],
+    "AllOutliers": [
+     1450911
+    ],
+    "StandardError": 7527.964051574704,
+    "Variance": 1020064369.7124186,
+    "StandardDeviation": 31938.44657638218,
+    "Skewness": -0.3348895035972785,
+    "Kurtosis": 2.391745670183667,
+    "ConfidenceInterval": {
+     "N": 18,
+     "Mean": 1511756.7777777778,
+     "StandardError": 7527.964051574704,
+     "Level": 12,
+     "Margin": 29849.32800933431,
+     "Lower": 1481907.4497684434,
+     "Upper": 1541606.1057871121
+    },
+    "Percentiles": {
+     "P0": 1450911,
+     "P25": 1500920.25,
+     "P50": 1509271,
+     "P67": 1530610.1,
+     "P80": 1535985,
+     "P85": 1539407.55,
+     "P90": 1543343.2999999998,
+     "P95": 1552548,
+     "P100": 1570551
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 571352
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 571352,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Insertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Insertion",
+   "MethodTitle": "Insertion",
+   "Parameters": "DatasetSize=10&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Insertion(DatasetSize: 10, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.InsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "InsertionWithLoop",
+   "MethodTitle": "InsertionWithLoop",
+   "Parameters": "DatasetSize=10&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.InsertionWithLoop(DatasetSize: 10, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Upsertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Upsertion",
+   "MethodTitle": "Upsertion",
+   "Parameters": "DatasetSize=10&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Upsertion(DatasetSize: 10, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.UpsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "UpsertionWithLoop",
+   "MethodTitle": "UpsertionWithLoop",
+   "Parameters": "DatasetSize=10&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.UpsertionWithLoop(DatasetSize: 10, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Insertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=50, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Insertion",
+   "MethodTitle": "Insertion",
+   "Parameters": "DatasetSize=50&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Insertion(DatasetSize: 50, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     1465550,
+     1450990,
+     1505931,
+     1430890,
+     1424200,
+     1461250,
+     1449390,
+     1471801,
+     1430560,
+     1439610,
+     1441451,
+     1470520,
+     1472390
+    ],
+    "N": 13,
+    "Min": 1424200,
+    "LowerFence": 1393245,
+    "Q1": 1439610,
+    "Median": 1450990,
+    "Mean": 1454964.076923077,
+    "Q3": 1470520,
+    "UpperFence": 1516885,
+    "Max": 1505931,
+    "InterquartileRange": 30910,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 6286.481470198407,
+    "Variance": 513758040.57692295,
+    "StandardDeviation": 22666.2312830546,
+    "Skewness": 0.5531015462060976,
+    "Kurtosis": 2.5265417819034397,
+    "ConfidenceInterval": {
+     "N": 13,
+     "Mean": 1454964.076923077,
+     "StandardError": 6286.481470198407,
+     "Level": 12,
+     "Margin": 27143.7148892625,
+     "Lower": 1427820.3620338144,
+     "Upper": 1482107.7918123396
+    },
+    "Percentiles": {
+     "P0": 1424200,
+     "P25": 1439610,
+     "P50": 1450990,
+     "P67": 1465748.8,
+     "P80": 1471288.6,
+     "P85": 1471918.7999999998,
+     "P90": 1472272.2,
+     "P95": 1485806.4,
+     "P100": 1505931
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 342672
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 342672,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.InsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=50, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "InsertionWithLoop",
+   "MethodTitle": "InsertionWithLoop",
+   "Parameters": "DatasetSize=50&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.InsertionWithLoop(DatasetSize: 50, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     3058782,
+     2837280,
+     2963191,
+     2749269,
+     3120542,
+     2764150,
+     3104412,
+     2806990,
+     3088442,
+     3032901,
+     3018612,
+     2779050,
+     3057991,
+     2796320,
+     3079791,
+     2680609,
+     3054022,
+     2730970,
+     3013652,
+     2766089,
+     2974981,
+     2794600,
+     3051041,
+     2816460,
+     2995971,
+     2691639,
+     3070072,
+     2712279,
+     3002800,
+     2775510,
+     3057572,
+     2762550,
+     3029172,
+     2740179,
+     3079741,
+     2730059,
+     3029292,
+     2778519,
+     3334913,
+     2760929,
+     3073312,
+     2748479,
+     3071651,
+     2698079,
+     3053851,
+     3131793,
+     3030592,
+     2724669,
+     2718539,
+     3037751,
+     2773810,
+     3019082,
+     2696929,
+     3494765,
+     2843100,
+     3157963,
+     3546345,
+     3349654,
+     2681459,
+     3054162,
+     2751140,
+     3097672,
+     2755770,
+     3027382,
+     2758980,
+     3077412,
+     2728770,
+     3049322,
+     2732519,
+     3018862,
+     3112842,
+     3074342,
+     2759740,
+     3090851,
+     2772140,
+     3079472,
+     2738879,
+     3087951,
+     2784190,
+     3045352,
+     2781020,
+     3100322,
+     2726179,
+     3138502,
+     2758390,
+     3543265,
+     2992111,
+     3096143,
+     2715369,
+     3134632,
+     2954631,
+     3154312,
+     2870500,
+     3026102,
+     2710989,
+     3091252,
+     2674379,
+     3024721,
+     3072012
+    ],
+    "N": 99,
+    "Min": 2674379,
+    "LowerFence": 2290095.75,
+    "Q1": 2760334.5,
+    "Median": 3013652,
+    "Mean": 2946522.707070707,
+    "Q3": 3073827,
+    "UpperFence": 3544065.75,
+    "Max": 3546345,
+    "InterquartileRange": 313492.5,
+    "LowerOutliers": [],
+    "UpperOutliers": [
+     3546345
+    ],
+    "AllOutliers": [
+     3546345
+    ],
+    "StandardError": 19757.212021297823,
+    "Variance": 38644395258.597,
+    "StandardDeviation": 196581.7775344322,
+    "Skewness": 0.626553820433657,
+    "Kurtosis": 3.3212641191298755,
+    "ConfidenceInterval": {
+     "N": 99,
+     "Mean": 2946522.707070707,
+     "StandardError": 19757.212021297823,
+     "Level": 12,
+     "Margin": 67028.08259345738,
+     "Lower": 2879494.6244772496,
+     "Upper": 3013550.789664164
+    },
+    "Percentiles": {
+     "P0": 2674379,
+     "P25": 2760334.5,
+     "P50": 3013652,
+     "P67": 3054114.4,
+     "P80": 3083055,
+     "P85": 3096601.7,
+     "P90": 3122792.2,
+     "P95": 3175657.999999999,
+     "P100": 3546345
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 1815880
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 1815880,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Upsertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=50, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Upsertion",
+   "MethodTitle": "Upsertion",
+   "Parameters": "DatasetSize=50&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Upsertion(DatasetSize: 50, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     1488341,
+     1536821,
+     1528420,
+     1536512,
+     1492040,
+     1488761,
+     1552531,
+     1538182,
+     1477471,
+     1511331,
+     1479411,
+     1526961,
+     1519300,
+     1450780,
+     1510891,
+     1453351,
+     1518941
+    ],
+    "N": 17,
+    "Min": 1450780,
+    "LowerFence": 1428222.5,
+    "Q1": 1488341,
+    "Median": 1511331,
+    "Mean": 1506473.2352941176,
+    "Q3": 1528420,
+    "UpperFence": 1588538.5,
+    "Max": 1552531,
+    "InterquartileRange": 40079,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 7317.031477057187,
+    "Variance": 910162143.8161764,
+    "StandardDeviation": 30168.893645875985,
+    "Skewness": -0.37132939912597995,
+    "Kurtosis": 1.8967747091086822,
+    "ConfidenceInterval": {
+     "N": 17,
+     "Mean": 1506473.2352941176,
+     "StandardError": 7317.031477057187,
+     "Level": 12,
+     "Margin": 29377.854486072094,
+     "Lower": 1477095.3808080454,
+     "Upper": 1535851.0897801898
+    },
+    "Percentiles": {
+     "P0": 1450780,
+     "P25": 1488341,
+     "P50": 1511331,
+     "P67": 1524815.9200000002,
+     "P80": 1534893.5999999999,
+     "P85": 1536697.4,
+     "P90": 1537365.4,
+     "P95": 1541051.7999999998,
+     "P100": 1552531
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 415040
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 415040,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.UpsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=50, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "UpsertionWithLoop",
+   "MethodTitle": "UpsertionWithLoop",
+   "Parameters": "DatasetSize=50&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.UpsertionWithLoop(DatasetSize: 50, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     3146203,
+     2844890,
+     3245853,
+     2787040,
+     3296394,
+     3084492,
+     3260894,
+     2853030,
+     3164612,
+     2798299,
+     3158793,
+     2843900,
+     3179243,
+     2803580,
+     3140713,
+     3123801,
+     3538115,
+     3093011,
+     3394664,
+     2879340,
+     3308574,
+     2889181,
+     3167433,
+     2919121,
+     3229743,
+     2859659,
+     3156572,
+     2789600,
+     3193092,
+     3101822,
+     3213822,
+     2847489,
+     3213623,
+     2876730,
+     3292323,
+     2859840,
+     3139082,
+     2776079,
+     3167703,
+     2841420,
+     3211713,
+     2843810,
+     3172082,
+     3133561,
+     3203883,
+     2880640,
+     3125962,
+     2803780,
+     3182573,
+     2920191,
+     3225803,
+     2816350,
+     2788050,
+     3143403,
+     2830510,
+     3139263,
+     2847681,
+     3105233,
+     2894411,
+     3161222,
+     2834931,
+     3227573,
+     2910491,
+     3224803,
+     2776150,
+     3155643,
+     2823630,
+     3177272,
+     2843900,
+     3103482,
+     2856240,
+     3166973,
+     2806189,
+     3188883,
+     2817601,
+     3153943,
+     2828861,
+     3265203,
+     2811199,
+     3115542,
+     2764910,
+     3239713,
+     2819730,
+     3156603,
+     2796430,
+     3079202,
+     2830330,
+     3113262,
+     2854530,
+     3154352,
+     3023361,
+     3176113,
+     2716859,
+     3148893,
+     2863331,
+     3164942,
+     2851270,
+     3158672,
+     2822230
+    ],
+    "N": 99,
+    "Min": 2716859,
+    "LowerFence": 2358398,
+    "Q1": 2843900,
+    "Median": 3103482,
+    "Mean": 3027607.4545454546,
+    "Q3": 3167568,
+    "UpperFence": 3653070,
+    "Max": 3538115,
+    "InterquartileRange": 323668,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 18656.033452860313,
+    "Variance": 34456710835.230064,
+    "StandardDeviation": 185625.1891183685,
+    "Skewness": 0.088267853584922,
+    "Kurtosis": 1.8059526752764627,
+    "ConfidenceInterval": {
+     "N": 99,
+     "Mean": 3027607.4545454546,
+     "StandardError": 18656.033452860313,
+     "Level": 12,
+     "Margin": 63292.237275008134,
+     "Lower": 2964315.2172704465,
+     "Upper": 3090899.6918204627
+    },
+    "Percentiles": {
+     "P0": 2716859,
+     "P25": 2843900,
+     "P50": 3103482,
+     "P67": 3156592.46,
+     "P80": 3180575,
+     "P85": 3212286,
+     "P90": 3228007,
+     "P95": 3267914.9999999995,
+     "P100": 3538115
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 1946872
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 1946872,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Insertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=50, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Insertion",
+   "MethodTitle": "Insertion",
+   "Parameters": "DatasetSize=50&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Insertion(DatasetSize: 50, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.InsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=50, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "InsertionWithLoop",
+   "MethodTitle": "InsertionWithLoop",
+   "Parameters": "DatasetSize=50&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.InsertionWithLoop(DatasetSize: 50, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Upsertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=50, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Upsertion",
+   "MethodTitle": "Upsertion",
+   "Parameters": "DatasetSize=50&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Upsertion(DatasetSize: 50, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.UpsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=50, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "UpsertionWithLoop",
+   "MethodTitle": "UpsertionWithLoop",
+   "Parameters": "DatasetSize=50&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.UpsertionWithLoop(DatasetSize: 50, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Insertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=100, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Insertion",
+   "MethodTitle": "Insertion",
+   "Parameters": "DatasetSize=100&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Insertion(DatasetSize: 100, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     1886883,
+     1678022,
+     1791473,
+     2039965.0000000002,
+     1685942,
+     2160095,
+     1658792,
+     2025834,
+     1712053,
+     2189666,
+     1779882,
+     2100185,
+     1791703,
+     1989484,
+     1790203,
+     2199385,
+     1748902,
+     1941244,
+     1661402,
+     1967773.0000000002,
+     1658942,
+     2090774,
+     1704992,
+     1960914,
+     1651122,
+     1909114,
+     1697902,
+     1968824,
+     1686762,
+     1956084.0000000002,
+     1660632,
+     2095405.0000000002,
+     1773572,
+     2069175.0000000002,
+     1759512,
+     1935674,
+     1840603,
+     1947964,
+     1807633,
+     2330816,
+     1678792,
+     2052575,
+     1720432,
+     2024394,
+     1739813,
+     1969974,
+     1766832,
+     2367907,
+     1713332,
+     1977023.9999999998,
+     1876283,
+     1969155,
+     1804363,
+     1991043.9999999998,
+     1724392,
+     1923363,
+     1719523,
+     1957804,
+     1923474,
+     2021444.0000000002,
+     1741063,
+     1893304,
+     1944323,
+     2097624,
+     1690582,
+     1918293,
+     1696472,
+     2012344,
+     1711812,
+     2055963.9999999998,
+     1727623,
+     1877314,
+     1778323,
+     1882133,
+     1697192,
+     2041204.9999999998,
+     1799463,
+     1949454,
+     1720932,
+     1867023,
+     1597601,
+     1925494,
+     1814842,
+     2050525,
+     1653102,
+     2039475,
+     1788692,
+     2068794,
+     1666851,
+     1890264,
+     1658922,
+     1963544,
+     1722072,
+     1892863,
+     1678712,
+     2017333.9999999998,
+     1659792,
+     1874013,
+     1821023
+    ],
+    "N": 99,
+    "Min": 1597601,
+    "LowerFence": 1341456.5,
+    "Q1": 1720682,
+    "Median": 1876283,
+    "Mean": 1869834.1616161617,
+    "Q3": 1973499,
+    "UpperFence": 2352724.5,
+    "Max": 2367907,
+    "InterquartileRange": 252817,
+    "LowerOutliers": [],
+    "UpperOutliers": [
+     2367907
+    ],
+    "AllOutliers": [
+     2367907
+    ],
+    "StandardError": 16500.86607401816,
+    "Variance": 26955579538.075665,
+    "StandardDeviation": 164181.54445026902,
+    "Skewness": 0.5302725156268838,
+    "Kurtosis": 2.777835812317175,
+    "ConfidenceInterval": {
+     "N": 99,
+     "Mean": 1869834.1616161617,
+     "StandardError": 16500.86607401816,
+     "Level": 12,
+     "Margin": 55980.642050133494,
+     "Lower": 1813853.5195660281,
+     "Upper": 1925814.8036662953
+    },
+    "Percentiles": {
+     "P0": 1597601,
+     "P25": 1720682,
+     "P50": 1876283,
+     "P67": 1953829.8000000003,
+     "P80": 2018978,
+     "P85": 2040337.0000000002,
+     "P90": 2068870.2000000002,
+     "P95": 2106175.9999999995,
+     "P100": 2367907
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 710816
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 710816,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.InsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=100, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "InsertionWithLoop",
+   "MethodTitle": "InsertionWithLoop",
+   "Parameters": "DatasetSize=100&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.InsertionWithLoop(DatasetSize: 100, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     5447918,
+     5514989,
+     4886694,
+     5237818,
+     5541649,
+     5425398,
+     5491079,
+     5369639,
+     5403859,
+     5391689,
+     5498979,
+     5814841,
+     5476129,
+     5339658,
+     5486889,
+     5490519,
+     5547479,
+     5424968,
+     5368338,
+     5505088,
+     5733390,
+     5589039,
+     5441868,
+     5652420,
+     5693811,
+     5845411,
+     5839522,
+     5569449,
+     5429748,
+     5496089,
+     5441009,
+     5423238,
+     5536629,
+     5515709,
+     5553259,
+     5427159,
+     5439109
+    ],
+    "N": 37,
+    "Min": 4886694,
+    "LowerFence": 5242276.5,
+    "Q1": 5425398,
+    "Median": 5490519,
+    "Mean": 5494337.27027027,
+    "Q3": 5547479,
+    "UpperFence": 5730600.5,
+    "Max": 5845411,
+    "InterquartileRange": 122081,
+    "LowerOutliers": [
+     4886694,
+     5237818
+    ],
+    "UpperOutliers": [
+     5733390,
+     5814841,
+     5839522,
+     5845411
+    ],
+    "AllOutliers": [
+     4886694,
+     5237818,
+     5733390,
+     5814841,
+     5839522,
+     5845411
+    ],
+    "StandardError": 27897.22189457058,
+    "Variance": 28795434609.091595,
+    "StandardDeviation": 169692.176039709,
+    "Skewness": -0.5982776344460126,
+    "Kurtosis": 6.114786365367233,
+    "ConfidenceInterval": {
+     "N": 37,
+     "Mean": 5494337.27027027,
+     "StandardError": 27897.22189457058,
+     "Level": 12,
+     "Margin": 99932.02497411973,
+     "Lower": 5394405.24529615,
+     "Upper": 5594269.29524439
+    },
+    "Percentiles": {
+     "P0": 4886694,
+     "P25": 5425398,
+     "P50": 5490519,
+     "P67": 5518219.399999999,
+     "P80": 5566211,
+     "P85": 5627067.6,
+     "P90": 5709642.6,
+     "P95": 5819777.2,
+     "P100": 5845411
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 6616672
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 6616672,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Upsertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=100, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Upsertion",
+   "MethodTitle": "Upsertion",
+   "Parameters": "DatasetSize=100&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Upsertion(DatasetSize: 100, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     2176105,
+     1868413,
+     2140985,
+     1797113,
+     2165785,
+     1758483,
+     2150075,
+     1793692,
+     2262426,
+     1905163,
+     2074803.9999999998,
+     1821593,
+     2070735,
+     1831504,
+     2323907,
+     1743972,
+     2109115,
+     1843133,
+     2314256,
+     1781703,
+     2152915,
+     1828793,
+     2275326,
+     1860714,
+     2188875,
+     1808313,
+     2134585,
+     1816993,
+     2146225,
+     1822613,
+     2176455,
+     1865253,
+     2162066,
+     1840373,
+     2113945,
+     1921214,
+     2130105,
+     1806123,
+     2257726,
+     1870403,
+     2328236,
+     1777322,
+     2219196,
+     1747052,
+     2110385,
+     1783742,
+     2103935,
+     1801253,
+     2092875,
+     1795783,
+     2135515,
+     1863103,
+     2129146,
+     1782852,
+     2297397,
+     1922954,
+     2114005,
+     1836593,
+     2096164,
+     1787313,
+     1799873,
+     2129816,
+     1815373,
+     2226545,
+     1812433,
+     2270646,
+     1863933,
+     2278096,
+     1832383,
+     2092635,
+     1799763,
+     2193986,
+     1870393,
+     2188996,
+     1843673,
+     2145906,
+     1907243,
+     2081794.9999999998,
+     1804802,
+     2185206,
+     1721263,
+     2110134,
+     1855023,
+     2084775.9999999998,
+     1805723,
+     2222256,
+     1932563,
+     2395046,
+     1877753,
+     2214236,
+     1882243,
+     2152596,
+     1816922,
+     2058144,
+     1746122,
+     2077564,
+     1776452,
+     2162175,
+     1820252
+    ],
+    "N": 99,
+    "Min": 1721263,
+    "LowerFence": 1319553,
+    "Q1": 1818622.5,
+    "Median": 1932563,
+    "Mean": 1996884.2121212122,
+    "Q3": 2151335.5,
+    "UpperFence": 2650405,
+    "Max": 2395046,
+    "InterquartileRange": 332713,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 18690.416949073522,
+    "Variance": 34583836887.29126,
+    "StandardDeviation": 185967.30058612794,
+    "Skewness": 0.20461518370914014,
+    "Kurtosis": 1.5545028418092621,
+    "ConfidenceInterval": {
+     "N": 99,
+     "Mean": 1996884.2121212122,
+     "StandardError": 18690.416949073522,
+     "Level": 12,
+     "Margin": 63408.886315446965,
+     "Lower": 1933475.325805765,
+     "Upper": 2060293.0984366592
+    },
+    "Percentiles": {
+     "P0": 1721263,
+     "P25": 1818622.5,
+     "P50": 1932563,
+     "P67": 2129588.2,
+     "P80": 2169913,
+     "P85": 2190493,
+     "P90": 2232781.2,
+     "P95": 2280026.1,
+     "P100": 2395046
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 831472
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 831472,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.UpsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=100, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "UpsertionWithLoop",
+   "MethodTitle": "UpsertionWithLoop",
+   "Parameters": "DatasetSize=100&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.UpsertionWithLoop(DatasetSize: 100, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     5831541,
+     5496600,
+     5899821,
+     5502759,
+     5799111,
+     5587649,
+     5587369,
+     5476368,
+     5796321,
+     5640760,
+     5673570,
+     5469259,
+     5551709,
+     5660910,
+     5679570,
+     5500619,
+     5803941,
+     5478759,
+     5694221,
+     5548039,
+     5696620
+    ],
+    "N": 21,
+    "Min": 5469259,
+    "LowerFence": 5211967.5,
+    "Q1": 5502759,
+    "Median": 5640760,
+    "Mean": 5636929.333333333,
+    "Q3": 5696620,
+    "UpperFence": 5987411.5,
+    "Max": 5899821,
+    "InterquartileRange": 193861,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 28967.03638985375,
+    "Variance": 17620873141.433334,
+    "StandardDeviation": 132743.63691504515,
+    "Skewness": 0.34548806852125397,
+    "Kurtosis": 1.782123132703309,
+    "ConfidenceInterval": {
+     "N": 21,
+     "Mean": 5636929.333333333,
+     "StandardError": 28967.03638985375,
+     "Level": 12,
+     "Margin": 111509.07799398298,
+     "Lower": 5525420.25533935,
+     "Upper": 5748438.411327316
+    },
+    "Percentiles": {
+     "P0": 5469259,
+     "P25": 5502759,
+     "P50": 5640760,
+     "P67": 5685430.4,
+     "P80": 5796321,
+     "P85": 5799111,
+     "P90": 5803941,
+     "P95": 5831541,
+     "P100": 5899821
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 6773776
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 6773776,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Insertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=100, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Insertion",
+   "MethodTitle": "Insertion",
+   "Parameters": "DatasetSize=100&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Insertion(DatasetSize: 100, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.InsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=100, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "InsertionWithLoop",
+   "MethodTitle": "InsertionWithLoop",
+   "Parameters": "DatasetSize=100&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.InsertionWithLoop(DatasetSize: 100, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Upsertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=100, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Upsertion",
+   "MethodTitle": "Upsertion",
+   "Parameters": "DatasetSize=100&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Upsertion(DatasetSize: 100, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.UpsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=100, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "UpsertionWithLoop",
+   "MethodTitle": "UpsertionWithLoop",
+   "Parameters": "DatasetSize=100&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.UpsertionWithLoop(DatasetSize: 100, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Insertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=500, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Insertion",
+   "MethodTitle": "Insertion",
+   "Parameters": "DatasetSize=500&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Insertion(DatasetSize: 500, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     3688565,
+     3685176,
+     3561225,
+     3582765,
+     3618015,
+     3679327,
+     3620036,
+     3644756,
+     3622685,
+     3484595,
+     3506625,
+     3703286,
+     3639306,
+     3598536,
+     3632316
+    ],
+    "N": 15,
+    "Min": 3484595,
+    "LowerFence": 3483564,
+    "Q1": 3590650.5,
+    "Median": 3622685,
+    "Mean": 3617814.2666666666,
+    "Q3": 3662041.5,
+    "UpperFence": 3769128,
+    "Max": 3703286,
+    "InterquartileRange": 71391,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 16471.061064345453,
+    "Variance": 4069437788.7809525,
+    "StandardDeviation": 63792.14519657536,
+    "Skewness": -0.6216624163553874,
+    "Kurtosis": 2.3905913711984748,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 3617814.2666666666,
+     "StandardError": 16471.061064345453,
+     "Level": 12,
+     "Margin": 68197.67249779991,
+     "Lower": 3549616.5941688665,
+     "Upper": 3686011.9391644667
+    },
+    "Percentiles": {
+     "P0": 3484595,
+     "P25": 3590650.5,
+     "P50": 3622685,
+     "P67": 3641377,
+     "P80": 3680496.8,
+     "P85": 3684591.1,
+     "P90": 3687209.4,
+     "P95": 3692981.3,
+     "P100": 3703286
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 4085408
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 4085408,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.InsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=500, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "InsertionWithLoop",
+   "MethodTitle": "InsertionWithLoop",
+   "Parameters": "DatasetSize=500&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.InsertionWithLoop(DatasetSize: 500, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     29870102,
+     24117461,
+     30080073,
+     23962199,
+     29269568,
+     24031491,
+     29227517,
+     23970020,
+     29528929,
+     24898717,
+     29827612,
+     24944097,
+     29444979,
+     24274992,
+     29585090,
+     24345233,
+     30584147,
+     24372963,
+     29077586,
+     23996230,
+     30469866,
+     24034981,
+     29274628,
+     27173452,
+     29134947,
+     24052851,
+     29044666,
+     24056531,
+     29562610,
+     24117181,
+     29386548,
+     24641384,
+     28879655,
+     24018411,
+     28988516,
+     24640444,
+     29322867,
+     24197492,
+     29892623,
+     24444774,
+     30011752,
+     25417570,
+     28732533,
+     24072280,
+     28890575,
+     24111671,
+     32951882.999999996,
+     24507694,
+     31008421,
+     25368720,
+     30142674,
+     24803106,
+     29100927,
+     24374093,
+     29281587,
+     25006247,
+     29724801,
+     24760056,
+     28959755,
+     24504504,
+     32188559,
+     24219642,
+     29260048,
+     24021220,
+     30402845,
+     25269760,
+     29780481,
+     24273373,
+     29372998,
+     24556504,
+     30205214,
+     25041917,
+     31951977.000000004,
+     32393610,
+     30940920,
+     23889509,
+     30959679,
+     24289152,
+     30523327,
+     25754253,
+     28896655,
+     24274853,
+     28740633,
+     24275382,
+     29947362,
+     24366423,
+     31467083.000000004,
+     24206632,
+     29208988,
+     24115251,
+     29440749,
+     24086991,
+     28435231,
+     24553565,
+     29391899,
+     25793303,
+     29900682,
+     25982124,
+     29310578,
+     24016001
+    ],
+    "N": 100,
+    "Min": 23889509,
+    "LowerFence": 16522008,
+    "Q1": 24331212.75,
+    "Median": 28583882,
+    "Mean": 27241796.55,
+    "Q3": 29537349.25,
+    "UpperFence": 37346554,
+    "Max": 32951882.999999996,
+    "InterquartileRange": 5206136.5,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 279531.97988539666,
+    "Variance": 7813812777864.979,
+    "StandardDeviation": 2795319.7988539664,
+    "Skewness": 0.10907851019977283,
+    "Kurtosis": 1.3985181769423793,
+    "ConfidenceInterval": {
+     "N": 100,
+     "Mean": 27241796.55,
+     "StandardError": 279531.97988539666,
+     "Level": 12,
+     "Margin": 948040.7685039422,
+     "Lower": 26293755.78149606,
+     "Upper": 28189837.318503942
+    },
+    "Percentiles": {
+     "P0": 23889509,
+     "P25": 24331212.75,
+     "P50": 28583882,
+     "P67": 29291154.03,
+     "P80": 29836110,
+     "P85": 30022000.15,
+     "P90": 30475212.1,
+     "P95": 31031354.099999998,
+     "P100": 32951882.999999996
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 20469600
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 20469600,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Upsertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=500, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Upsertion",
+   "MethodTitle": "Upsertion",
+   "Parameters": "DatasetSize=500&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Upsertion(DatasetSize: 500, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     4304066,
+     4472677,
+     4346345,
+     4419496,
+     4254605,
+     4318396,
+     4320505,
+     4351196,
+     4328975,
+     4441227,
+     4421106,
+     4330756,
+     4337075,
+     4362896
+    ],
+    "N": 14,
+    "Min": 4254605,
+    "LowerFence": 4198537.25,
+    "Q1": 4322622.5,
+    "Median": 4341710,
+    "Mean": 4357808.642857143,
+    "Q3": 4405346,
+    "UpperFence": 4529431.25,
+    "Max": 4472677,
+    "InterquartileRange": 82723.5,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 16008.85069922162,
+    "Variance": 3587966209.9395604,
+    "StandardDeviation": 59899.634472503756,
+    "Skewness": 0.3863789052670111,
+    "Kurtosis": 2.1118859611089618,
+    "ConfidenceInterval": {
+     "N": 14,
+     "Mean": 4357808.642857143,
+     "StandardError": 16008.85069922162,
+     "Level": 12,
+     "Margin": 67570.66493389162,
+     "Lower": 4290237.977923251,
+     "Upper": 4425379.307791035
+    },
+    "Percentiles": {
+     "P0": 4254605,
+     "P25": 4322622.5,
+     "P50": 4341710,
+     "P67": 4359503,
+     "P80": 4420140,
+     "P85": 4422112.05,
+     "P90": 4435190.7,
+     "P95": 4452234.5,
+     "P100": 4472677
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 5044384
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 5044384,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.UpsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=500, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "UpsertionWithLoop",
+   "MethodTitle": "UpsertionWithLoop",
+   "Parameters": "DatasetSize=500&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.UpsertionWithLoop(DatasetSize: 500, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     30929129,
+     25737802,
+     30093564,
+     24936657,
+     30190304,
+     25062667,
+     30567536,
+     25909393,
+     30303545,
+     25164438,
+     30111943,
+     25110168,
+     29697041,
+     24726116,
+     29961272,
+     24714925,
+     29941293,
+     24713485,
+     29761591,
+     25218089,
+     29895871,
+     24768355,
+     29778541,
+     25102958,
+     30137243,
+     26666619,
+     30174443,
+     25514211,
+     32361989,
+     25491401,
+     30710288,
+     25615071,
+     29974513,
+     26730780,
+     30361495,
+     25233989,
+     30080563,
+     25228969,
+     30182345,
+     25994464,
+     29968632,
+     27164453,
+     29939722,
+     25592962,
+     29929072,
+     24752985,
+     31016409,
+     25072587,
+     29909782,
+     25010547,
+     30485366,
+     25855553,
+     29837562,
+     25176608,
+     33588748,
+     26883800,
+     31511583.000000004,
+     24842987,
+     31559683,
+     25350180,
+     29915283,
+     25355490,
+     30059303,
+     24743575,
+     29745161,
+     24945077,
+     29972202,
+     25326270,
+     29901702,
+     25518921,
+     29783341,
+     25753003,
+     30410566,
+     25114228,
+     29817701,
+     24911957,
+     30000043,
+     24738695,
+     30134373,
+     25547421,
+     29802482,
+     25643592,
+     29667370,
+     25007127,
+     30887019,
+     25281320,
+     30270414,
+     25313919,
+     29842082,
+     24752775,
+     30491036,
+     24704645,
+     29923182,
+     25082278,
+     30403656,
+     26471748,
+     29745541,
+     25634022,
+     29879082,
+     29787031
+    ],
+    "N": 100,
+    "Min": 24704645,
+    "LowerFence": 18059548,
+    "Q1": 25232734,
+    "Median": 29682205.5,
+    "Mean": 27865889.2,
+    "Q3": 30014858,
+    "UpperFence": 37188044,
+    "Max": 33588748,
+    "InterquartileRange": 4782124,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 254311.12418382204,
+    "Variance": 6467414788363.937,
+    "StandardDeviation": 2543111.2418382205,
+    "Skewness": 0.034147800265697685,
+    "Kurtosis": 1.3405180381752333,
+    "ConfidenceInterval": {
+     "N": 100,
+     "Mean": 27865889.2,
+     "StandardError": 254311.12418382204,
+     "Level": 12,
+     "Margin": 862503.509291416,
+     "Lower": 27003385.690708585,
+     "Upper": 28728392.709291413
+    },
+    "Percentiles": {
+     "P0": 24704645,
+     "P25": 25232734,
+     "P50": 29682205.5,
+     "P67": 29925125.7,
+     "P80": 30134947,
+     "P85": 30275383.650000002,
+     "P90": 30485933,
+     "P95": 30933493,
+     "P100": 33588748
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 21663080
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 21663080,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Insertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=500, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Insertion",
+   "MethodTitle": "Insertion",
+   "Parameters": "DatasetSize=500&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Insertion(DatasetSize: 500, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.InsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=500, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "InsertionWithLoop",
+   "MethodTitle": "InsertionWithLoop",
+   "Parameters": "DatasetSize=500&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.InsertionWithLoop(DatasetSize: 500, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Upsertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=500, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Upsertion",
+   "MethodTitle": "Upsertion",
+   "Parameters": "DatasetSize=500&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Upsertion(DatasetSize: 500, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.UpsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=500, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "UpsertionWithLoop",
+   "MethodTitle": "UpsertionWithLoop",
+   "Parameters": "DatasetSize=500&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.UpsertionWithLoop(DatasetSize: 500, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Insertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=1000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Insertion",
+   "MethodTitle": "Insertion",
+   "Parameters": "DatasetSize=1000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Insertion(DatasetSize: 1000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     6085143,
+     6385775,
+     6020193,
+     6402006,
+     6219644,
+     6312235,
+     6212814,
+     6296865,
+     6319725,
+     6278095,
+     6416516,
+     6423926,
+     6190554,
+     6360825,
+     6423156,
+     6358045
+    ],
+    "N": 16,
+    "Min": 6020193,
+    "LowerFence": 5960092.125,
+    "Q1": 6217936.5,
+    "Median": 6315980,
+    "Mean": 6294094.8125,
+    "Q3": 6389832.75,
+    "UpperFence": 6647677.125,
+    "Max": 6423926,
+    "InterquartileRange": 171896.25,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 30269.304969063236,
+    "Variance": 14659693172.9625,
+    "StandardDeviation": 121077.21987625294,
+    "Skewness": -0.8082563944836781,
+    "Kurtosis": 2.545728424710833,
+    "ConfidenceInterval": {
+     "N": 16,
+     "Mean": 6294094.8125,
+     "StandardError": 30269.304969063236,
+     "Level": 12,
+     "Margin": 123279.77171809578,
+     "Lower": 6170815.040781904,
+     "Upper": 6417374.584218096
+    },
+    "Percentiles": {
+     "P0": 6020193,
+     "P25": 6217936.5,
+     "P50": 6315980,
+     "P67": 6362072.5,
+     "P80": 6402006,
+     "P85": 6412888.5,
+     "P90": 6419836,
+     "P95": 6423348.5,
+     "P100": 6423926
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 8715320
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 8715320,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.InsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=1000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "InsertionWithLoop",
+   "MethodTitle": "InsertionWithLoop",
+   "Parameters": "DatasetSize=1000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.InsertionWithLoop(DatasetSize: 1000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     65095631.99999999,
+     57040065,
+     61650717,
+     58449204,
+     61970790,
+     58588066,
+     62234142,
+     57642559,
+     62798694.99999999,
+     57208856,
+     60833712,
+     59389001,
+     62884476,
+     55464913,
+     61905909,
+     56758083,
+     61880488,
+     60014346,
+     60859592,
+     56933953,
+     61312504,
+     57643028,
+     61701817,
+     56682122,
+     64914820.00000001,
+     58454954,
+     60926692,
+     60046795,
+     62665004.00000001,
+     58978268,
+     62810356.00000001,
+     57955131,
+     62523453,
+     56746162,
+     65279653,
+     57116666,
+     63449660,
+     58580105,
+     61529286,
+     59395341,
+     64487087.00000001,
+     58159602,
+     61138043,
+     57244466,
+     60670920,
+     56713612,
+     60333628,
+     59675333,
+     61228994,
+     57332786,
+     60901932,
+     57315206,
+     64633668,
+     56628871,
+     61532946,
+     56528131,
+     64623428.00000001,
+     56339749,
+     60166476
+    ],
+    "N": 59,
+    "Min": 55464913,
+    "LowerFence": 50879383.5,
+    "Q1": 57487672.5,
+    "Median": 60166476,
+    "Mean": 60067286.33898305,
+    "Q3": 61893198.5,
+    "UpperFence": 68501487.5,
+    "Max": 65279653,
+    "InterquartileRange": 4405526,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 346373.0462344767,
+    "Variance": 7078482942307.303,
+    "StandardDeviation": 2660541.851260247,
+    "Skewness": 0.20469479401174595,
+    "Kurtosis": 1.9340286355638985,
+    "ConfidenceInterval": {
+     "N": 59,
+     "Mean": 60067286.33898305,
+     "StandardError": 346373.0462344767,
+     "Level": 12,
+     "Margin": 1200642.8633940239,
+     "Lower": 58866643.47558903,
+     "Upper": 61267929.20237707
+    },
+    "Percentiles": {
+     "P0": 55464913,
+     "P25": 57487672.5,
+     "P50": 60166476,
+     "P67": 61498936.519999996,
+     "P80": 62349866.400000006,
+     "P85": 62802193.3,
+     "P90": 63657145.400000006,
+     "P95": 64661783.2,
+     "P100": 65279653
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 27721832
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 27721832,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Upsertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=1000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Upsertion",
+   "MethodTitle": "Upsertion",
+   "Parameters": "DatasetSize=1000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Upsertion(DatasetSize: 1000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     8372590,
+     7739845,
+     7674094,
+     7737605,
+     7927796,
+     7740075,
+     8102468.000000001,
+     7697564,
+     8066627.000000001,
+     8097348,
+     7688644,
+     8070267,
+     7669974,
+     7715524,
+     7851106.000000001,
+     7937616.000000001,
+     8209037.999999999,
+     8097987,
+     8027187.000000001,
+     7931965.999999999,
+     7737275,
+     8077567.999999999,
+     8119317,
+     7736475
+    ],
+    "N": 24,
+    "Min": 7669974,
+    "LowerFence": 7218918.000000002,
+    "Q1": 7737075,
+    "Median": 7929881,
+    "Mean": 7917748.166666667,
+    "Q3": 8082512.999999999,
+    "UpperFence": 8600669.999999998,
+    "Max": 8372590,
+    "InterquartileRange": 345437.99999999907,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 41332.7064929385,
+    "Variance": 41001423024.75362,
+    "StandardDeviation": 202488.08119184105,
+    "Skewness": 0.33798429917768497,
+    "Kurtosis": 1.8842034577818023,
+    "ConfidenceInterval": {
+     "N": 24,
+     "Mean": 7917748.166666667,
+     "StandardError": 41332.7064929385,
+     "Level": 12,
+     "Margin": 155726.21283273547,
+     "Lower": 7762021.953833931,
+     "Upper": 8073474.379499403
+    },
+    "Percentiles": {
+     "P0": 7669974,
+     "P25": 7737075,
+     "P50": 7929881,
+     "P67": 8068119.4,
+     "P80": 8097603.6,
+     "P85": 8100451.550000001,
+     "P90": 8114262.3,
+     "P95": 8195579.85,
+     "P100": 8372590
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 11632104
+   },
+   "Metrics": [
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 11632104,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.UpsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=1000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "UpsertionWithLoop",
+   "MethodTitle": "UpsertionWithLoop",
+   "Parameters": "DatasetSize=1000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.UpsertionWithLoop(DatasetSize: 1000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     67469368,
+     58889107,
+     65549703.99999999,
+     61088813,
+     63662491,
+     62033640,
+     62991536.99999999,
+     58516925,
+     63503000,
+     61545837,
+     64767189,
+     58691496,
+     66490650.99999999,
+     58116402,
+     64636429.00000001,
+     58762787,
+     65731556.00000001,
+     57601559,
+     66048188,
+     60341087,
+     65607184.99999999,
+     60697081,
+     64473376.99999999,
+     59214009,
+     65525864,
+     61105084,
+     65828347.00000001,
+     59284910,
+     64167284,
+     57124485,
+     65091342.00000001,
+     58724457,
+     65204902.00000001,
+     58843317,
+     66475971.00000001,
+     58340794,
+     65028610.99999999,
+     62665425.00000001,
+     63444190.00000001,
+     60114846,
+     64265496,
+     60259847,
+     63080967,
+     60576009,
+     65707396,
+     60095586,
+     64161935,
+     61845819,
+     65156082,
+     60951332,
+     64560318,
+     60449009,
+     63503740,
+     59554383,
+     61863879,
+     59729004,
+     63594401.00000001,
+     60946902,
+     62616433.99999999
+    ],
+    "N": 59,
+    "Min": 57124485,
+    "LowerFence": 53210326.5,
+    "Q1": 60105216,
+    "Median": 62616433.99999999,
+    "Mean": 62310470.949152544,
+    "Q3": 64701809,
+    "UpperFence": 71596698.5,
+    "Max": 67469368,
+    "InterquartileRange": 4596593,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 359307.86203952634,
+    "Variance": 7617026243681.501,
+    "StandardDeviation": 2759896.056680668,
+    "Skewness": -0.06781188711502138,
+    "Kurtosis": 1.7049468316553449,
+    "ConfidenceInterval": {
+     "N": 59,
+     "Mean": 62310470.949152544,
+     "StandardError": 359307.86203952634,
+     "Level": 12,
+     "Margin": 1245479.1878554139,
+     "Lower": 61064991.76129713,
+     "Upper": 63555950.13700796
+    },
+    "Percentiles": {
+     "P0": 57124485,
+     "P25": 60105216,
+     "P50": 62616433.99999999,
+     "P67": 64166535.14,
+     "P80": 65117238.00000001,
+     "P85": 65533016,
+     "P90": 65712228,
+     "P95": 66090966.3,
+     "P100": 67469368
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 2,
+    "Gen1Collections": 1,
+    "Gen2Collections": 1,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 30962696
+   },
+   "Metrics": [
+    {
+     "Value": 2000,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 1000,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 1000,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 30962696,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Insertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=1000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Insertion",
+   "MethodTitle": "Insertion",
+   "Parameters": "DatasetSize=1000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Insertion(DatasetSize: 1000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.InsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=1000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "InsertionWithLoop",
+   "MethodTitle": "InsertionWithLoop",
+   "Parameters": "DatasetSize=1000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.InsertionWithLoop(DatasetSize: 1000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Upsertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=1000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Upsertion",
+   "MethodTitle": "Upsertion",
+   "Parameters": "DatasetSize=1000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Upsertion(DatasetSize: 1000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.UpsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=1000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "UpsertionWithLoop",
+   "MethodTitle": "UpsertionWithLoop",
+   "Parameters": "DatasetSize=1000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.UpsertionWithLoop(DatasetSize: 1000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Insertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=5000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Insertion",
+   "MethodTitle": "Insertion",
+   "Parameters": "DatasetSize=5000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Insertion(DatasetSize: 5000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     29558200,
+     28282221,
+     29229507,
+     28732783,
+     28219020,
+     28947335,
+     29083836,
+     29635050,
+     28714003,
+     29167257,
+     28169940,
+     28058319,
+     29272918,
+     28664493,
+     29158206
+    ],
+    "N": 15,
+    "Min": 28058319,
+    "LowerFence": 27385819.5,
+    "Q1": 28473357,
+    "Median": 28947335,
+    "Mean": 28859539.2,
+    "Q3": 29198382,
+    "UpperFence": 30285919.5,
+    "Max": 29635050,
+    "InterquartileRange": 725025,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 130485.61923278675,
+    "Variance": 255397452398.45712,
+    "StandardDeviation": 505368.6302081453,
+    "Skewness": -0.16196054619743078,
+    "Kurtosis": 1.6222384374088052,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 28859539.2,
+     "StandardError": 130485.61923278675,
+     "Level": 12,
+     "Margin": 540269.7185898536,
+     "Lower": 28319269.481410146,
+     "Upper": 29399808.918589853
+    },
+    "Percentiles": {
+     "P0": 28058319,
+     "P25": 28473357,
+     "P50": 28947335,
+     "P67": 29161645.38,
+     "P80": 29238189.2,
+     "P85": 29268576.9,
+     "P90": 29444087.2,
+     "P95": 29581255,
+     "P100": 29635050
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 2,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 46428408
+   },
+   "Metrics": [
+    {
+     "Value": 2000,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 46428408,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.InsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=5000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "InsertionWithLoop",
+   "MethodTitle": "InsertionWithLoop",
+   "Parameters": "DatasetSize=5000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.InsertionWithLoop(DatasetSize: 5000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     352081236,
+     351006359,
+     352914872,
+     348804284,
+     354307492,
+     353411976,
+     350582966,
+     350633566,
+     350590036,
+     353562027,
+     353381695,
+     350432925,
+     346071724,
+     355488460
+    ],
+    "N": 14,
+    "Min": 346071724,
+    "LowerFence": 346355225.125,
+    "Q1": 350584733.5,
+    "Median": 351543797.5,
+    "Mean": 351662115.5714286,
+    "Q3": 353404405.75,
+    "UpperFence": 357633914.125,
+    "Max": 355488460,
+    "InterquartileRange": 2819672.25,
+    "LowerOutliers": [
+     346071724
+    ],
+    "UpperOutliers": [],
+    "AllOutliers": [
+     346071724
+    ],
+    "StandardError": 653582.9192508045,
+    "Variance": 5980388852709.649,
+    "StandardDeviation": 2445483.357684049,
+    "Skewness": -0.5367357563559031,
+    "Kurtosis": 2.6894896548053446,
+    "ConfidenceInterval": {
+     "N": 14,
+     "Mean": 351662115.5714286,
+     "StandardError": 653582.9192508045,
+     "Level": 12,
+     "Margin": 2758663.5213830895,
+     "Lower": 348903452.0500455,
+     "Upper": 354420779.0928117
+    },
+    "Percentiles": {
+     "P0": 346071724,
+     "P25": 350584733.5,
+     "P50": 351543797.5,
+     "P67": 353246316.33000004,
+     "P80": 353471996.4,
+     "P85": 353599300.25,
+     "P90": 354083852.5,
+     "P95": 354720830.8,
+     "P100": 355488460
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 4,
+    "Gen1Collections": 1,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 94928168
+   },
+   "Metrics": [
+    {
+     "Value": 4000,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 1000,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 94928168,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Upsertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=5000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Upsertion",
+   "MethodTitle": "Upsertion",
+   "Parameters": "DatasetSize=5000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Upsertion(DatasetSize: 5000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     40738049,
+     40370486,
+     38968757,
+     41277703,
+     39578620,
+     39129007,
+     39343049,
+     41450344,
+     40367347,
+     40244466,
+     39648781,
+     42551032,
+     39676181,
+     39454790,
+     38226791,
+     40186075,
+     38270501,
+     40574538,
+     41974568,
+     40065914,
+     40175325,
+     41421114,
+     40160645,
+     42302300,
+     40418527,
+     40450196,
+     40383446
+    ],
+    "N": 27,
+    "Min": 38226791,
+    "LowerFence": 38049811,
+    "Q1": 39613700.5,
+    "Median": 40244466,
+    "Mean": 40274390.81481481,
+    "Q3": 40656293.5,
+    "UpperFence": 42220183,
+    "Max": 42551032,
+    "InterquartileRange": 1042593,
+    "LowerOutliers": [],
+    "UpperOutliers": [
+     42302300,
+     42551032
+    ],
+    "AllOutliers": [
+     42302300,
+     42551032
+    ],
+    "StandardError": 207924.63291883707,
+    "Variance": 1167281630309.695,
+    "StandardDeviation": 1080408.0850816024,
+    "Skewness": 0.19999598873884442,
+    "Kurtosis": 2.6338093495371306,
+    "ConfidenceInterval": {
+     "N": 27,
+     "Mean": 40274390.81481481,
+     "StandardError": 207924.63291883707,
+     "Level": 12,
+     "Margin": 770695.885834286,
+     "Lower": 39503694.92898053,
+     "Upper": 41045086.7006491
+    },
+    "Percentiles": {
+     "P0": 38226791,
+     "P25": 39613700.5,
+     "P50": 40244466,
+     "P67": 40431827.98,
+     "P80": 41169772.2,
+     "P85": 41424037,
+     "P90": 41660033.6,
+     "P95": 42203980.4,
+     "P100": 42551032
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 3,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 60886376
+   },
+   "Metrics": [
+    {
+     "Value": 3000,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 60886376,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.UpsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=5000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "UpsertionWithLoop",
+   "MethodTitle": "UpsertionWithLoop",
+   "Parameters": "DatasetSize=5000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.UpsertionWithLoop(DatasetSize: 5000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     376324649,
+     363578648,
+     373567499,
+     376688571,
+     371409803,
+     367821938,
+     363156875,
+     366531139,
+     371071231,
+     372616972,
+     372973384,
+     372699012,
+     381651466,
+     372041218,
+     376481049
+    ],
+    "N": 15,
+    "Min": 363156875,
+    "LowerFence": 361197350.25,
+    "Q1": 369446584.5,
+    "Median": 372616972,
+    "Mean": 371907563.6,
+    "Q3": 374946074,
+    "UpperFence": 383195308.25,
+    "Max": 381651466,
+    "InterquartileRange": 5499489.5,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 1301572.003349901,
+    "Variance": 25411345198564.117,
+    "StandardDeviation": 5040966.692863991,
+    "Skewness": -0.12974109933824884,
+    "Kurtosis": 2.2873315669213454,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 371907563.6,
+     "StandardError": 1301572.003349901,
+     "Level": 12,
+     "Margin": 5389099.152143135,
+     "Lower": 366518464.4478569,
+     "Upper": 377296662.75214314
+    },
+    "Percentiles": {
+     "P0": 363156875,
+     "P25": 369446584.5,
+     "P50": 372616972,
+     "P67": 373199147.70000005,
+     "P80": 376355929,
+     "P85": 376465409,
+     "P90": 376605562.20000005,
+     "P95": 378177439.5,
+     "P100": 381651466
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 6,
+    "Gen1Collections": 1,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 115436208
+   },
+   "Metrics": [
+    {
+     "Value": 6000,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 1000,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 115436208,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Insertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=5000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Insertion",
+   "MethodTitle": "Insertion",
+   "Parameters": "DatasetSize=5000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Insertion(DatasetSize: 5000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.InsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=5000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "InsertionWithLoop",
+   "MethodTitle": "InsertionWithLoop",
+   "Parameters": "DatasetSize=5000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.InsertionWithLoop(DatasetSize: 5000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Upsertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=5000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Upsertion",
+   "MethodTitle": "Upsertion",
+   "Parameters": "DatasetSize=5000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Upsertion(DatasetSize: 5000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.UpsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=5000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "UpsertionWithLoop",
+   "MethodTitle": "UpsertionWithLoop",
+   "Parameters": "DatasetSize=5000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.UpsertionWithLoop(DatasetSize: 5000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Insertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Insertion",
+   "MethodTitle": "Insertion",
+   "Parameters": "DatasetSize=10000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Insertion(DatasetSize: 10000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     58050092,
+     55852426,
+     56718072,
+     55898976,
+     56472491,
+     56319369,
+     57029504,
+     57096335,
+     56072017,
+     57128865,
+     56931984,
+     56238248,
+     56637542
+    ],
+    "N": 13,
+    "Min": 55852426,
+    "LowerFence": 55051364,
+    "Q1": 56238248,
+    "Median": 56637542,
+    "Mean": 56649686.23076923,
+    "Q3": 57029504,
+    "UpperFence": 58216388,
+    "Max": 58050092,
+    "InterquartileRange": 791256,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 169117.27658481116,
+    "Variance": 371808492113.02563,
+    "StandardDeviation": 609761.0122933621,
+    "Skewness": 0.6070905171511132,
+    "Kurtosis": 2.6933278708773463,
+    "ConfidenceInterval": {
+     "N": 13,
+     "Mean": 56649686.23076923,
+     "StandardError": 169117.27658481116,
+     "Level": 12,
+     "Margin": 730213.1025484091,
+     "Lower": 55919473.12822083,
+     "Upper": 57379899.33331764
+    },
+    "Percentiles": {
+     "P0": 55852426,
+     "P25": 56238248,
+     "P50": 56637542,
+     "P67": 56935884.800000004,
+     "P80": 57069602.6,
+     "P85": 57102841,
+     "P90": 57122359,
+     "P95": 57497355.8,
+     "P100": 58050092
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 5,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 90699904
+   },
+   "Metrics": [
+    {
+     "Value": 5000,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 90699904,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.InsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "InsertionWithLoop",
+   "MethodTitle": "InsertionWithLoop",
+   "Parameters": "DatasetSize=10000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.InsertionWithLoop(DatasetSize: 10000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     781631929,
+     777104936,
+     780164609,
+     791747300,
+     799518846,
+     802912820,
+     775650686,
+     759987095,
+     760015095,
+     777657201,
+     757506338,
+     760881622,
+     768946938,
+     779876386,
+     767945812
+    ],
+    "N": 15,
+    "Min": 757506338,
+    "LowerFence": 739686889,
+    "Q1": 764413717,
+    "Median": 777104936,
+    "Mean": 776103174.2,
+    "Q3": 780898269,
+    "UpperFence": 805625097,
+    "Max": 802912820,
+    "InterquartileRange": 16484552,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 3645322.371732554,
+    "Variance": 199325627907807.75,
+    "StandardDeviation": 14118272.837277504,
+    "Skewness": 0.4030592491108342,
+    "Kurtosis": 2.0023820840659154,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 776103174.2,
+     "StandardError": 3645322.371732554,
+     "Level": 12,
+     "Margin": 15093290.00026989,
+     "Lower": 761009884.1997302,
+     "Upper": 791196464.2002699
+    },
+    "Percentiles": {
+     "P0": 757506338,
+     "P25": 764413717,
+     "P50": 777104936,
+     "P67": 779985910.74,
+     "P80": 783655003.2,
+     "P85": 790735762.9,
+     "P90": 796410227.6,
+     "P95": 800537038.2,
+     "P100": 802912820
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 10,
+    "Gen1Collections": 1,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 189544680
+   },
+   "Metrics": [
+    {
+     "Value": 10000,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 1000,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 189544680,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Upsertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Upsertion",
+   "MethodTitle": "Upsertion",
+   "Parameters": "DatasetSize=10000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Upsertion(DatasetSize: 10000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     82787252,
+     80325086,
+     83543918,
+     80523177,
+     82514590,
+     81024140,
+     83301957,
+     83417717,
+     79900363,
+     82104808,
+     81584744,
+     79967482,
+     82424530,
+     80097474,
+     81640485
+    ],
+    "N": 15,
+    "Min": 79900363,
+    "LowerFence": 77083947.25,
+    "Q1": 80424131.5,
+    "Median": 81640485,
+    "Mean": 81677181.53333333,
+    "Q3": 82650921,
+    "UpperFence": 85991105.25,
+    "Max": 83543918,
+    "InterquartileRange": 2226789.5,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 338067.64205921115,
+    "Variance": 1714345959112.1238,
+    "StandardDeviation": 1309330.347586935,
+    "Skewness": -0.009485582006406368,
+    "Kurtosis": 1.3764862181033497,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 81677181.53333333,
+     "StandardError": 338067.64205921115,
+     "Level": 12,
+     "Margin": 1399753.5583888467,
+     "Lower": 80277427.97494449,
+     "Upper": 83076935.09172218
+    },
+    "Percentiles": {
+     "P0": 79900363,
+     "P25": 80424131.5,
+     "P50": 81640485,
+     "P67": 82458752.8,
+     "P80": 82890193,
+     "P85": 83250486.5,
+     "P90": 83371413,
+     "P95": 83455577.3,
+     "P100": 83543918
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 7,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 133259600
+   },
+   "Metrics": [
+    {
+     "Value": 7000,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 133259600,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.UpsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "UpsertionWithLoop",
+   "MethodTitle": "UpsertionWithLoop",
+   "Parameters": "DatasetSize=10000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.UpsertionWithLoop(DatasetSize: 10000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     795716953,
+     803865212,
+     796384028,
+     807221695,
+     796356288,
+     801015041,
+     792930514,
+     795207310,
+     787228783,
+     793250126,
+     803437089,
+     805683625,
+     796473819,
+     799513111
+    ],
+    "N": 14,
+    "Min": 787228783,
+    "LowerFence": 784089436.375,
+    "Q1": 795334720.75,
+    "Median": 796428923.5,
+    "Mean": 798163113.8571428,
+    "Q3": 802831577,
+    "UpperFence": 814076861.375,
+    "Max": 807221695,
+    "InterquartileRange": 7496856.25,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 1489859.1327078943,
+    "Variance": 31075523294383.668,
+    "StandardDeviation": 5574542.429149111,
+    "Skewness": -0.041047173418104814,
+    "Kurtosis": 2.041501040684081,
+    "ConfidenceInterval": {
+     "N": 14,
+     "Mean": 798163113.8571428,
+     "StandardError": 1489859.1327078943,
+     "Level": 12,
+     "Margin": 6288444.695145936,
+     "Lower": 791874669.1619968,
+     "Upper": 804451558.5522888
+    },
+    "Percentiles": {
+     "P0": 787228783,
+     "P25": 795334720.75,
+     "P50": 796428923.5,
+     "P67": 800579481.3000001,
+     "P80": 803608338.2,
+     "P85": 803956132.65,
+     "P90": 805138101.0999999,
+     "P95": 806221949.5,
+     "P100": 807221695
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 12,
+    "Gen1Collections": 1,
+    "Gen2Collections": 0,
+    "TotalOperations": 1,
+    "BytesAllocatedPerOperation": 224857872
+   },
+   "Metrics": [
+    {
+     "Value": 12000,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 1000,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 224857872,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Insertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Insertion",
+   "MethodTitle": "Insertion",
+   "Parameters": "DatasetSize=10000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Insertion(DatasetSize: 10000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.InsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "InsertionWithLoop",
+   "MethodTitle": "InsertionWithLoop",
+   "Parameters": "DatasetSize=10000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.InsertionWithLoop(DatasetSize: 10000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.Upsertion: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "Upsertion",
+   "MethodTitle": "Upsertion",
+   "Parameters": "DatasetSize=10000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.Upsertion(DatasetSize: 10000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  },
+  {
+   "DisplayInfo": "InsertionBasicBenchmark.UpsertionWithLoop: Job-VLPMSV(Toolchain=InProcessEmitToolchain, InvocationCount=1, UnrollFactor=1) [DatasetSize=10000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion",
+   "Type": "InsertionBasicBenchmark",
+   "Method": "UpsertionWithLoop",
+   "MethodTitle": "UpsertionWithLoop",
+   "Parameters": "DatasetSize=10000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Insertion.InsertionBasicBenchmark.UpsertionWithLoop(DatasetSize: 10000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": null,
+   "Memory": {
+    "Gen0Collections": 0,
+    "Gen1Collections": 0,
+    "Gen2Collections": 0,
+    "TotalOperations": 0,
+    "BytesAllocatedPerOperation": null
+   }
+  }
+ ]
+}

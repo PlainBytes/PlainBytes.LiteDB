@@ -1,0 +1,3681 @@
+{
+ "Title": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark-20261130-200703",
+ "HostEnvironmentInfo": {
+  "BenchmarkDotNetCaption": "BenchmarkDotNet",
+  "BenchmarkDotNetVersion": "0.15.8",
+  "OsVersion": "Linux Ubuntu 26.04.1 LTS (Resolute Raccoon)",
+  "ProcessorName": "AMD Ryzen 9 5900X",
+  "PhysicalProcessorCount": 1,
+  "PhysicalCoreCount": 12,
+  "LogicalCoreCount": 24,
+  "RuntimeVersion": ".NET 11.0.0 (11.0.0, 11.0.26.53018)",
+  "Architecture": "X64",
+  "HasAttachedDebugger": false,
+  "HasRyuJit": true,
+  "Configuration": "RELEASE",
+  "DotNetCliVersion": "11.0.100",
+  "ChronometerFrequency": {
+   "Hertz": 1000000000
+  },
+  "HardwareTimerKind": "Unknown"
+ },
+ "Benchmarks": [
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=10, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeBaseline",
+   "MethodTitle": "DeserializeBaseline",
+   "Parameters": "DatasetSize=10&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline(DatasetSize: 10, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     14758.264404296875,
+     14822.692962646484,
+     14752.013290405273,
+     14840.90444946289,
+     14880.653121948242,
+     14847.953155517578,
+     14883.451446533203,
+     14873.188919067383,
+     14809.378799438477,
+     14804.41372680664,
+     14892.1845703125,
+     14879.515106201172,
+     14885.021896362305,
+     14912.94108581543,
+     14880.88198852539
+    ],
+    "N": 15,
+    "Min": 14752.013290405273,
+    "LowerFence": 14716.839626312256,
+    "Q1": 14816.03588104248,
+    "Median": 14873.188919067383,
+    "Mean": 14848.230594889323,
+    "Q3": 14882.166717529297,
+    "UpperFence": 14981.362972259521,
+    "Max": 14912.94108581543,
+    "InterquartileRange": 66.1308364868164,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 12.709101597498734,
+    "Variance": 2422.818951233173,
+    "StandardDeviation": 49.222138832370675,
+    "Skewness": -0.6788259015515772,
+    "Kurtosis": 2.110559129441465,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 14848.230594889323,
+     "StandardError": 12.709101597498734,
+     "Level": 12,
+     "Margin": 52.62145195755958,
+     "Lower": 14795.609142931764,
+     "Upper": 14900.852046846881
+    },
+    "Percentiles": {
+     "P0": 14752.013290405273,
+     "P25": 14816.03588104248,
+     "P50": 14873.188919067383,
+     "P67": 14880.740091247557,
+     "P80": 14883.765536499024,
+     "P85": 14884.864851379394,
+     "P90": 14889.319500732421,
+     "P95": 14898.41152496338,
+     "P100": 14912.94108581543
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 103,
+    "Gen1Collections": 3,
+    "Gen2Collections": 0,
+    "TotalOperations": 65536,
+    "BytesAllocatedPerOperation": 26512
+   },
+   "Metrics": [
+    {
+     "Value": 1.5716552734375,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0.0457763671875,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 26512,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=10, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeWithIgnore",
+   "MethodTitle": "DeserializeWithIgnore",
+   "Parameters": "DatasetSize=10&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore(DatasetSize: 10, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     15160.002792358398,
+     15147.925827026367,
+     15115.293151855469,
+     15107.822708129883,
+     15125.858108520508,
+     15102.134643554688,
+     15100.114669799805,
+     15134.863296508789,
+     15146.226913452148,
+     15121.337203979492,
+     15106.802169799805,
+     15087.708877563477,
+     15112.513290405273,
+     15093.685028076172,
+     15108.799118041992
+    ],
+    "N": 15,
+    "Min": 15087.708877563477,
+    "LowerFence": 15065.629962921143,
+    "Q1": 15104.468406677246,
+    "Median": 15112.513290405273,
+    "Mean": 15118.07251993815,
+    "Q3": 15130.360702514648,
+    "UpperFence": 15169.199146270752,
+    "Max": 15160.002792358398,
+    "InterquartileRange": 25.892295837402344,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 5.453329019346581,
+    "Variance": 446.0819608987132,
+    "StandardDeviation": 21.120652473318934,
+    "Skewness": 0.5097974510580606,
+    "Kurtosis": 2.011760595470407,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 15118.07251993815,
+     "StandardError": 5.453329019346581,
+     "Level": 12,
+     "Margin": 22.579258557252256,
+     "Lower": 15095.493261380898,
+     "Upper": 15140.651778495403
+    },
+    "Percentiles": {
+     "P0": 15087.708877563477,
+     "P25": 15104.468406677246,
+     "P50": 15112.513290405273,
+     "P67": 15123.055147705078,
+     "P80": 15137.136019897462,
+     "P85": 15145.090551757812,
+     "P90": 15147.24626159668,
+     "P95": 15151.548916625976,
+     "P100": 15160.002792358398
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 103,
+    "Gen1Collections": 3,
+    "Gen2Collections": 0,
+    "TotalOperations": 65536,
+    "BytesAllocatedPerOperation": 26336
+   },
+   "Metrics": [
+    {
+     "Value": 1.5716552734375,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0.0457763671875,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 26336,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=10, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeBaseline",
+   "MethodTitle": "DeserializeBaseline",
+   "Parameters": "DatasetSize=10&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline(DatasetSize: 10, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     14778.355941772461,
+     14836.642944335938,
+     14852.569717407227,
+     14869.092971801758,
+     14860.897888183594,
+     14849.637878417969,
+     14867.927810668945,
+     14837.988327026367,
+     14853.10562133789,
+     14858.000061035156,
+     14860.210464477539,
+     14860.178268432617,
+     14856.717544555664,
+     14835.488143920898,
+     14856.507278442383
+    ],
+    "N": 15,
+    "Min": 14778.355941772461,
+    "LowerFence": 14819.241207122803,
+    "Q1": 14843.813102722168,
+    "Median": 14856.507278442383,
+    "Mean": 14848.888057454427,
+    "Q3": 14860.194366455078,
+    "UpperFence": 14884.766262054443,
+    "Max": 14869.092971801758,
+    "InterquartileRange": 16.381263732910156,
+    "LowerOutliers": [
+     14778.355941772461
+    ],
+    "UpperOutliers": [],
+    "AllOutliers": [
+     14778.355941772461
+    ],
+    "StandardError": 5.702139620009724,
+    "Variance": 487.7159436912698,
+    "StandardDeviation": 22.084291786047153,
+    "Skewness": -2.0725122673021117,
+    "Kurtosis": 7.058108716879342,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 14848.888057454427,
+     "StandardError": 5.702139620009724,
+     "Level": 12,
+     "Margin": 23.60944743164948,
+     "Lower": 14825.278610022779,
+     "Upper": 14872.497504886076
+    },
+    "Percentiles": {
+     "P0": 14778.355941772461,
+     "P25": 14843.813102722168,
+     "P50": 14856.507278442383,
+     "P67": 14858.827779846191,
+     "P80": 14860.347949218749,
+     "P85": 14860.82914581299,
+     "P90": 14865.115841674804,
+     "P95": 14868.277359008789,
+     "P100": 14869.092971801758
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 103,
+    "Gen1Collections": 3,
+    "Gen2Collections": 0,
+    "TotalOperations": 65536,
+    "BytesAllocatedPerOperation": 26464
+   },
+   "Metrics": [
+    {
+     "Value": 1.5716552734375,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0.0457763671875,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 26464,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=10, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeWithIgnore",
+   "MethodTitle": "DeserializeWithIgnore",
+   "Parameters": "DatasetSize=10&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore(DatasetSize: 10, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     15116.545440673828,
+     15144.07357788086,
+     15162.884887695312,
+     15140.56217956543,
+     15131.08122253418,
+     15067.324829101562,
+     15150.129821777344,
+     15052.604568481445,
+     15112.539825439453,
+     15143.795394897461,
+     15100.629043579102,
+     15082.810455322266,
+     15129.450668334961,
+     15098.748672485352
+    ],
+    "N": 14,
+    "Min": 15052.604568481445,
+    "LowerFence": 15033.566276550293,
+    "Q1": 15099.218765258789,
+    "Median": 15122.998054504395,
+    "Mean": 15116.655756269183,
+    "Q3": 15142.987091064453,
+    "UpperFence": 15208.63957977295,
+    "Max": 15162.884887695312,
+    "InterquartileRange": 43.76832580566406,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 8.759715222319544,
+    "Variance": 1074.2565508659143,
+    "StandardDeviation": 32.77585316762806,
+    "Skewness": -0.4784690664497754,
+    "Kurtosis": 1.9535063523777345,
+    "ConfidenceInterval": {
+     "N": 14,
+     "Mean": 15116.655756269183,
+     "StandardError": 8.759715222319544,
+     "Level": 12,
+     "Margin": 36.973283924275904,
+     "Lower": 15079.682472344908,
+     "Upper": 15153.629040193458
+    },
+    "Percentiles": {
+     "P0": 15052.604568481445,
+     "P25": 15099.218765258789,
+     "P50": 15122.998054504395,
+     "P67": 15137.812702026367,
+     "P80": 15143.90666809082,
+     "P85": 15144.376390075682,
+     "P90": 15148.3129486084,
+     "P95": 15154.594094848633,
+     "P100": 15162.884887695312
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 103,
+    "Gen1Collections": 3,
+    "Gen2Collections": 0,
+    "TotalOperations": 65536,
+    "BytesAllocatedPerOperation": 26432
+   },
+   "Metrics": [
+    {
+     "Value": 1.5716552734375,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0.0457763671875,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 26432,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=50, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeBaseline",
+   "MethodTitle": "DeserializeBaseline",
+   "Parameters": "DatasetSize=50&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline(DatasetSize: 50, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     33563.03350830078,
+     33507.77490234375,
+     33466.179138183594,
+     33631.990234375,
+     33767.212158203125,
+     33798.82678222656,
+     33686.18737792969,
+     33798.08270263672,
+     33763.48046875,
+     33764.28430175781,
+     33781.39373779297,
+     33740.43341064453,
+     33763.38037109375,
+     33726.220642089844,
+     33815.34118652344
+    ],
+    "N": 15,
+    "Min": 33466.179138183594,
+    "LowerFence": 33486.26759338379,
+    "Q1": 33659.088806152344,
+    "Median": 33763.38037109375,
+    "Mean": 33704.92139485677,
+    "Q3": 33774.30294799805,
+    "UpperFence": 33947.1241607666,
+    "Max": 33815.34118652344,
+    "InterquartileRange": 115.21414184570312,
+    "LowerOutliers": [
+     33466.179138183594
+    ],
+    "UpperOutliers": [],
+    "AllOutliers": [
+     33466.179138183594
+    ],
+    "StandardError": 28.716178231134947,
+    "Variance": 12369.28338303463,
+    "StandardDeviation": 111.21728005590961,
+    "Skewness": -0.9781931198460089,
+    "Kurtosis": 2.432148538294851,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 33704.92139485677,
+     "StandardError": 28.716178231134947,
+     "Level": 12,
+     "Margin": 118.89801821175003,
+     "Lower": 33586.02337664502,
+     "Upper": 33823.81941306852
+    },
+    "Percentiles": {
+     "P0": 33466.179138183594,
+     "P25": 33659.088806152344,
+     "P50": 33763.38037109375,
+     "P67": 33765.39688720703,
+     "P80": 33784.73153076172,
+     "P85": 33796.41380615234,
+     "P90": 33798.52915039062,
+     "P95": 33803.78110351563,
+     "P100": 33815.34118652344
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 58,
+    "Gen1Collections": 2,
+    "Gen2Collections": 0,
+    "TotalOperations": 16384,
+    "BytesAllocatedPerOperation": 59625
+   },
+   "Metrics": [
+    {
+     "Value": 3.5400390625,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0.1220703125,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 59625,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=50, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeWithIgnore",
+   "MethodTitle": "DeserializeWithIgnore",
+   "Parameters": "DatasetSize=50&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore(DatasetSize: 50, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     33549.22540283203,
+     33604.09698486328,
+     33596.07879638672,
+     33558.91845703125,
+     33639.76013183594,
+     33298.021240234375,
+     33539.55126953125,
+     33528.14978027344,
+     33567.12042236328,
+     33510.55139160156,
+     33521.86065673828,
+     33560.203857421875,
+     33528.76013183594,
+     33572.83270263672
+    ],
+    "N": 14,
+    "Min": 33298.021240234375,
+    "LowerFence": 33463.64897155762,
+    "Q1": 33528.30236816406,
+    "Median": 33554.07192993164,
+    "Mean": 33541.080801827564,
+    "Q3": 33571.40463256836,
+    "UpperFence": 33636.058029174805,
+    "Max": 33639.76013183594,
+    "InterquartileRange": 43.102264404296875,
+    "LowerOutliers": [
+     33298.021240234375
+    ],
+    "UpperOutliers": [
+     33639.76013183594
+    ],
+    "AllOutliers": [
+     33298.021240234375,
+     33639.76013183594
+    ],
+    "StandardError": 20.948739204083154,
+    "Variance": 6143.895439369667,
+    "StandardDeviation": 78.38300478655859,
+    "Skewness": -1.9220598662944317,
+    "Kurtosis": 6.836252459227949,
+    "ConfidenceInterval": {
+     "N": 14,
+     "Mean": 33541.080801827564,
+     "StandardError": 20.948739204083154,
+     "Level": 12,
+     "Margin": 88.4211030599097,
+     "Lower": 33452.65969876765,
+     "Upper": 33629.501904887475
+    },
+    "Percentiles": {
+     "P0": 33298.021240234375,
+     "P25": 33528.30236816406,
+     "P50": 33554.07192993164,
+     "P67": 33565.11461853027,
+     "P80": 33582.13114013672,
+     "P85": 33596.47970581055,
+     "P90": 33601.69152832031,
+     "P95": 33616.57908630371,
+     "P100": 33639.76013183594
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 57,
+    "Gen1Collections": 2,
+    "Gen2Collections": 0,
+    "TotalOperations": 16384,
+    "BytesAllocatedPerOperation": 58377
+   },
+   "Metrics": [
+    {
+     "Value": 3.47900390625,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0.1220703125,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 58377,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=50, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeBaseline",
+   "MethodTitle": "DeserializeBaseline",
+   "Parameters": "DatasetSize=50&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline(DatasetSize: 50, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     34105.293701171875,
+     34224.856994628906,
+     34191.06951904297,
+     34197.00280761719,
+     34170.028747558594,
+     34195.00146484375,
+     34100.68438720703,
+     34250.194763183594,
+     34131.47375488281,
+     34005.073303222656,
+     34243.875061035156,
+     34252.81555175781,
+     34159.763122558594
+    ],
+    "N": 13,
+    "Min": 34005.073303222656,
+    "LowerFence": 33991.39889526367,
+    "Q1": 34131.47375488281,
+    "Median": 34191.06951904297,
+    "Mean": 34171.31793682392,
+    "Q3": 34224.856994628906,
+    "UpperFence": 34364.93185424805,
+    "Max": 34252.81555175781,
+    "InterquartileRange": 93.38323974609375,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 19.82510708261362,
+    "Variance": 5109.453320882259,
+    "StandardDeviation": 71.48044012792771,
+    "Skewness": -0.778053012527345,
+    "Kurtosis": 2.7399790715064674,
+    "ConfidenceInterval": {
+     "N": 13,
+     "Mean": 34171.31793682392,
+     "StandardError": 19.82510708261362,
+     "Level": 12,
+     "Margin": 85.60067453480922,
+     "Lower": 34085.717262289116,
+     "Upper": 34256.91861135873
+    },
+    "Percentiles": {
+     "P0": 34005.073303222656,
+     "P25": 34131.47375488281,
+     "P50": 34191.06951904297,
+     "P67": 34198.11697509766,
+     "P80": 34236.26783447266,
+     "P85": 34245.13900146484,
+     "P90": 34248.9308227539,
+     "P95": 34251.24307861328,
+     "P100": 34252.81555175781
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 58,
+    "Gen1Collections": 2,
+    "Gen2Collections": 0,
+    "TotalOperations": 16384,
+    "BytesAllocatedPerOperation": 59929
+   },
+   "Metrics": [
+    {
+     "Value": 3.5400390625,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0.1220703125,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 59929,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=50, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeWithIgnore",
+   "MethodTitle": "DeserializeWithIgnore",
+   "Parameters": "DatasetSize=50&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore(DatasetSize: 50, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     33778.08264160156,
+     33844.32208251953,
+     33869.782470703125,
+     33909.779724121094,
+     33734.1162109375,
+     33880.02551269531,
+     33886.83703613281,
+     33836.118896484375,
+     33825.32598876953,
+     33818.99719238281,
+     33840.51593017578,
+     33819.7119140625,
+     33868.07653808594,
+     33868.08630371094,
+     33941.77276611328
+    ],
+    "N": 15,
+    "Min": 33734.1162109375,
+    "LowerFence": 33743.94139099121,
+    "Q1": 33822.518951416016,
+    "Median": 33844.32208251953,
+    "Mean": 33848.10341389974,
+    "Q3": 33874.90399169922,
+    "UpperFence": 33953.48155212402,
+    "Max": 33941.77276611328,
+    "InterquartileRange": 52.385040283203125,
+    "LowerOutliers": [
+     33734.1162109375
+    ],
+    "UpperOutliers": [],
+    "AllOutliers": [
+     33734.1162109375
+    ],
+    "StandardError": 13.210565804576598,
+    "Variance": 2617.7857331557284,
+    "StandardDeviation": 51.16430135510235,
+    "Skewness": -0.35473442538413125,
+    "Kurtosis": 2.8192901180548247,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 33848.10341389974,
+     "StandardError": 13.210565804576598,
+     "Level": 12,
+     "Margin": 54.69774149531706,
+     "Lower": 33793.40567240443,
+     "Upper": 33902.80115539506
+    },
+    "Percentiles": {
+     "P0": 33734.1162109375,
+     "P25": 33822.518951416016,
+     "P50": 33844.32208251953,
+     "P67": 33868.73084716797,
+     "P80": 33881.38781738281,
+     "P85": 33886.15588378906,
+     "P90": 33900.60264892578,
+     "P95": 33919.37763671875,
+     "P100": 33941.77276611328
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 57,
+    "Gen1Collections": 2,
+    "Gen2Collections": 0,
+    "TotalOperations": 16384,
+    "BytesAllocatedPerOperation": 58769
+   },
+   "Metrics": [
+    {
+     "Value": 3.47900390625,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0.1220703125,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 58769,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=100, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeBaseline",
+   "MethodTitle": "DeserializeBaseline",
+   "Parameters": "DatasetSize=100&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline(DatasetSize: 100, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     57613.28503417969,
+     57510.55242919922,
+     57590.07995605469,
+     57489.59826660156,
+     57517.055725097656,
+     57481.140563964844,
+     57548.68133544922,
+     57777.8583984375,
+     57808.91387939453,
+     57805.016845703125,
+     57845.49621582031,
+     57845.53466796875,
+     57814.23254394531,
+     57878.462158203125,
+     57813.16571044922
+    ],
+    "N": 15,
+    "Min": 57481.140563964844,
+    "LowerFence": 57111.622634887695,
+    "Q1": 57532.86853027344,
+    "Median": 57777.8583984375,
+    "Mean": 57689.27158203125,
+    "Q3": 57813.699127197266,
+    "UpperFence": 58234.94502258301,
+    "Max": 57878.462158203125,
+    "InterquartileRange": 280.8305969238281,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 39.71964674703434,
+    "Variance": 23664.75506563793,
+    "StandardDeviation": 153.8335303685056,
+    "Skewness": -0.17900202206728416,
+    "Kurtosis": 1.1053360980723463,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 57689.27158203125,
+     "StandardError": 39.71964674703434,
+     "Level": 12,
+     "Margin": 164.45737466459917,
+     "Lower": 57524.81420736665,
+     "Upper": 57853.72895669585
+    },
+    "Percentiles": {
+     "P0": 57481.140563964844,
+     "P25": 57532.86853027344,
+     "P50": 57777.8583984375,
+     "P67": 57810.52957519531,
+     "P80": 57820.48527832031,
+     "P85": 57842.369848632814,
+     "P90": 57845.519287109375,
+     "P95": 57855.41291503906,
+     "P100": 57878.462158203125
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 99,
+    "Gen1Collections": 5,
+    "Gen2Collections": 0,
+    "TotalOperations": 16384,
+    "BytesAllocatedPerOperation": 101185
+   },
+   "Metrics": [
+    {
+     "Value": 6.04248046875,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0.30517578125,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 101185,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=100, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeWithIgnore",
+   "MethodTitle": "DeserializeWithIgnore",
+   "Parameters": "DatasetSize=100&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore(DatasetSize: 100, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     57300.33117675781,
+     57226.675842285156,
+     57567.075622558594,
+     57589.803466796875,
+     57614.97088623047,
+     57581.687561035156,
+     57370.05212402344,
+     57237.90759277344,
+     57222.463134765625,
+     57240.26727294922,
+     57305.883544921875,
+     57280.365783691406,
+     57375.48126220703,
+     57381.363220214844,
+     57222.28552246094
+    ],
+    "N": 15,
+    "Min": 57222.28552246094,
+    "LowerFence": 56886.38945007324,
+    "Q1": 57239.08743286133,
+    "Median": 57305.883544921875,
+    "Mean": 57367.77426757813,
+    "Q3": 57474.21942138672,
+    "UpperFence": 57826.917404174805,
+    "Max": 57614.97088623047,
+    "InterquartileRange": 235.13198852539062,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 38.26387297304906,
+    "Variance": 21961.859623464516,
+    "StandardDeviation": 148.1953427860151,
+    "Skewness": 0.600712836644099,
+    "Kurtosis": 1.6266524213384883,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 57367.77426757813,
+     "StandardError": 38.26387297304906,
+     "Level": 12,
+     "Margin": 158.42981015729222,
+     "Lower": 57209.34445742083,
+     "Upper": 57526.20407773542
+    },
+    "Percentiles": {
+     "P0": 57222.28552246094,
+     "P25": 57239.08743286133,
+     "P50": 57305.883544921875,
+     "P67": 57377.716406249994,
+     "P80": 57569.998010253905,
+     "P85": 57580.226367187504,
+     "P90": 57586.55710449218,
+     "P95": 57597.35369262695,
+     "P100": 57614.97088623047
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 97,
+    "Gen1Collections": 5,
+    "Gen2Collections": 0,
+    "TotalOperations": 16384,
+    "BytesAllocatedPerOperation": 99345
+   },
+   "Metrics": [
+    {
+     "Value": 5.92041015625,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0.30517578125,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 99345,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=100, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeBaseline",
+   "MethodTitle": "DeserializeBaseline",
+   "Parameters": "DatasetSize=100&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline(DatasetSize: 100, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     57818.42761230469,
+     57881.184997558594,
+     57562.46875,
+     57837.022705078125,
+     57850.19903564453,
+     57900.867126464844,
+     57813.99395751953,
+     57751.99645996094,
+     57827.631103515625,
+     57825.66827392578,
+     57830.948486328125,
+     57848.55285644531,
+     57828.46368408203
+    ],
+    "N": 13,
+    "Min": 57562.46875,
+    "LowerFence": 57773.23974609375,
+    "Q1": 57818.42761230469,
+    "Median": 57828.46368408203,
+    "Mean": 57813.648080679086,
+    "Q3": 57848.55285644531,
+    "UpperFence": 57893.74072265625,
+    "Max": 57900.867126464844,
+    "InterquartileRange": 30.125244140625,
+    "LowerOutliers": [
+     57562.46875,
+     57751.99645996094
+    ],
+    "UpperOutliers": [
+     57900.867126464844
+    ],
+    "AllOutliers": [
+     57562.46875,
+     57751.99645996094,
+     57900.867126464844
+    ],
+    "StandardError": 23.07218938620958,
+    "Variance": 6920.236999950586,
+    "StandardDeviation": 83.18796186919467,
+    "Skewness": -2.0033581601590114,
+    "Kurtosis": 6.549294839884425,
+    "ConfidenceInterval": {
+     "N": 13,
+     "Mean": 57813.648080679086,
+     "StandardError": 23.07218938620958,
+     "Level": 12,
+     "Margin": 99.62089819865098,
+     "Lower": 57714.02718248044,
+     "Upper": 57913.268978877735
+    },
+    "Percentiles": {
+     "P0": 57562.46875,
+     "P25": 57818.42761230469,
+     "P50": 57828.46368408203,
+     "P67": 57837.48391113281,
+     "P80": 57849.54056396484,
+     "P85": 57856.39622802734,
+     "P90": 57874.987805175784,
+     "P95": 57889.05784912109,
+     "P100": 57900.867126464844
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 99,
+    "Gen1Collections": 5,
+    "Gen2Collections": 0,
+    "TotalOperations": 16384,
+    "BytesAllocatedPerOperation": 101193
+   },
+   "Metrics": [
+    {
+     "Value": 6.04248046875,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0.30517578125,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 101193,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=100, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeWithIgnore",
+   "MethodTitle": "DeserializeWithIgnore",
+   "Parameters": "DatasetSize=100&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore(DatasetSize: 100, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     57371.61102294922,
+     57379.2392578125,
+     57512.562927246094,
+     57293.241943359375,
+     57485.63165283203,
+     57027.71514892578,
+     57471.06121826172,
+     57565.177490234375,
+     57460.10656738281,
+     57309.59765625,
+     57572.670837402344,
+     57460.15899658203,
+     57164.38116455078,
+     57084.54718017578,
+     57377.243408203125
+    ],
+    "N": 15,
+    "Min": 57027.71514892578,
+    "LowerFence": 57036.029846191406,
+    "Q1": 57301.41979980469,
+    "Median": 57379.2392578125,
+    "Mean": 57368.99643147786,
+    "Q3": 57478.346435546875,
+    "UpperFence": 57743.736389160156,
+    "Max": 57572.670837402344,
+    "InterquartileRange": 176.9266357421875,
+    "LowerOutliers": [
+     57027.71514892578
+    ],
+    "UpperOutliers": [],
+    "AllOutliers": [
+     57027.71514892578
+    ],
+    "StandardError": 43.08975653730301,
+    "Variance": 27850.906776660715,
+    "StandardDeviation": 166.88590946110673,
+    "Skewness": -0.7007018576098197,
+    "Kurtosis": 2.2319852493670016,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 57368.99643147786,
+     "StandardError": 43.08975653730301,
+     "Level": 12,
+     "Margin": 178.41115960052463,
+     "Lower": 57190.58527187734,
+     "Upper": 57547.40759107839
+    },
+    "Percentiles": {
+     "P0": 57027.71514892578,
+     "P25": 57301.41979980469,
+     "P50": 57379.2392578125,
+     "P67": 57464.30184082031,
+     "P80": 57491.01790771484,
+     "P85": 57509.869799804685,
+     "P90": 57544.131665039065,
+     "P95": 57567.42549438476,
+     "P100": 57572.670837402344
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 97,
+    "Gen1Collections": 5,
+    "Gen2Collections": 0,
+    "TotalOperations": 16384,
+    "BytesAllocatedPerOperation": 99553
+   },
+   "Metrics": [
+    {
+     "Value": 5.92041015625,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 0.30517578125,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 99553,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=500, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeBaseline",
+   "MethodTitle": "DeserializeBaseline",
+   "Parameters": "DatasetSize=500&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline(DatasetSize: 500, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     233956.6494140625,
+     235012.55053710938,
+     234935.08911132812,
+     234948.15307617188,
+     233086.58959960938,
+     234248.14306640625,
+     235040.9345703125,
+     234880.1640625,
+     234876.41918945312,
+     235116.79223632812,
+     234993.65405273438,
+     233586.5078125,
+     233179.39038085938,
+     235083.21533203125,
+     235221.05810546875
+    ],
+    "N": 15,
+    "Min": 233086.58959960938,
+    "LowerFence": 232715.87677001953,
+    "Q1": 234102.39624023438,
+    "Median": 234935.08911132812,
+    "Mean": 234544.35403645833,
+    "Q3": 235026.74255371094,
+    "UpperFence": 236413.26202392578,
+    "Max": 235221.05810546875,
+    "InterquartileRange": 924.3463134765625,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 190.50345913365484,
+    "Variance": 544373.5191283214,
+    "StandardDeviation": 737.8167246195504,
+    "Skewness": -0.9260247952720632,
+    "Kurtosis": 2.1555490401175055,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 234544.35403645833,
+     "StandardError": 190.50345913365484,
+     "Level": 12,
+     "Margin": 788.7708305458395,
+     "Lower": 233755.5832059125,
+     "Upper": 235333.12486700417
+    },
+    "Percentiles": {
+     "P0": 233086.58959960938,
+     "P25": 234102.39624023438,
+     "P50": 234935.08911132812,
+     "P67": 235000.83471679688,
+     "P80": 235049.39072265627,
+     "P85": 235078.98725585936,
+     "P90": 235103.36147460938,
+     "P95": 235148.0719970703,
+     "P100": 235221.05810546875
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 101,
+    "Gen1Collections": 16,
+    "Gen2Collections": 0,
+    "TotalOperations": 4096,
+    "BytesAllocatedPerOperation": 416458
+   },
+   "Metrics": [
+    {
+     "Value": 24.658203125,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 3.90625,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 416458,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=500, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeWithIgnore",
+   "MethodTitle": "DeserializeWithIgnore",
+   "Parameters": "DatasetSize=500&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore(DatasetSize: 500, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     232568.861328125,
+     232825.85034179688,
+     232324.15991210938,
+     232386.1279296875,
+     232358.91821289062,
+     232521.11694335938,
+     232740.83276367188,
+     232894.19067382812,
+     233168.47241210938,
+     232897.88232421875,
+     232626.34204101562,
+     232451.26782226562,
+     232475.28881835938,
+     232571.498046875
+    ],
+    "N": 14,
+    "Min": 232324.15991210938,
+    "LowerFence": 231936.28875732422,
+    "Q1": 232457.27307128906,
+    "Median": 232570.1796875,
+    "Mean": 232629.34354073662,
+    "Q3": 232804.59594726562,
+    "UpperFence": 233325.58026123047,
+    "Max": 233168.47241210938,
+    "InterquartileRange": 347.3228759765625,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 65.61428055587615,
+    "Variance": 60273.273380113176,
+    "StandardDeviation": 245.50615751975178,
+    "Skewness": 0.627746958072297,
+    "Kurtosis": 2.2709640256407044,
+    "ConfidenceInterval": {
+     "N": 14,
+     "Mean": 232629.34354073662,
+     "StandardError": 65.61428055587615,
+     "Level": 12,
+     "Margin": 276.9468370727598,
+     "Lower": 232352.39670366386,
+     "Upper": 232906.29037780938
+    },
+    "Percentiles": {
+     "P0": 232324.15991210938,
+     "P25": 232457.27307128906,
+     "P50": 232570.1796875,
+     "P67": 232707.63045410154,
+     "P80": 232853.1864746094,
+     "P85": 232894.37525634767,
+     "P90": 232896.77482910157,
+     "P95": 232992.58885498048,
+     "P100": 233168.47241210938
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 99,
+    "Gen1Collections": 13,
+    "Gen2Collections": 0,
+    "TotalOperations": 4096,
+    "BytesAllocatedPerOperation": 406506
+   },
+   "Metrics": [
+    {
+     "Value": 24.169921875,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 3.173828125,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 406506,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=500, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeBaseline",
+   "MethodTitle": "DeserializeBaseline",
+   "Parameters": "DatasetSize=500&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline(DatasetSize: 500, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     236124.36254882812,
+     235968.91748046875,
+     236272.10302734375,
+     235506.5166015625,
+     236200.66943359375,
+     236321.94482421875,
+     236290.38452148438,
+     236887.54931640625,
+     236396.818359375,
+     236411.78442382812,
+     235546.30932617188,
+     235767.23120117188,
+     236469.91455078125,
+     236133.26171875,
+     235872.08813476562
+    ],
+    "N": 15,
+    "Min": 235506.5166015625,
+    "LowerFence": 235262.18463134766,
+    "Q1": 235920.5028076172,
+    "Median": 236200.66943359375,
+    "Mean": 236144.65703125,
+    "Q3": 236359.38159179688,
+    "UpperFence": 237017.6997680664,
+    "Max": 236887.54931640625,
+    "InterquartileRange": 438.8787841796875,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 94.56880761025785,
+    "Variance": 134148.89059238945,
+    "StandardDeviation": 366.2634169452219,
+    "Skewness": -0.08565205195371656,
+    "Kurtosis": 2.3983046490321533,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 236144.65703125,
+     "StandardError": 94.56880761025785,
+     "Level": 12,
+     "Margin": 391.55780825029115,
+     "Lower": 235753.0992229997,
+     "Upper": 236536.21483950032
+    },
+    "Percentiles": {
+     "P0": 235506.5166015625,
+     "P25": 235920.5028076172,
+     "P50": 236200.66943359375,
+     "P67": 236302.37743652344,
+     "P80": 236399.81157226564,
+     "P85": 236410.28781738284,
+     "P90": 236446.66249999998,
+     "P95": 236595.20498046876,
+     "P100": 236887.54931640625
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 101,
+    "Gen1Collections": 13,
+    "Gen2Collections": 0,
+    "TotalOperations": 4096,
+    "BytesAllocatedPerOperation": 416498
+   },
+   "Metrics": [
+    {
+     "Value": 24.658203125,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 3.173828125,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 416498,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=500, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeWithIgnore",
+   "MethodTitle": "DeserializeWithIgnore",
+   "Parameters": "DatasetSize=500&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore(DatasetSize: 500, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     232741.50170898438,
+     233627.64575195312,
+     233664.66723632812,
+     233181.61206054688,
+     233494.30737304688,
+     232945.30932617188,
+     233590.4677734375,
+     233039.92407226562,
+     233491.20922851562,
+     233600.3505859375,
+     233512.30322265625,
+     233373.21264648438,
+     233075.7763671875,
+     231945.71459960938
+    ],
+    "N": 14,
+    "Min": 231945.71459960938,
+    "LowerFence": 232265.82791137695,
+    "Q1": 233048.8871459961,
+    "Median": 233432.2109375,
+    "Mean": 233234.57156808037,
+    "Q3": 233570.9266357422,
+    "UpperFence": 234353.98587036133,
+    "Max": 233664.66723632812,
+    "InterquartileRange": 522.0394897460938,
+    "LowerOutliers": [
+     231945.71459960938
+    ],
+    "UpperOutliers": [],
+    "AllOutliers": [
+     231945.71459960938
+    ],
+    "StandardError": 125.87013373474939,
+    "Variance": 221806.06792965173,
+    "StandardDeviation": 470.9629156628489,
+    "Skewness": -1.3701227097161262,
+    "Kurtosis": 4.261005275665938,
+    "ConfidenceInterval": {
+     "N": 14,
+     "Mean": 233234.57156808037,
+     "StandardError": 125.87013373474939,
+     "Level": 12,
+     "Margin": 531.2766538692508,
+     "Lower": 232703.29491421112,
+     "Upper": 233765.84822194962
+    },
+    "Percentiles": {
+     "P0": 231945.71459960938,
+     "P25": 233048.8871459961,
+     "P50": 233432.2109375,
+     "P67": 233507.08442626952,
+     "P80": 233594.4208984375,
+     "P85": 233601.71534423827,
+     "P90": 233619.45720214845,
+     "P95": 233640.60327148438,
+     "P100": 233664.66723632812
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 99,
+    "Gen1Collections": 12,
+    "Gen2Collections": 0,
+    "TotalOperations": 4096,
+    "BytesAllocatedPerOperation": 406706
+   },
+   "Metrics": [
+    {
+     "Value": 24.169921875,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 2.9296875,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 406706,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=1000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeBaseline",
+   "MethodTitle": "DeserializeBaseline",
+   "Parameters": "DatasetSize=1000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline(DatasetSize: 1000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     451851.4794921875,
+     453352.00830078125,
+     453243.08154296875,
+     452623.4140625,
+     452888.7822265625,
+     453229.6728515625,
+     452702.1005859375,
+     453067.36279296875,
+     453058.763671875,
+     452604.05322265625,
+     453040.3994140625,
+     452727.45263671875,
+     453085.14111328125,
+     452028.072265625,
+     453082.07958984375
+    ],
+    "N": 15,
+    "Min": 451851.4794921875,
+    "LowerFence": 452031.4777832031,
+    "Q1": 452662.75732421875,
+    "Median": 453040.3994140625,
+    "Mean": 452838.9242513021,
+    "Q3": 453083.6103515625,
+    "UpperFence": 453714.8898925781,
+    "Max": 453352.00830078125,
+    "InterquartileRange": 420.85302734375,
+    "LowerOutliers": [
+     451851.4794921875,
+     452028.072265625
+    ],
+    "UpperOutliers": [],
+    "AllOutliers": [
+     451851.4794921875,
+     452028.072265625
+    ],
+    "StandardError": 111.43876085750003,
+    "Variance": 186278.96132182618,
+    "StandardDeviation": 431.60046492308857,
+    "Skewness": -0.9966547920949456,
+    "Kurtosis": 2.923900543847668,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 452838.9242513021,
+     "StandardError": 111.43876085750003,
+     "Level": 12,
+     "Margin": 461.4070755266455,
+     "Lower": 452377.5171757754,
+     "Upper": 453300.33132682875
+    },
+    "Percentiles": {
+     "P0": 451851.4794921875,
+     "P25": 452662.75732421875,
+     "P50": 453040.3994140625,
+     "P67": 453072.9551757813,
+     "P80": 453114.04746093747,
+     "P85": 453215.21967773436,
+     "P90": 453237.71806640626,
+     "P95": 453275.7595703125,
+     "P100": 453352.00830078125
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 97,
+    "Gen1Collections": 19,
+    "Gen2Collections": 0,
+    "TotalOperations": 2048,
+    "BytesAllocatedPerOperation": 798092
+   },
+   "Metrics": [
+    {
+     "Value": 47.36328125,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 9.27734375,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 798092,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=1000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeWithIgnore",
+   "MethodTitle": "DeserializeWithIgnore",
+   "Parameters": "DatasetSize=1000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore(DatasetSize: 1000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     443510.072265625,
+     447160.16650390625,
+     446562.42822265625,
+     447363.4833984375,
+     446610.646484375,
+     446890.5361328125,
+     446216.9912109375,
+     446896.7763671875,
+     446887.27880859375,
+     446989.34033203125,
+     446669.30419921875,
+     446544.77197265625,
+     445357.01416015625,
+     445338.83544921875
+    ],
+    "N": 14,
+    "Min": 443510.072265625,
+    "LowerFence": 445404.51654052734,
+    "Q1": 446298.9364013672,
+    "Median": 446639.9753417969,
+    "Mean": 446356.9746791295,
+    "Q3": 446895.21630859375,
+    "UpperFence": 447789.6361694336,
+    "Max": 447363.4833984375,
+    "InterquartileRange": 596.2799072265625,
+    "LowerOutliers": [
+     443510.072265625,
+     445338.83544921875,
+     445357.01416015625
+    ],
+    "UpperOutliers": [],
+    "AllOutliers": [
+     443510.072265625,
+     445338.83544921875,
+     445357.01416015625
+    ],
+    "StandardError": 270.48709355254095,
+    "Variance": 1024285.7488990146,
+    "StandardDeviation": 1012.070031617879,
+    "Skewness": -1.572420491235056,
+    "Kurtosis": 4.7403528065299785,
+    "ConfidenceInterval": {
+     "N": 14,
+     "Mean": 446356.9746791295,
+     "StandardError": 270.48709355254095,
+     "Level": 12,
+     "Margin": 1141.6805060384254,
+     "Lower": 445215.29417309107,
+     "Upper": 447498.6551851679
+    },
+    "Percentiles": {
+     "P0": 443510.072265625,
+     "P25": 446298.9364013672,
+     "P50": 446639.9753417969,
+     "P67": 446889.5915087891,
+     "P80": 446933.80195312505,
+     "P85": 446997.881640625,
+     "P90": 447108.9186523438,
+     "P95": 447231.32741699216,
+     "P100": 447363.4833984375
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 95,
+    "Gen1Collections": 19,
+    "Gen2Collections": 0,
+    "TotalOperations": 2048,
+    "BytesAllocatedPerOperation": 780548
+   },
+   "Metrics": [
+    {
+     "Value": 46.38671875,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 9.27734375,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 780548,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=1000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeBaseline",
+   "MethodTitle": "DeserializeBaseline",
+   "Parameters": "DatasetSize=1000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline(DatasetSize: 1000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     448947.0595703125,
+     449962.97509765625,
+     450334.154296875,
+     450515.4296875,
+     450644.95703125,
+     451119.17919921875,
+     450794.47021484375,
+     450931.72705078125,
+     450993.890625,
+     450306.16064453125,
+     450311.9814453125,
+     450212.91796875,
+     450454.1015625,
+     448706.1103515625,
+     449835.87939453125
+    ],
+    "N": 15,
+    "Min": 448706.1103515625,
+    "LowerFence": 449140.2958984375,
+    "Q1": 450087.9465332031,
+    "Median": 450334.154296875,
+    "Mean": 450271.399609375,
+    "Q3": 450719.7136230469,
+    "UpperFence": 451667.3642578125,
+    "Max": 451119.17919921875,
+    "InterquartileRange": 631.76708984375,
+    "LowerOutliers": [
+     448706.1103515625,
+     448947.0595703125
+    ],
+    "UpperOutliers": [],
+    "AllOutliers": [
+     448706.1103515625,
+     448947.0595703125
+    ],
+    "StandardError": 178.37705548130214,
+    "Variance": 477275.60883269313,
+    "StandardDeviation": 690.8513652245996,
+    "Skewness": -0.966341605776046,
+    "Kurtosis": 2.985895331280802,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 450271.399609375,
+     "StandardError": 178.37705548130214,
+     "Level": 12,
+     "Margin": 738.5620126907806,
+     "Lower": 449532.8375966842,
+     "Upper": 451009.96162206575
+    },
+    "Percentiles": {
+     "P0": 448706.1103515625,
+     "P25": 450087.9465332031,
+     "P50": 450334.154296875,
+     "P67": 450564.650078125,
+     "P80": 450821.9215820313,
+     "P85": 450918.0013671875,
+     "P90": 450969.0251953125,
+     "P95": 451031.4771972656,
+     "P100": 451119.17919921875
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 97,
+    "Gen1Collections": 19,
+    "Gen2Collections": 0,
+    "TotalOperations": 2048,
+    "BytesAllocatedPerOperation": 798564
+   },
+   "Metrics": [
+    {
+     "Value": 47.36328125,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 9.27734375,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 798564,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=1000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeWithIgnore",
+   "MethodTitle": "DeserializeWithIgnore",
+   "Parameters": "DatasetSize=1000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore(DatasetSize: 1000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     443097.0859375,
+     444395.61572265625,
+     444632.912109375,
+     444433.91650390625,
+     443742.232421875,
+     444232.80224609375,
+     444676.3408203125,
+     444578.9912109375,
+     444755.9794921875,
+     444479.03466796875,
+     444819.5888671875,
+     445215.40673828125,
+     445518.1923828125,
+     445553.87109375
+    ],
+    "N": 14,
+    "Min": 443097.0859375,
+    "LowerFence": 443807.4475097656,
+    "Q1": 444405.19091796875,
+    "Median": 444605.95166015625,
+    "Mean": 444580.85501534597,
+    "Q3": 444803.6865234375,
+    "UpperFence": 445401.4299316406,
+    "Max": 445553.87109375,
+    "InterquartileRange": 398.49560546875,
+    "LowerOutliers": [
+     443097.0859375,
+     443742.232421875
+    ],
+    "UpperOutliers": [
+     445518.1923828125,
+     445553.87109375
+    ],
+    "AllOutliers": [
+     443097.0859375,
+     443742.232421875,
+     445518.1923828125,
+     445553.87109375
+    ],
+    "StandardError": 172.56599425934138,
+    "Variance": 416906.31324601045,
+    "StandardDeviation": 645.6828271264542,
+    "Skewness": -0.5012165919260321,
+    "Kurtosis": 2.9558646508612547,
+    "ConfidenceInterval": {
+     "N": 14,
+     "Mean": 444580.85501534597,
+     "StandardError": 172.56599425934138,
+     "Level": 12,
+     "Margin": 728.3720234612952,
+     "Lower": 443852.4829918847,
+     "Upper": 445309.22703880724
+    },
+    "Percentiles": {
+     "P0": 443097.0859375,
+     "P25": 444405.19091796875,
+     "P50": 444605.95166015625,
+     "P67": 444732.88427734375,
+     "P80": 444977.916015625,
+     "P85": 445230.5460205078,
+     "P90": 445427.3566894531,
+     "P95": 445530.6799316406,
+     "P100": 445553.87109375
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 95,
+    "Gen1Collections": 19,
+    "Gen2Collections": 0,
+    "TotalOperations": 2048,
+    "BytesAllocatedPerOperation": 780572
+   },
+   "Metrics": [
+    {
+     "Value": 46.38671875,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 9.27734375,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 780572,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=5000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeBaseline",
+   "MethodTitle": "DeserializeBaseline",
+   "Parameters": "DatasetSize=5000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline(DatasetSize: 5000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     2353821.47265625,
+     2347099.98046875,
+     2348760.9296875,
+     2356584.890625,
+     2346610.328125,
+     2341404.859375,
+     2347560.765625,
+     2345818.64453125,
+     2341851.703125,
+     2344555.78515625,
+     2341002.515625,
+     2349886.25390625,
+     2353436.1953125,
+     2351195.16796875,
+     2349484.84375
+    ],
+    "N": 15,
+    "Min": 2341002.515625,
+    "LowerFence": 2337156.970703125,
+    "Q1": 2345187.21484375,
+    "Median": 2347560.765625,
+    "Mean": 2347938.2890625,
+    "Q3": 2350540.7109375,
+    "UpperFence": 2358570.955078125,
+    "Max": 2356584.890625,
+    "InterquartileRange": 5353.49609375,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 1202.087694481055,
+    "Variance": 21675222.378341675,
+    "StandardDeviation": 4655.665621405996,
+    "Skewness": 0.11444534136930824,
+    "Kurtosis": 1.9153160064083836,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 2347938.2890625,
+     "StandardError": 1202.087694481055,
+     "Level": 12,
+     "Margin": 4977.18893649868,
+     "Lower": 2342961.1001260015,
+     "Upper": 2352915.4779989985
+    },
+    "Percentiles": {
+     "P0": 2341002.515625,
+     "P25": 2345187.21484375,
+     "P50": 2347560.765625,
+     "P67": 2349637.3796093753,
+     "P80": 2351643.3734375,
+     "P85": 2353212.092578125,
+     "P90": 2353667.36171875,
+     "P95": 2354650.498046875,
+     "P100": 2356584.890625
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 61,
+    "Gen1Collections": 25,
+    "Gen2Collections": 0,
+    "TotalOperations": 256,
+    "BytesAllocatedPerOperation": 4050266
+   },
+   "Metrics": [
+    {
+     "Value": 238.28125,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 97.65625,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 4050266,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=5000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeWithIgnore",
+   "MethodTitle": "DeserializeWithIgnore",
+   "Parameters": "DatasetSize=5000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore(DatasetSize: 5000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     2313408.91796875,
+     2316907.1875,
+     2322787.93359375,
+     2320477.71875,
+     2316351.63671875,
+     2318349.30859375,
+     2315975.42578125,
+     2313063.80078125,
+     2320685.41796875,
+     2316352.18359375,
+     2316579.41015625,
+     2314557.0546875,
+     2316467.84765625,
+     2323816.7265625,
+     2319540.13671875
+    ],
+    "N": 15,
+    "Min": 2313063.80078125,
+    "LowerFence": 2310395.4365234375,
+    "Q1": 2316163.53125,
+    "Median": 2316579.41015625,
+    "Mean": 2317688.047135417,
+    "Q3": 2320008.927734375,
+    "UpperFence": 2325777.0224609375,
+    "Max": 2323816.7265625,
+    "InterquartileRange": 3845.396484375,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 826.7335917237394,
+    "Variance": 10252326.47526652,
+    "StandardDeviation": 3201.925432496285,
+    "Skewness": 0.3995467401354528,
+    "Kurtosis": 1.9967828658314821,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 2317688.047135417,
+     "StandardError": 826.7335917237394,
+     "Level": 12,
+     "Margin": 3423.05249862456,
+     "Lower": 2314264.994636792,
+     "Upper": 2321111.0996340415
+    },
+    "Percentiles": {
+     "P0": 2313063.80078125,
+     "P25": 2316163.53125,
+     "P50": 2316579.41015625,
+     "P67": 2318801.82328125,
+     "P80": 2320519.25859375,
+     "P85": 2320664.648046875,
+     "P90": 2321946.92734375,
+     "P95": 2323096.571484375,
+     "P100": 2323816.7265625
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 60,
+    "Gen1Collections": 21,
+    "Gen2Collections": 0,
+    "TotalOperations": 256,
+    "BytesAllocatedPerOperation": 3961170
+   },
+   "Metrics": [
+    {
+     "Value": 234.375,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 82.03125,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 3961170,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=5000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeBaseline",
+   "MethodTitle": "DeserializeBaseline",
+   "Parameters": "DatasetSize=5000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline(DatasetSize: 5000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     2351525.171875,
+     2348906.28125,
+     2349336.71484375,
+     2351551.92578125,
+     2351250.01171875,
+     2348703.7421875,
+     2352356.77734375,
+     2350024.10546875,
+     2348248.07421875,
+     2351452.86328125,
+     2348573.34765625,
+     2350628.44140625,
+     2349296.59765625,
+     2348605.9296875
+    ],
+    "N": 14,
+    "Min": 2348248.07421875,
+    "LowerFence": 2344782.716796875,
+    "Q1": 2348754.376953125,
+    "Median": 2349680.41015625,
+    "Mean": 2350032.856026786,
+    "Q3": 2351402.150390625,
+    "UpperFence": 2355373.810546875,
+    "Max": 2352356.77734375,
+    "InterquartileRange": 2647.7734375,
+    "LowerOutliers": [],
+    "UpperOutliers": [],
+    "AllOutliers": [],
+    "StandardError": 372.119041267133,
+    "Variance": 1938616.1322299829,
+    "StandardDeviation": 1392.3419595164053,
+    "Skewness": 0.21284480463805794,
+    "Kurtosis": 1.3290477147027002,
+    "ConfidenceInterval": {
+     "N": 14,
+     "Mean": 2350032.856026786,
+     "StandardError": 372.119041267133,
+     "Level": 12,
+     "Margin": 1570.6518553642952,
+     "Lower": 2348462.2041714215,
+     "Upper": 2351603.5078821504
+    },
+    "Percentiles": {
+     "P0": 2348248.07421875,
+     "P25": 2348754.376953125,
+     "P50": 2349680.41015625,
+     "P67": 2351069.756328125,
+     "P80": 2351481.78671875,
+     "P85": 2351526.5095703127,
+     "P90": 2351543.899609375,
+     "P95": 2351833.623828125,
+     "P100": 2352356.77734375
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 62,
+    "Gen1Collections": 25,
+    "Gen2Collections": 0,
+    "TotalOperations": 256,
+    "BytesAllocatedPerOperation": 4052842
+   },
+   "Metrics": [
+    {
+     "Value": 242.1875,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 97.65625,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 4052842,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=5000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeWithIgnore",
+   "MethodTitle": "DeserializeWithIgnore",
+   "Parameters": "DatasetSize=5000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore(DatasetSize: 5000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     2322012.22265625,
+     2320986.74609375,
+     2314377.5234375,
+     2317396.01953125,
+     2324030.75390625,
+     2323205.82421875,
+     2319558.30078125,
+     2316344.52734375,
+     2319759.1640625,
+     2321998.39453125,
+     2318467.6640625,
+     2320003.2265625,
+     2322670.390625,
+     2319765.91796875,
+     2320343.3828125
+    ],
+    "N": 15,
+    "Min": 2314377.5234375,
+    "LowerFence": 2314524.4931640625,
+    "Q1": 2319012.982421875,
+    "Median": 2320003.2265625,
+    "Mean": 2320061.3372395835,
+    "Q3": 2322005.30859375,
+    "UpperFence": 2326493.7978515625,
+    "Max": 2324030.75390625,
+    "InterquartileRange": 2992.326171875,
+    "LowerOutliers": [
+     2314377.5234375
+    ],
+    "UpperOutliers": [],
+    "AllOutliers": [
+     2314377.5234375
+    ],
+    "StandardError": 680.1415617369222,
+    "Variance": 6938888.160029094,
+    "StandardDeviation": 2634.1769416706034,
+    "Skewness": -0.4786209730459734,
+    "Kurtosis": 2.37208355026038,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 2320061.3372395835,
+     "StandardError": 680.1415617369222,
+     "Level": 12,
+     "Margin": 2816.094925413359,
+     "Lower": 2317245.24231417,
+     "Upper": 2322877.432164997
+    },
+    "Percentiles": {
+     "P0": 2314377.5234375,
+     "P25": 2319012.982421875,
+     "P50": 2320003.2265625,
+     "P67": 2321371.1725000003,
+     "P80": 2322143.85625,
+     "P85": 2322604.573828125,
+     "P90": 2322991.65078125,
+     "P95": 2323453.303125,
+     "P100": 2324030.75390625
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 60,
+    "Gen1Collections": 21,
+    "Gen2Collections": 0,
+    "TotalOperations": 256,
+    "BytesAllocatedPerOperation": 3961162
+   },
+   "Metrics": [
+    {
+     "Value": 234.375,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 82.03125,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 3961162,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=10000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeBaseline",
+   "MethodTitle": "DeserializeBaseline",
+   "Parameters": "DatasetSize=10000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline(DatasetSize: 10000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     4834257.7578125,
+     4837429.9765625,
+     4826778.1015625,
+     4831535.0859375,
+     4825379.1875,
+     4830679.5390625,
+     4831401.4140625,
+     4827882.1640625,
+     4807176.9453125,
+     4831671.3359375,
+     4825679.578125,
+     4826511.609375,
+     4830300
+    ],
+    "N": 13,
+    "Min": 4807176.9453125,
+    "LowerFence": 4818976.39453125,
+    "Q1": 4826511.609375,
+    "Median": 4830300,
+    "Mean": 4828206.361177885,
+    "Q3": 4831535.0859375,
+    "UpperFence": 4839070.30078125,
+    "Max": 4837429.9765625,
+    "InterquartileRange": 5023.4765625,
+    "LowerOutliers": [
+     4807176.9453125
+    ],
+    "UpperOutliers": [],
+    "AllOutliers": [
+     4807176.9453125
+    ],
+    "StandardError": 2004.994283701178,
+    "Variance": 52260027.0097672,
+    "StandardDeviation": 7229.1096968967895,
+    "Skewness": -1.6705939895774837,
+    "Kurtosis": 5.76537972762258,
+    "ConfidenceInterval": {
+     "N": 13,
+     "Mean": 4828206.361177885,
+     "StandardError": 2004.994283701178,
+     "Level": 12,
+     "Margin": 8657.146839513109,
+     "Lower": 4819549.2143383715,
+     "Upper": 4836863.508017398
+    },
+    "Percentiles": {
+     "P0": 4807176.9453125,
+     "P25": 4826511.609375,
+     "P50": 4830300,
+     "P67": 4831406.7609375,
+     "P80": 4831616.8359375,
+     "P85": 4832188.6203125,
+     "P90": 4833740.4734375,
+     "P95": 4835526.6453125,
+     "P100": 4837429.9765625
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 61,
+    "Gen1Collections": 32,
+    "Gen2Collections": 0,
+    "TotalOperations": 128,
+    "BytesAllocatedPerOperation": 8079748
+   },
+   "Metrics": [
+    {
+     "Value": 476.5625,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 250,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 8079748,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=10000, ConnectionType=Direct, Password=?]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeWithIgnore",
+   "MethodTitle": "DeserializeWithIgnore",
+   "Parameters": "DatasetSize=10000&ConnectionType=Direct&Password=?",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore(DatasetSize: 10000, ConnectionType: Direct, Password: null)",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     4765465.046875,
+     4777570.6015625,
+     4769763.828125,
+     4778843.3515625,
+     4777046.6796875,
+     4757316.234375,
+     4736244.1328125,
+     4744574.265625,
+     4782540.7109375,
+     4778626.46875,
+     4777809.515625,
+     4772710.09375,
+     4770194.21875,
+     4783935.8828125
+    ],
+    "N": 14,
+    "Min": 4736244.1328125,
+    "LowerFence": 4748716.009765625,
+    "Q1": 4766539.7421875,
+    "Median": 4774878.38671875,
+    "Mean": 4769474.359375,
+    "Q3": 4778422.23046875,
+    "UpperFence": 4796245.962890625,
+    "Max": 4783935.8828125,
+    "InterquartileRange": 11882.48828125,
+    "LowerOutliers": [
+     4736244.1328125,
+     4744574.265625
+    ],
+    "UpperOutliers": [],
+    "AllOutliers": [
+     4736244.1328125,
+     4744574.265625
+    ],
+    "StandardError": 3810.769520158514,
+    "Variance": 203307500.7007681,
+    "StandardDeviation": 14258.593924394092,
+    "Skewness": -1.1228976365721168,
+    "Kurtosis": 2.9827084926888587,
+    "ConfidenceInterval": {
+     "N": 14,
+     "Mean": 4769474.359375,
+     "StandardError": 3810.769520158514,
+     "Level": 12,
+     "Margin": 16084.616892544187,
+     "Lower": 4753389.742482455,
+     "Upper": 4785558.976267545
+    },
+    "Percentiles": {
+     "P0": 4736244.1328125,
+     "P25": 4766539.7421875,
+     "P50": 4774878.38671875,
+     "P67": 4777740.230546875,
+     "P80": 4778713.221875,
+     "P85": 4779028.21953125,
+     "P90": 4781431.503125,
+     "P95": 4783029.02109375,
+     "P100": 4783935.8828125
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 60,
+    "Gen1Collections": 32,
+    "Gen2Collections": 0,
+    "TotalOperations": 128,
+    "BytesAllocatedPerOperation": 7896756
+   },
+   "Metrics": [
+    {
+     "Value": 468.75,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 250,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 7896756,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=10000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeBaseline",
+   "MethodTitle": "DeserializeBaseline",
+   "Parameters": "DatasetSize=10000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeBaseline(DatasetSize: 10000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     4829776.6328125,
+     4826530.0546875,
+     4819504.296875,
+     4826073.25,
+     4825076.140625,
+     4821633.921875,
+     4826621.4609375,
+     4822751.6640625,
+     4824547.7734375,
+     4821830.25,
+     4825486.4453125,
+     4812840.0390625,
+     4819214.296875
+    ],
+    "N": 13,
+    "Min": 4812840.0390625,
+    "LowerFence": 4814974.9296875,
+    "Q1": 4821633.921875,
+    "Median": 4824547.7734375,
+    "Mean": 4823222.017427885,
+    "Q3": 4826073.25,
+    "UpperFence": 4832732.2421875,
+    "Max": 4829776.6328125,
+    "InterquartileRange": 4439.328125,
+    "LowerOutliers": [
+     4812840.0390625
+    ],
+    "UpperOutliers": [],
+    "AllOutliers": [
+     4812840.0390625
+    ],
+    "StandardError": 1204.3295651782632,
+    "Variance": 18855326.12031203,
+    "StandardDeviation": 4342.271999807478,
+    "Skewness": -0.7901372874561708,
+    "Kurtosis": 3.090414994666485,
+    "ConfidenceInterval": {
+     "N": 13,
+     "Mean": 4823222.017427885,
+     "StandardError": 1204.3295651782632,
+     "Level": 12,
+     "Margin": 5200.043697715144,
+     "Lower": 4818021.97373017,
+     "Upper": 4828422.0611256
+    },
+    "Percentiles": {
+     "P0": 4812840.0390625,
+     "P25": 4821633.921875,
+     "P50": 4824547.7734375,
+     "P67": 4825509.9174999995,
+     "P80": 4826347.3328125,
+     "P85": 4826548.3359375,
+     "P90": 4826603.1796875,
+     "P95": 4827883.5296875,
+     "P100": 4829776.6328125
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 61,
+    "Gen1Collections": 32,
+    "Gen2Collections": 0,
+    "TotalOperations": 128,
+    "BytesAllocatedPerOperation": 8080964
+   },
+   "Metrics": [
+    {
+     "Value": 476.5625,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 250,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 8080964,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  },
+  {
+   "DisplayInfo": "QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore: Job-JWQWGO(Toolchain=InProcessEmitToolchain) [DatasetSize=10000, ConnectionType=Direct, Password=SecurePassword]",
+   "Namespace": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries",
+   "Type": "QueryIgnoreExpressionPropertiesBenchmark",
+   "Method": "DeserializeWithIgnore",
+   "MethodTitle": "DeserializeWithIgnore",
+   "Parameters": "DatasetSize=10000&ConnectionType=Direct&Password=SecurePassword",
+   "FullName": "PlainBytes.LiteDB.Benchmarks.Benchmarks.Queries.QueryIgnoreExpressionPropertiesBenchmark.DeserializeWithIgnore(DatasetSize: 10000, ConnectionType: Direct, Password: \"SecurePassword\")",
+   "HardwareIntrinsics": "",
+   "Statistics": {
+    "OriginalValues": [
+     4755355.953125,
+     4778374.9375,
+     4772952.9453125,
+     4771385.125,
+     4773395.765625,
+     4785807.9609375,
+     4773868.890625,
+     4778190.171875,
+     4772460.2890625,
+     4771207.859375,
+     4766479.46875,
+     4777972.75,
+     4790496.2734375,
+     4785697.4140625,
+     4789614.2421875
+    ],
+    "N": 15,
+    "Min": 4755355.953125,
+    "LowerFence": 4756752.50390625,
+    "Q1": 4771922.70703125,
+    "Median": 4773868.890625,
+    "Mean": 4776217.336458334,
+    "Q3": 4782036.17578125,
+    "UpperFence": 4797206.37890625,
+    "Max": 4790496.2734375,
+    "InterquartileRange": 10113.46875,
+    "LowerOutliers": [
+     4755355.953125
+    ],
+    "UpperOutliers": [],
+    "AllOutliers": [
+     4755355.953125
+    ],
+    "StandardError": 2384.0366897444856,
+    "Variance": 85254464.07071766,
+    "StandardDeviation": 9233.334396127852,
+    "Skewness": -0.27871440126709335,
+    "Kurtosis": 2.6630279199597715,
+    "ConfidenceInterval": {
+     "N": 15,
+     "Mean": 4776217.336458334,
+     "StandardError": 2384.0366897444856,
+     "Level": 12,
+     "Margin": 9870.994513029844,
+     "Lower": 4766346.341945304,
+     "Upper": 4786088.330971364
+    },
+    "Percentiles": {
+     "P0": 4755355.953125,
+     "P25": 4771922.70703125,
+     "P50": 4773868.890625,
+     "P67": 4778260.3828125,
+     "P80": 4785719.5234375,
+     "P85": 4785796.90625,
+     "P90": 4788091.7296875,
+     "P95": 4789878.8515625,
+     "P100": 4790496.2734375
+    }
+   },
+   "Memory": {
+    "Gen0Collections": 60,
+    "Gen1Collections": 35,
+    "Gen2Collections": 0,
+    "TotalOperations": 128,
+    "BytesAllocatedPerOperation": 7900124
+   },
+   "Metrics": [
+    {
+     "Value": 468.75,
+     "Descriptor": {
+      "Id": "Gen0Collects",
+      "DisplayName": "Gen0",
+      "Legend": "GC Generation 0 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 0
+     }
+    },
+    {
+     "Value": 273.4375,
+     "Descriptor": {
+      "Id": "Gen1Collects",
+      "DisplayName": "Gen1",
+      "Legend": "GC Generation 1 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 1
+     }
+    },
+    {
+     "Value": 0,
+     "Descriptor": {
+      "Id": "Gen2Collects",
+      "DisplayName": "Gen2",
+      "Legend": "GC Generation 2 collects per 1000 operations",
+      "NumberFormat": "#0.0000",
+      "UnitType": 0,
+      "Unit": "Count",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 2
+     }
+    },
+    {
+     "Value": 7900124,
+     "Descriptor": {
+      "Id": "Allocated Memory",
+      "DisplayName": "Allocated",
+      "Legend": "Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)",
+      "NumberFormat": "0.##",
+      "UnitType": 2,
+      "Unit": "B",
+      "TheGreaterTheBetter": false,
+      "PriorityInCategory": 3
+     }
+    }
+   ]
+  }
+ ]
+}
