@@ -11,6 +11,7 @@ namespace PlainBytes.LiteDB.Benchmarks.Benchmarks
             internal const string INSERTION = nameof(INSERTION);
             internal const string DELETION = nameof(DELETION);
             internal const string MICRO = nameof(MICRO);
+            internal const string UPSTREAM = nameof(UPSTREAM);
         }
     }
 }

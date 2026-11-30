@@ -227,3 +227,6 @@ FakesAssemblies/
 
 # BenchmarkDotNet output
 BenchmarkDotNet.Artifacts/
+
+# databases created by benchmark runs (working directory = benchmark project)
+PlainBytes.LiteDB.Benchmarks/*.db
