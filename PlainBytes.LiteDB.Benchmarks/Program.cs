@@ -1,25 +1,21 @@
-﻿using System;
-using System.Linq;
-using BenchmarkDotNet.Configs;
+﻿using BenchmarkDotNet.Configs;
 using BenchmarkDotNet.Diagnosers;
-using BenchmarkDotNet.Environments;
 using BenchmarkDotNet.Exporters;
 using BenchmarkDotNet.Exporters.Json;
-using BenchmarkDotNet.Jobs;
 using BenchmarkDotNet.Running;
-using BenchmarkDotNet.Toolchains.CsProj;
-using BenchmarkDotNet.Toolchains.DotNetCli;
 
 namespace PlainBytes.LiteDB.Benchmarks
 {
     class Program
     {
         /// <summary>
-        /// Usage examples:
-        ///   dotnet run -c Release -f net10.0 -- --filter *              (all benchmarks, net10 + net11 jobs)
-        ///   dotnet run -c Release -f net10.0 -- --filter *Query* --job short
-        ///   dotnet run -c Release -f net10.0 -- --filter * --runtimes net10.0
-        /// When --runtimes / -r / --job is passed on the command line, the default jobs below are not added.
+        /// Benchmarks run on the runtime selected with -f (the host runtime). Usage examples:
+        ///   dotnet run -c Release -f net10.0 -- --filter *
+        ///   dotnet run -c Release -f net10.0 -- --anyCategories MICRO --job short
+        ///   dotnet run -c Release -f net11.0 -- --anyCategories MICRO --inProcess
+        /// BenchmarkDotNet 0.15.x does not recognize .NET 11 yet (its SDK validator throws for the unknown runtime),
+        /// so on net11 use --inProcess. To compare runtimes, run the same filter with -f net10.0 and -f net11.0
+        /// (both --inProcess for a like-for-like comparison).
         /// </summary>
         static void Main(string[] args)
         {
@@ -28,24 +24,7 @@ namespace PlainBytes.LiteDB.Benchmarks
                 .AddExporter(BenchmarkReportExporter.Default, HtmlExporter.Default, MarkdownExporter.GitHub, JsonExporter.Full)
                 .KeepBenchmarkFiles();
 
-            var jobsFromArgs = args.Any(a => a is "--runtimes" or "-r" or "--job" or "-j");
-
-            if (!jobsFromArgs)
-            {
-                config = config
-                    .AddJob(CreateJob("net10.0", ".NET 10.0").AsBaseline())
-                    .AddJob(CreateJob("net11.0", ".NET 11.0"));
-            }
-
             BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args, config);
         }
-
-        private static Job CreateJob(string tfm, string name) =>
-            Job.Default
-                .WithRuntime(CoreRuntime.CreateForNewVersion(tfm, name))
-                .WithToolchain(CsProjCoreToolchain.From(new NetCoreAppSettings(tfm, null, name)))
-                .WithJit(Jit.RyuJit)
-                .WithGcForce(true)
-                .WithId(name);
     }
 }
