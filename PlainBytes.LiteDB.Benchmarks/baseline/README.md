@@ -36,3 +36,20 @@ Summary vs the pre-optimization code (2170a9fd), net10, same machine:
 - queries: -15% to -40% time, -23% to -46% allocation;
 - inserts/deletes: -3% to -33% time (A/B alternated on disk), -21% to -56% allocation;
 - net11 vs net10 with the same code: a further -13% time overall, allocation unchanged.
+
+# Comparison with upstream LiteDB 5.0.21
+
+`upstream/net10.0` and `upstream/net11.0`: category UPSTREAM (`Benchmarks/Upstream/VsUpstream*.cs`). Every operation
+runs on the upstream `LiteDB` NuGet package (baseline) and on PlainBytes.LiteDB in the same process; the Ratio column
+is PlainBytes / upstream. Engine databases of both libraries are created in the same temp folder.
+
+```bash
+dotnet run -c Release -f net10.0 --project PlainBytes.LiteDB.Benchmarks -- --anyCategories UPSTREAM --inProcess
+```
+
+Recorded at commit 92c2b79b, net10 (time ratio / allocation ratio):
+- FindById 0.53 / 0.43, FindOneByIndex 0.55 / 0.42, Count 0.65 / 0.63, IndexRange and FullScanFilter 0.77 / 0.79,
+  ORDER BY without index 0.80 / 0.76, UpdateAndCheckpoint 0.90 / 0.55, new db + InsertBulk(1000) 0.75-0.83 / 0.48;
+- BSON serialize/deserialize 0.75-0.83 / 0.71-0.83, JSON serialize 0.70 / 0.89, JSON deserialize 0.96;
+- mapper ToObject 0.75 / 0.66, ToDocument 0.87 / 0.97;
+- expression parse 0.13 (repeated source: served by the parse cache), evaluate 0.60-0.98, projection 0.86-0.99.
