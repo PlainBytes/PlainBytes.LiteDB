@@ -267,24 +267,44 @@ namespace PlainBytes.LiteDB.Engine
         /// </summary>	
         private bool TryReadCStringCurrentSegment(out string value)
         {
-            var pos = _currentPosition;
-            var count = 0;
-            while (pos < _current.Count)
+            var span = new ReadOnlySpan<byte>(_current.Array, _current.Offset + _currentPosition, _current.Count - _currentPosition);
+            var count = span.IndexOf((byte)0x00);
+
+            if (count < 0)
             {
-                if (_current[pos] == 0x00)
-                {
-                    value = StringEncoding.UTF8.GetString(_current.Array, _current.Offset + _currentPosition, count);
-                    this.MoveForward(count + 1); // +1 means '\0'	
-                    return true;
-                }
-                else
-                {
-                    count++;
-                    pos++;
-                }
+                value = null;
+                return false;
             }
-            value = null;
-            return false;
+
+            // CStrings are field names: the same few names repeat in every document, so share the string instances
+            value = KeyStringCache.GetString(span.Slice(0, count));
+
+            this.MoveForward(count + 1); // +1 means '\0'
+
+            return true;
+        }
+
+        /// <summary>
+        /// Skip a CString (including '\0') without decoding it - used for BSON array element names ("0", "1", ...)
+        /// </summary>
+        private void SkipCString()
+        {
+            while (true)
+            {
+                var span = new ReadOnlySpan<byte>(_current.Array, _current.Offset + _currentPosition, _current.Count - _currentPosition);
+                var count = span.IndexOf((byte)0x00);
+
+                if (count >= 0)
+                {
+                    this.MoveForward(count + 1);
+                    return;
+                }
+
+                // continue in next segment
+                this.MoveForward(span.Length);
+
+                if (_isEOF) return;
+            }
         }
 
         #endregion
@@ -504,7 +524,7 @@ namespace PlainBytes.LiteDB.Engine
 
                 while (_position < end)
                 {
-                    var value = this.ReadElement(null, null, out string name);
+                    var value = this.ReadElement(null, null, out _, readName: false);
                     arr.Add(value);
                 }
 
@@ -521,10 +541,20 @@ namespace PlainBytes.LiteDB.Engine
         /// <summary>
         /// Reads an element (key-value) from an reader
         /// </summary>
-        private BsonValue ReadElement(HashSet<string> selected, BsonDocument doc, out string name)
+        private BsonValue ReadElement(HashSet<string> selected, BsonDocument doc, out string name, bool readName = true)
         {
             var type = this.ReadByte();
-            name = this.ReadCString();
+
+            // array element names are positional ("0", "1", ...) and never used: skip their bytes
+            if (readName)
+            {
+                name = this.ReadCString();
+            }
+            else
+            {
+                name = null;
+                this.SkipCString();
+            }
 
             // check if need skip this element (not selected, or already read)
             if (selected != null && (!selected.Contains(name) || doc.ContainsKey(name)))
