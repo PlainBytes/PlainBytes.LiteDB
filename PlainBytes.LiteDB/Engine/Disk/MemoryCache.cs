@@ -53,13 +53,20 @@ namespace PlainBytes.LiteDB.Engine
         /// <summary>
         /// Get page from clean cache (readable). If page doesn't exist, create this new page and load data using factory fn
         /// </summary>
-        public PageBuffer GetReadablePage(long position, FileOrigin origin, Action<long, BufferSlice> factory)
+        public PageBuffer GetReadablePage(long position, FileOrigin origin, Action<long, BufferSlice> factory) =>
+            this.GetReadablePage(position, origin, static (f, pos, buffer) => f(pos, buffer), factory);
+
+        /// <summary>
+        /// Get page from clean cache (readable). If page doesn't exist, create this new page and load data using factory fn.
+        /// The factory receives <paramref name="state"/> so callers don't need to allocate a closure for every read.
+        /// </summary>
+        public PageBuffer GetReadablePage<TState>(long position, FileOrigin origin, Action<TState, long, BufferSlice> factory, TState state)
         {
             // get dict key based on position/origin
             var key = this.GetReadableKey(position, origin);
 
             // try get from _readble dict or create new
-            var page = _readable.GetOrAdd(key, (k) =>
+            if (!_readable.TryGetValue(key, out var page))
             {
                 // get new page from _free pages (or extend)
                 var newPage = this.GetFreePage();
@@ -68,13 +75,22 @@ namespace PlainBytes.LiteDB.Engine
                 newPage.Origin = origin;
 
                 // load page content with disk stream
-                factory(position, newPage);
+                factory(state, position, newPage);
 
-                return newPage;
-            });
+                page = _readable.GetOrAdd(key, newPage);
 
-            // update LRU
-            Interlocked.Exchange(ref page.Timestamp, DateTime.UtcNow.Ticks);
+                // another thread loaded the same page first: give our buffer back to the free list (was leaked before)
+                if (!ReferenceEquals(page, newPage))
+                {
+                    newPage.Position = long.MaxValue;
+                    newPage.Origin = FileOrigin.None;
+
+                    _free.Enqueue(newPage);
+                }
+            }
+
+            // update LRU (monotonic milliseconds: only used to order eviction and as "used" flag (> 0))
+            Interlocked.Exchange(ref page.Timestamp, Environment.TickCount64);
 
             // increment share counter
             Interlocked.Increment(ref page.ShareCounter);
@@ -109,7 +125,13 @@ namespace PlainBytes.LiteDB.Engine
         /// Request for a writable page - no other can read this page and this page has no reference
         /// Writable pages can be MoveToReadable() or DiscardWritable() - but never Released()
         /// </summary>
-        public PageBuffer GetWritablePage(long position, FileOrigin origin, Action<long, BufferSlice> factory)
+        public PageBuffer GetWritablePage(long position, FileOrigin origin, Action<long, BufferSlice> factory) =>
+            this.GetWritablePage(position, origin, static (f, pos, buffer) => f(pos, buffer), factory);
+
+        /// <summary>
+        /// Request for a writable page (see above), factory receives <paramref name="state"/>
+        /// </summary>
+        public PageBuffer GetWritablePage<TState>(long position, FileOrigin origin, Action<TState, long, BufferSlice> factory, TState state)
         {
             var key = this.GetReadableKey(position, origin);
 
@@ -123,7 +145,7 @@ namespace PlainBytes.LiteDB.Engine
             }
             else
             {
-                factory(position, writable);
+                factory(state, position, writable);
             }
 
             return writable;
@@ -159,7 +181,7 @@ namespace PlainBytes.LiteDB.Engine
             DEBUG(page.All(0), "new page must be full zero empty before return");
 
             page.Origin = origin;
-            page.Timestamp = DateTime.UtcNow.Ticks;
+            page.Timestamp = Environment.TickCount64;
 
             return page;
         }
@@ -297,7 +319,13 @@ namespace PlainBytes.LiteDB.Engine
         private void Extend()
         {
             // count how many pages in cache are available to be re-used (is not in use at this time)
-            var emptyShareCounter = _readable.Values.Count(x => x.ShareCounter == 0);
+            // (enumerate the dictionary directly: .Values locks all buckets and copies)
+            var emptyShareCounter = 0;
+
+            foreach (var item in _readable)
+            {
+                if (item.Value.ShareCounter == 0) emptyShareCounter++;
+            }
 
             // get segmentSize
             var segmentSize = _segmentSizes[Math.Min(_segmentSizes.Length - 1, _extends)];

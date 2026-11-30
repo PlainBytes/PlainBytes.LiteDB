@@ -10,6 +10,36 @@ namespace PlainBytes.LiteDB.Internals
     public class Cache_Tests
     {
         [Fact]
+        public void Cache_Concurrent_Miss_Of_Same_Page_Does_Not_Leak_Pages()
+        {
+            // regression: when two threads load the same missing page at the same time, the page loaded by the
+            // losing thread was never returned to the free list
+            var m = new MemoryCache(new int[] { 10 });
+
+            using var barrier = new System.Threading.Barrier(2);
+
+            // both threads are inside the factory (both missed the cache) before any of them adds the page
+            void Load(long position, BufferSlice buffer) => barrier.SignalAndWait(TimeSpan.FromSeconds(10));
+
+            var t1 = System.Threading.Tasks.Task.Run(() => m.GetReadablePage(0, FileOrigin.Data, Load));
+            var t2 = System.Threading.Tasks.Task.Run(() => m.GetReadablePage(0, FileOrigin.Data, Load));
+
+            var p1 = t1.Result;
+            var p2 = t2.Result;
+
+            // same cached instance for both readers
+            p1.Should().BeSameAs(p2);
+            p1.ShareCounter.Should().Be(2);
+
+            p1.Release();
+            p2.Release();
+
+            // every page is either readable (1) or free: nothing leaked as "writable"
+            m.WritablePages.Should().Be(0);
+            m.FreePages.Should().Be(m.ExtendPages - 1);
+        }
+
+        [Fact]
         public void Cache_Read_Write()
         {
             var m = new MemoryCache(new int[] { 10 });
