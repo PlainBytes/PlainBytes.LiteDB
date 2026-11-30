@@ -98,6 +98,31 @@ namespace PlainBytes.LiteDB.Engine
         }
 
         /// <summary>
+        /// Read only the Next (ascending) / Prev (descending) link of one level directly from a node segment, without
+        /// decoding the whole node. Same result as new IndexNode(...).GetNextPrev(level, order).
+        /// </summary>
+        public static PageAddress ReadNextPrev(BufferSlice segment, byte level, int order)
+        {
+            var levels = segment.ReadByte(P_LEVELS);
+
+            if (level >= levels) throw new System.IndexOutOfRangeException();
+
+            var offset = P_PREV_NEXT + (level * PageAddress.SIZE * 2) + (order == Query.Ascending ? PageAddress.SIZE : 0);
+
+            return segment.ReadPageAddress(offset);
+        }
+
+        /// <summary>
+        /// Read only the key directly from a node segment. Same result as new IndexNode(...).Key
+        /// </summary>
+        public static BsonValue ReadKey(BufferSlice segment)
+        {
+            var levels = segment.ReadByte(P_LEVELS);
+
+            return segment.ReadIndexKey(P_PREV_NEXT + (levels * PageAddress.SIZE * 2));
+        }
+
+        /// <summary>
         /// Read index node from page segment (lazy-load)
         /// </summary>
         public IndexNode(IndexPage page, byte index, BufferSlice segment)

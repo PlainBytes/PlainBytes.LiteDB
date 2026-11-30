@@ -94,34 +94,39 @@ namespace PlainBytes.LiteDB.Engine
             var node = indexPage.InsertIndexNode(index.Slot, insertLevels, key, dataBlock, bytesLength);
 
             // now, let's link my index node on right place
-            var leftNode = this.GetNode(index.Head);
+            // (scan reads only links/keys from node segments; the left node is decoded only where it gets linked)
+            var leftAddress = index.Head;
+            var left = this.GetNodeSegment(leftAddress);
             var counter = 0u;
 
             // scan from top left
             for (int currentLevel = MAX_LEVEL_LENGTH - 1; currentLevel >= 0; currentLevel--)
             {
-                var right = leftNode.Next[currentLevel];
+                var right = IndexNode.ReadNextPrev(left, (byte)currentLevel, Query.Ascending);
 
                 // while: scan from left to right
                 while (right.IsEmpty == false && right != index.Tail)
                 {
                     ENSURE(counter++ < _maxItemsCount, "Detected loop in AddNode({0})", node.Position);
 
-                    var rightNode = this.GetNode(right);
+                    var rightSegment = this.GetNodeSegment(right);
 
                     // read next node to compare
-                    var diff = rightNode.Key.CompareTo(key, _collation);
+                    var diff = IndexNode.ReadKey(rightSegment).CompareTo(key, _collation);
 
                     if (diff == 0 && index.Unique) throw LiteException.IndexDuplicateKey(index.Name, key);
 
                     if (diff == 1) break; // stop going right
 
-                    leftNode = rightNode;
-                    right = rightNode.Next[currentLevel];
+                    leftAddress = right;
+                    left = rightSegment;
+                    right = IndexNode.ReadNextPrev(rightSegment, (byte)currentLevel, Query.Ascending);
                 }
 
                 if (currentLevel <= (insertLevels - 1)) // level == length
                 {
+                    var leftNode = this.GetNode(leftAddress);
+
                     // prev: immediately before new node
                     // node: new inserted node
                     // next: right node from prev (where left is pointing)
@@ -359,41 +364,55 @@ namespace PlainBytes.LiteDB.Engine
         /// </summary>
         public IndexNode Find(CollectionIndex index, BsonValue value, bool sibling, int order)
         {
-            var leftNode = order == Query.Ascending ? this.GetNode(index.Head) : this.GetNode(index.Tail);
+            // traversal reads only the needed link and the key from each visited node segment (no full IndexNode
+            // decode): safe because this method does not yield, so no page can be released/defragmented meanwhile.
+            // Only the returned node is fully decoded.
+            var left = this.GetNodeSegment(order == Query.Ascending ? index.Head : index.Tail);
             var counter = 0u;
 
             for (int level = MAX_LEVEL_LENGTH - 1; level >= 0; level--)
             {
-                var right = leftNode.GetNextPrev((byte)level, order);
+                var right = IndexNode.ReadNextPrev(left, (byte)level, order);
 
                 while (right.IsEmpty == false)
                 {
                     ENSURE(counter++ < _maxItemsCount, "Detected loop in Find({0}, {1})", index.Name, value);
 
-                    var rightNode = this.GetNode(right);
+                    var rightSegment = this.GetNodeSegment(right);
+                    var rightKey = IndexNode.ReadKey(rightSegment);
 
-                    var diff = rightNode.Key.CompareTo(value, _collation);
+                    var diff = rightKey.CompareTo(value, _collation);
 
                     if (diff == order && (level > 0 || !sibling)) break; // go down one level
 
                     if (diff == order && level == 0 && sibling)
                     {
                         // is head/tail?
-                        return (rightNode.Key.IsMinValue || rightNode.Key.IsMaxValue) ? null : rightNode;
+                        return (rightKey.IsMinValue || rightKey.IsMaxValue) ? null : this.GetNode(right);
                     }
 
                     // if equals, return index node
                     if (diff == 0)
                     {
-                        return rightNode;
+                        return this.GetNode(right);
                     }
 
-                    leftNode = rightNode;
-                    right = rightNode.GetNextPrev((byte)level, order);
+                    left = rightSegment;
+                    right = IndexNode.ReadNextPrev(rightSegment, (byte)level, order);
                 }
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Get index node segment (raw bytes) without decoding the node
+        /// </summary>
+        private BufferSlice GetNodeSegment(PageAddress address)
+        {
+            var indexPage = _snapshot.GetPage<IndexPage>(address.PageID);
+
+            return indexPage.Get(address.Index);
         }
 
         #endregion
