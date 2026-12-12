@@ -491,6 +491,37 @@ internal sealed class FakeBrowserDialogs : IBrowserDialogs
         return Confirm;
     }
 
+    /// <summary>The name, expression and unique flag to try in the create index dialog, in order.</summary>
+    public Queue<(string Name, string Expression, bool Unique)> NewIndexes { get; } = new();
+
+    public List<CreateIndexViewModel> IndexDialogs { get; } = [];
+
+    /// <summary>The error after each refused index, in order.</summary>
+    public List<string?> IndexErrors { get; } = [];
+
+    public async Task CreateIndexAsync(CreateIndexViewModel dialog)
+    {
+        IndexDialogs.Add(dialog);
+        var closed = false;
+        dialog.CloseRequested += (_, _) => closed = true;
+        while (!closed && NewIndexes.TryDequeue(out var index))
+        {
+            dialog.Name = index.Name;
+            dialog.Expression = index.Expression;
+            dialog.IsUnique = index.Unique;
+            await dialog.SaveCommand.ExecuteAsync(null);
+            if (!dialog.IsSaved)
+            {
+                IndexErrors.Add(dialog.Error);
+            }
+        }
+
+        if (!closed)
+        {
+            dialog.CancelCommand.Execute(null);
+        }
+    }
+
     public async Task EditNameAsync(NameDialogViewModel dialog)
     {
         NameDialogs.Add(dialog);

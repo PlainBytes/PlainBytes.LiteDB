@@ -21,6 +21,9 @@ public interface IBrowserDialogs
 
     /// <summary>Shows the name dialog and completes when it closes; <see cref="NameDialogViewModel.IsSaved"/> tells whether it saved.</summary>
     Task EditNameAsync(NameDialogViewModel dialog);
+
+    /// <summary>Shows the create index dialog and completes when it closes; <see cref="CreateIndexViewModel.IsSaved"/> tells whether it saved.</summary>
+    Task CreateIndexAsync(CreateIndexViewModel dialog);
 }
 
 /// <summary>Shows the dialogs as windows over the main window.</summary>
@@ -49,6 +52,13 @@ public sealed class WindowBrowserDialogs : IBrowserDialogs
         ArgumentNullException.ThrowIfNull(dialog);
 
         return ShowAsync(new NameDialog { DataContext = dialog });
+    }
+
+    public Task CreateIndexAsync(CreateIndexViewModel dialog)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+
+        return ShowAsync(new CreateIndexDialog { DataContext = dialog });
     }
 
     private static async Task ShowAsync(Window dialog)

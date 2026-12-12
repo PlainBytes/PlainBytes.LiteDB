@@ -74,13 +74,15 @@ public sealed class CollectionCommands
             return;
         }
 
+        // A rename refused because the collection is gone reads the sidebar again too, so it drops the node.
+        var gone = false;
         var dialog = new NameDialogViewModel(
             $"Rename collection {collection}",
             "Rename collection",
             collection,
-            name => SaveRenameAsync(context.Shell, node.Database, collection, name));
+            name => SaveRenameAsync(context.Shell, node.Database, collection, name, () => gone = true));
         await _dialogs.EditNameAsync(dialog);
-        if (dialog.IsSaved)
+        if (dialog.IsSaved || gone)
         {
             await RefreshAsync(context);
         }
@@ -182,7 +184,13 @@ public sealed class CollectionCommands
         }
     }
 
-    private static async Task<string?> SaveRenameAsync(IStudioShell shell, DatabaseService database, string collection, string name)
+    /// <param name="onGone">Runs when the rename is refused because the collection is no longer in the database.</param>
+    private static async Task<string?> SaveRenameAsync(
+        IStudioShell shell,
+        DatabaseService database,
+        string collection,
+        string name,
+        Action onGone)
     {
         if (string.Equals(name, collection, StringComparison.OrdinalIgnoreCase))
         {
@@ -190,16 +198,22 @@ public sealed class CollectionCommands
         }
 
         string? refusal;
+        bool isGone;
         try
         {
-            refusal = await database.Worker.RunAsync(db =>
-                db.CollectionExists(name) ? TakenMessage(name)
-                : db.RenameCollection(collection, name) ? null
-                : GoneMessage(collection));
+            (refusal, isGone) = await database.Worker.RunAsync<(string?, bool)>(db =>
+                db.CollectionExists(name) ? (TakenMessage(name), false)
+                : db.RenameCollection(collection, name) ? (null, false)
+                : (GoneMessage(collection), true));
         }
         catch (Exception ex)
         {
             return $"The collection {collection} could not be renamed. {ex.Message}";
+        }
+
+        if (isGone)
+        {
+            onGone();
         }
 
         if (refusal is null)

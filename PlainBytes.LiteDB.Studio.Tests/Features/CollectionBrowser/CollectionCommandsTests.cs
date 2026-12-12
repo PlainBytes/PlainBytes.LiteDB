@@ -36,6 +36,8 @@ public sealed class CollectionCommandsTests : IDisposable
     [InlineData("my people", NameDialogViewModel.CharsMessage)]
     [InlineData("people-2", NameDialogViewModel.CharsMessage)]
     [InlineData("-people", NameDialogViewModel.CharsMessage)]
+    [InlineData(" people", NameDialogViewModel.CharsMessage)]
+    [InlineData("people ", NameDialogViewModel.CharsMessage)]
     public void Check_follows_the_engine_s_collection_name_rules(string name, string? message) =>
         NameDialogViewModel.Check(name).Should().Be(message);
 
@@ -247,6 +249,80 @@ public sealed class CollectionCommandsTests : IDisposable
 
         using var reopened = new LiteDatabase(file);
         reopened.GetCollectionNames().Should().BeEquivalentTo("orders");
+    }
+
+    [AvaloniaFact]
+    public async Task A_name_with_spaces_around_it_is_refused_with_the_characters_message_not_trimmed()
+    {
+        var saved = new List<string>();
+        var dialog = new NameDialogViewModel("Create collection", "Create collection", "", name =>
+        {
+            saved.Add(name);
+            return Task.FromResult<string?>(null);
+        });
+
+        dialog.Name = " items ";
+        await dialog.SaveCommand.ExecuteAsync(null);
+
+        dialog.Error.Should().Be(NameDialogViewModel.CharsMessage);
+        dialog.IsSaved.Should().BeFalse();
+        saved.Should().BeEmpty();
+    }
+
+    [AvaloniaFact]
+    public async Task A_rename_refused_because_the_collection_is_gone_reads_the_sidebar_again_when_the_dialog_closes()
+    {
+        var file = CreateDatabase();
+        var shell = Shell();
+        var window = new MainWindow { DataContext = shell };
+        window.Show();
+        try
+        {
+            var database = await OpenAsync(shell, new ConnectionOptions(file));
+            shell.Workspace.Find(CollectionNode(database, "orders")).Should().NotBeNull();
+            await database.Worker.RunAsync(db => db.DropCollection("orders"));
+            _dialogs.Names.Enqueue("sales");
+
+            await Run(shell, CollectionNode(database, "orders"), CollectionCommands.RenameHeader);
+
+            _dialogs.NameErrors.Should().Equal(CollectionCommands.GoneMessage("orders"));
+            _dialogs.NameDialogs.Single().IsSaved.Should().BeFalse();
+            await UiWait.UntilAsync(() => shell.Workspace.Find(CollectionNode(database, "orders")) is null);
+            shell.Workspace.Find(CollectionNode(database, "people")).Should().NotBeNull();
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+
+        using var reopened = new LiteDatabase(file);
+        reopened.GetCollectionNames().Should().BeEquivalentTo("people");
+    }
+
+    [AvaloniaFact]
+    public async Task Opening_a_collection_by_another_letter_case_activates_its_open_tab()
+    {
+        var file = CreateDatabase();
+        var shell = Shell();
+        var window = new MainWindow { DataContext = shell };
+        window.Show();
+        try
+        {
+            var database = await OpenAsync(shell, new ConnectionOptions(file));
+            var browser = await OpenBrowserAsync(shell, database, "people");
+
+            await CollectionBrowserFeature.OpenAsync(new StudioContext(shell, CollectionNode(database, "PEOPLE")), _dialogs);
+            Dispatcher.UIThread.RunJobs();
+
+            shell.Documents.Should().ContainSingle().Which.Should().BeSameAs(browser);
+            shell.ActiveDocument.Should().BeSameAs(browser);
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
     }
 
     [Theory]

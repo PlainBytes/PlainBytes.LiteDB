@@ -262,6 +262,33 @@ public sealed class CollectionBrowserViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Repoint_while_a_page_loads_reads_it_again_from_the_new_name()
+    {
+        await using var database = await OpenAsync(CreateDatabase());
+        var browser = Browser(database);
+        await browser.LoadAsync();
+        await database.Worker.RunAsync(db => db.RenameCollection("people", "staff"));
+
+        // Hold the worker so the refresh stays loading, from the old name, until Repoint has run.
+        using var gate = new ManualResetEventSlim();
+        var held = database.Worker.RunAsync(_ => gate.Wait());
+        var refresh = browser.RefreshCommand.ExecuteAsync(null);
+        browser.IsLoading.Should().BeTrue();
+
+        browser.Repoint("staff");
+        gate.Set();
+        await held;
+        await refresh;
+        await UiWait.UntilAsync(() => !browser.IsLoading);
+
+        browser.Error.Should().BeNull();
+        browser.Title.Should().Be("staff");
+        browser.Results.Count.Should().Be(100);
+        browser.Results.Caption.Should().Be("Documents 1–100 of 300");
+        browser.Indexes.Collection.Should().Be("staff");
+    }
+
+    [AvaloniaFact]
     public async Task It_browses_collections_only()
     {
         await using var database = new DatabaseService(new ConnectionOptions(_folder.File("unopened.db")));

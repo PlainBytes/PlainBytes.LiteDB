@@ -15,7 +15,8 @@ namespace PlainBytes.LiteDB.Studio.Features.CollectionBrowser;
 /// on the database's worker. A read that fails shows <see cref="Error"/> and keeps the page shown.
 /// Insert, edit and delete write one change at a time on the worker and show it in the page in
 /// place, with the count in the caption; on a read-only database they are disabled. It closes with
-/// its database, and <see cref="Repoint"/> follows its collection when it is renamed.
+/// its database, and <see cref="Repoint"/> follows its collection when it is renamed. A
+/// Documents/Indexes switch shows the collection's <see cref="Indexes"/> instead of its documents.
 /// </summary>
 public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocument, IDatabaseDocument
 {
@@ -36,6 +37,7 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
 
         Node = node;
         Collection = node.Collection;
+        Indexes = new IndexListViewModel(node.Database, node.Collection);
         Results.ToolbarContent = this;
         Results.IsReadOnly = IsDatabaseReadOnly;
         Results.EditRequested += OnEditRequested;
@@ -65,8 +67,33 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
 
     public DocumentResultsViewModel Results { get; } = new();
 
-    /// <summary>Shows the JSON editor and the confirm dialog. Tests set a fake.</summary>
-    public IBrowserDialogs Dialogs { get; set; } = WindowBrowserDialogs.Instance;
+    /// <summary>The collection's indexes, shown by the Indexes switch.</summary>
+    public IndexListViewModel Indexes { get; }
+
+    /// <summary>Shows the JSON editor, the create index dialog and the confirm dialog. Tests set a fake.</summary>
+    public IBrowserDialogs Dialogs
+    {
+        get => Indexes.Dialogs;
+        set => Indexes.Dialogs = value;
+    }
+
+    /// <summary>Whether the tab shows the indexes. Showing them reads them again.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDocumentsShown))]
+    public partial bool IsIndexesShown { get; set; }
+
+    /// <summary>Whether the tab shows the documents. Setting it true switches back from the indexes.</summary>
+    public bool IsDocumentsShown
+    {
+        get => !IsIndexesShown;
+        set
+        {
+            if (value)
+            {
+                IsIndexesShown = false;
+            }
+        }
+    }
 
     /// <summary>Whether the database was opened read-only, so insert, edit and delete are disabled.</summary>
     public bool IsDatabaseReadOnly => Database.Options.ReadOnly;
@@ -130,8 +157,8 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
     }
 
     /// <summary>
-    /// Points the browser at the collection's new name after a rename, and retitles its tab. A read
-    /// still running reads again from the new name.
+    /// Points the browser and its index list at the collection's new name after a rename, and
+    /// retitles its tab. A read still running reads again from the new name.
     /// </summary>
     public void Repoint(string collection)
     {
@@ -141,6 +168,7 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
         Collection = collection;
         _applied = _applied is null ? null : _applied with { Collection = collection };
         _requested = _requested is null ? null : _requested with { Collection = collection };
+        Indexes.Repoint(collection);
         if (IsLoading)
         {
             _ = RunAsync(Current(), newResult: false);
@@ -182,6 +210,14 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
     private BrowserQuery Current() => _requested ?? _applied ?? new BrowserQuery(Collection, PageSize: PageSize);
 
     partial void OnIsDescendingChanged(bool value) => _ = ApplyAsync();
+
+    partial void OnIsIndexesShownChanged(bool value)
+    {
+        if (value)
+        {
+            _ = Indexes.LoadAsync();
+        }
+    }
 
     partial void OnPageSizeChanged(int value)
     {

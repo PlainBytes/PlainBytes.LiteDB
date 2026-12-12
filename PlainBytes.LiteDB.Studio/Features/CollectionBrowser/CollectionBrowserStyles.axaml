@@ -1,8 +1,9 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!--
-        The collection browser: a query bar over the results, and the edit buttons and pager in the
-        results' toolbar. Also its dialogs: the JSON editor, the confirm dialog and the name dialog.
+        The collection browser: a Documents/Indexes switch and a query bar over the results, the edit
+        buttons and pager in the results' toolbar, and the index list. Also its dialogs: the JSON
+        editor, the confirm dialog, the name dialog and the create index dialog.
     -->
 
     <Style Selector="TextBox.browser-expression">
@@ -30,6 +31,17 @@
         <Setter Property="Orientation" Value="Horizontal" />
         <Setter Property="Spacing" Value="{StaticResource Space2}" />
         <Setter Property="Margin" Value="{DynamicResource ToolbarItemMargin}" />
+    </Style>
+
+    <Style Selector="StackPanel.browser-view-switch">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="{DynamicResource ToolbarItemMargin}" />
+    </Style>
+
+    <Style Selector="TextBlock.browser-cell">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="{DynamicResource SegmentPadding}" />
     </Style>
 
     <Style Selector="TextBlock.browser-error">

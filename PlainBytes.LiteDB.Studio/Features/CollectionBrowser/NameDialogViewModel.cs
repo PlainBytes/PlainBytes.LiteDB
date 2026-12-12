@@ -91,7 +91,8 @@ public sealed partial class NameDialogViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private async Task SaveAsync()
     {
-        var name = Name?.Trim();
+        // Spaces around the name are refused, not trimmed, so the name saved is the name typed.
+        var name = Name;
         if (Check(name) is { } refusal)
         {
             Error = refusal;

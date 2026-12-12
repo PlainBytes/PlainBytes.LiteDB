@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:browser="using:PlainBytes.LiteDB.Studio.Features.CollectionBrowser"
+             x:Class="PlainBytes.LiteDB.Studio.Features.CollectionBrowser.IndexListView"
+             x:DataType="browser:IndexListViewModel">
+    <!--
+        A collection's indexes as a table: name, expression in mono, and whether it is unique. The
+        toolbar holds the count, create and drop. Why drop is disabled shows below the toolbar.
+    -->
+    <DockPanel>
+        <Border Classes="toolbar" DockPanel.Dock="Top">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Classes="browser-edit">
+                    <Button x:Name="CreateIndexButton" Content="Create index…" Command="{Binding CreateCommand}" />
+                    <Button x:Name="DropIndexButton" Content="Drop index…" Command="{Binding DropCommand}" />
+                    <Button x:Name="RefreshIndexesButton" Content="Refresh" Command="{Binding LoadCommand}" />
+                </StackPanel>
+                <TextBlock x:Name="IndexCountText"
+                           Classes="muted"
+                           VerticalAlignment="Center"
+                           Text="{Binding Caption}" />
+            </DockPanel>
+        </Border>
+        <TextBlock x:Name="IndexErrorText"
+                   DockPanel.Dock="Top"
+                   Classes="error browser-error"
+                   Text="{Binding Error}"
+                   IsVisible="{Binding HasError}" />
+        <TextBlock x:Name="DropReasonText"
+                   DockPanel.Dock="Top"
+                   Classes="muted browser-error"
+                   Text="{Binding DropReason}"
+                   IsVisible="{Binding HasDropReason}" />
+        <DataGrid x:Name="IndexGrid"
+                  ItemsSource="{Binding Indexes}"
+                  SelectedItem="{Binding SelectedIndex}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  CanUserSortColumns="False"
+                  SelectionMode="Single"
+                  HeadersVisibility="Column">
+            <DataGrid.Columns>
+                <DataGridTemplateColumn Header="Name" Width="Auto">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="browser:IndexItem">
+                            <TextBlock Classes="browser-cell" Text="{Binding Name}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Expression" Width="*">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="browser:IndexItem">
+                            <TextBlock Classes="code browser-cell" Text="{Binding Expression}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Unique" Width="Auto">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="browser:IndexItem">
+                            <TextBlock Classes="browser-cell" Text="{Binding UniqueText}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

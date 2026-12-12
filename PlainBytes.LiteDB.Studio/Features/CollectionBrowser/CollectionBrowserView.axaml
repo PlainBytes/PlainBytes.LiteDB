@@ -4,9 +4,10 @@
              x:Class="PlainBytes.LiteDB.Studio.Features.CollectionBrowser.CollectionBrowserView"
              x:DataType="browser:CollectionBrowserViewModel">
     <!--
-        A query bar over the results. Enter in the filter or sort box applies them. The results'
-        ToolbarContent is the view model itself; the data template below draws it as the insert,
-        edit and delete buttons and the pager. A double-click or F2 on a row edits it too.
+        A Documents/Indexes switch, and a query bar over the results while documents show. Enter in
+        the filter or sort box applies them. Indexes shows the collection's IndexListView instead.
+        The results' ToolbarContent is the view model itself; the data template below draws it as
+        the insert, edit and delete buttons and the pager. A double-click or F2 on a row edits it too.
         It takes precedence over the app's view locator because it sits closer to the toolbar.
     -->
     <UserControl.Styles>
@@ -43,36 +44,56 @@
 
     <DockPanel>
         <Border Classes="toolbar" DockPanel.Dock="Top">
-            <Grid Classes="browser-query" ColumnDefinitions="2*,*,Auto">
-                <TextBox x:Name="FilterBox"
-                         Grid.Column="0"
-                         Classes="code browser-expression"
-                         PlaceholderText="Filter, such as $.age &gt; 30"
-                         Text="{Binding FilterText}" />
-                <TextBox x:Name="SortBox"
-                         Grid.Column="1"
-                         Classes="code browser-expression"
-                         PlaceholderText="Sort by, such as $.name"
-                         Text="{Binding SortText}" />
-                <StackPanel Grid.Column="2" Classes="browser-order" Orientation="Horizontal">
-                    <RadioButton x:Name="AscendingButton"
+            <DockPanel>
+                <StackPanel x:Name="ViewSwitch" DockPanel.Dock="Left" Classes="browser-view-switch">
+                    <RadioButton x:Name="DocumentsButton"
                                  Classes="segment"
-                                 GroupName="Order"
-                                 Content="Ascending"
-                                 IsChecked="{Binding IsAscending}" />
-                    <RadioButton x:Name="DescendingButton"
+                                 Content="Documents"
+                                 IsChecked="{Binding IsDocumentsShown}" />
+                    <RadioButton x:Name="IndexesButton"
                                  Classes="segment"
-                                 GroupName="Order"
-                                 Content="Descending"
-                                 IsChecked="{Binding IsDescending}" />
+                                 Content="Indexes"
+                                 IsChecked="{Binding IsIndexesShown}" />
                 </StackPanel>
-            </Grid>
+                <Grid x:Name="QueryBar"
+                      Classes="browser-query"
+                      ColumnDefinitions="2*,*,Auto"
+                      IsVisible="{Binding IsDocumentsShown}">
+                    <TextBox x:Name="FilterBox"
+                             Grid.Column="0"
+                             Classes="code browser-expression"
+                             PlaceholderText="Filter, such as $.age &gt; 30"
+                             Text="{Binding FilterText}" />
+                    <TextBox x:Name="SortBox"
+                             Grid.Column="1"
+                             Classes="code browser-expression"
+                             PlaceholderText="Sort by, such as $.name"
+                             Text="{Binding SortText}" />
+                    <StackPanel Grid.Column="2" Classes="browser-order" Orientation="Horizontal">
+                        <RadioButton x:Name="AscendingButton"
+                                     Classes="segment"
+                                     Content="Ascending"
+                                     IsChecked="{Binding IsAscending}" />
+                        <RadioButton x:Name="DescendingButton"
+                                     Classes="segment"
+                                     Content="Descending"
+                                     IsChecked="{Binding IsDescending}" />
+                    </StackPanel>
+                </Grid>
+            </DockPanel>
         </Border>
-        <TextBlock x:Name="ErrorText"
-                   DockPanel.Dock="Top"
-                   Classes="error browser-error"
-                   Text="{Binding Error}"
-                   IsVisible="{Binding HasError}" />
-        <ContentControl x:Name="Results" Content="{Binding Results}" />
+        <Panel>
+            <DockPanel x:Name="DocumentsPanel" IsVisible="{Binding IsDocumentsShown}">
+                <TextBlock x:Name="ErrorText"
+                           DockPanel.Dock="Top"
+                           Classes="error browser-error"
+                           Text="{Binding Error}"
+                           IsVisible="{Binding HasError}" />
+                <ContentControl x:Name="Results" Content="{Binding Results}" />
+            </DockPanel>
+            <Panel x:Name="IndexesPanel" IsVisible="{Binding IsIndexesShown}">
+                <browser:IndexListView x:Name="IndexList" DataContext="{Binding Indexes}" />
+            </Panel>
+        </Panel>
     </DockPanel>
 </UserControl>

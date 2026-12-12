@@ -175,6 +175,63 @@ public sealed class CollectionBrowserViewTests : IDisposable
         }
     }
 
+    [AvaloniaFact]
+    public async Task Choosing_the_order_in_one_tab_leaves_another_tab_s_order_alone()
+    {
+        var shell = Shell();
+        var window = new MainWindow { DataContext = shell };
+        window.Show();
+        try
+        {
+            var file = _folder.File("two.db");
+            using (var database = new LiteDatabase(file))
+            {
+                database.GetCollection("people").Insert(BrowserQueryTests.People(20));
+                database.GetCollection("staff").Insert(BrowserQueryTests.People(20));
+            }
+
+            await shell.OpenAsync(new ConnectionOptions(file));
+            Dispatcher.UIThread.RunJobs();
+            var service = shell.Workspace.Databases[0].Database;
+            await shell.Sidebar.RunDefaultAsync(new SidebarNode(SidebarNodeKind.Collection, service, "people"));
+            await shell.Sidebar.RunDefaultAsync(new SidebarNode(SidebarNodeKind.Collection, service, "staff"));
+            var browsers = shell.Documents.OfType<CollectionBrowserViewModel>().ToList();
+            browsers.Should().HaveCount(2);
+            await UiWait.UntilAsync(() => browsers.All(browser => browser.CurrentPage is not null && !browser.IsLoading));
+            var people = browsers.Single(browser => browser.Collection == "people");
+            var staff = browsers.Single(browser => browser.Collection == "staff");
+
+            // Show each tab once, so both views are built.
+            shell.OpenDocument(people);
+            Dispatcher.UIThread.RunJobs();
+            shell.OpenDocument(staff);
+            Dispatcher.UIThread.RunJobs();
+            var staffView = window.GetVisualDescendants().OfType<CollectionBrowserView>().Single(view => view.DataContext == staff);
+            var staffAscending = OrderButton(staffView, "AscendingButton");
+            var staffDescending = OrderButton(staffView, "DescendingButton");
+            staffAscending.IsChecked.Should().BeTrue();
+
+            shell.OpenDocument(people);
+            Dispatcher.UIThread.RunJobs();
+            var peopleView = window.GetVisualDescendants().OfType<CollectionBrowserView>().Single(view => view.DataContext == people);
+            OrderButton(peopleView, "DescendingButton").IsChecked = true;
+            await UiWait.UntilAsync(() => people.IsDescending && !people.IsLoading);
+
+            OrderButton(peopleView, "AscendingButton").IsChecked.Should().BeFalse();
+            staff.IsDescending.Should().BeFalse();
+            staffAscending.IsChecked.Should().BeTrue();
+            staffDescending.IsChecked.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    private static RadioButton OrderButton(CollectionBrowserView view, string name) =>
+        view.GetVisualDescendants().OfType<RadioButton>().Single(button => button.Name == name);
+
     private static MainWindowViewModel Shell() => new([new WorkspaceFeature(), new CollectionBrowserFeature()]);
 
     private static CollectionBrowserView View(Window window) =>

@@ -52,7 +52,10 @@ public sealed class CollectionBrowserFeature : IStudioFeature
         }
 
         var shell = context.Shell;
-        if (shell.Documents.OfType<CollectionBrowserViewModel>().FirstOrDefault(document => document.Node == node) is { } open)
+        // Collection names ignore letter case, as in the engine and the collection commands.
+        if (shell.Documents.OfType<CollectionBrowserViewModel>().FirstOrDefault(document =>
+                ReferenceEquals(document.Database, node.Database)
+                && string.Equals(document.Collection, node.Collection, StringComparison.OrdinalIgnoreCase)) is { } open)
         {
             shell.OpenDocument(open);
             return;
