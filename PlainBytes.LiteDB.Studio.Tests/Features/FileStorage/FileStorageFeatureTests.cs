@@ -6,7 +6,7 @@ using AwesomeAssertions;
 using CommunityToolkit.Mvvm.Input;
 using PlainBytes.LiteDB.Studio.Controls.DocumentResults;
 using PlainBytes.LiteDB.Studio.Features;
-using PlainBytes.LiteDB.Studio.Features.CollectionPreview;
+using CollectionBrowserFeature = PlainBytes.LiteDB.Studio.Features.CollectionBrowser.CollectionBrowserFeature;
 using PlainBytes.LiteDB.Studio.Features.FileStorage;
 using PlainBytes.LiteDB.Studio.Features.Workspace;
 using PlainBytes.LiteDB.Studio.Services;
@@ -24,9 +24,9 @@ public sealed class FileStorageFeatureTests : IDisposable
     public void Dispose() => _folder.Dispose();
 
     [AvaloniaFact]
-    public async Task Storage_collections_get_open_file_storage_and_the_preview_stays_their_default()
+    public async Task Storage_collections_get_open_file_storage_and_the_browser_stays_their_default()
     {
-        var shell = new MainWindowViewModel([new WorkspaceFeature(), new CollectionPreviewFeature(), new FileStorageFeature(_dialogs)]);
+        var shell = new MainWindowViewModel([new WorkspaceFeature(), new CollectionBrowserFeature(), new FileStorageFeature(_dialogs)]);
         await using var database = new DatabaseService(new ConnectionOptions(_folder.File("unopened.db")));
 
         foreach (var name in new[] { "_files", "_chunks", "photos_files", "Photos_CHUNKS" })
