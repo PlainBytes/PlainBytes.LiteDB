@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fs="using:PlainBytes.LiteDB.Studio.Features.FileStorage"
+             x:Class="PlainBytes.LiteDB.Studio.Features.FileStorage.FileStorageView"
+             x:DataType="fs:FileStorageViewModel">
+    <UserControl.Styles>
+        <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/FileStorage/FileStorageStyles.axaml" />
+    </UserControl.Styles>
+
+    <!-- The results toolbar's content: found here before the view locator, as the nearest template. -->
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="fs:FileStorageToolbar">
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}">
+                <Button x:Name="UploadButton"
+                        Content="{x:Static fs:FileStorageToolbar.UploadHeader}"
+                        Command="{Binding UploadCommand}" />
+                <Button x:Name="DownloadButton"
+                        Content="{x:Static fs:FileStorageToolbar.DownloadHeader}"
+                        Command="{Binding DownloadCommand}" />
+                <Button x:Name="EditMetadataButton"
+                        Content="{x:Static fs:FileStorageToolbar.EditMetadataHeader}"
+                        Command="{Binding EditMetadataCommand}" />
+                <Button x:Name="DeleteButton"
+                        Content="{x:Static fs:FileStorageToolbar.DeleteHeader}"
+                        Command="{Binding DeleteCommand}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <DockPanel>
+        <!-- The progress in words, with its numbers in mono, built in code; or why a transfer or delete failed. -->
+        <Border x:Name="StatusBar"
+                Classes="status"
+                DockPanel.Dock="Bottom"
+                IsVisible="{Binding HasStatus}">
+            <StackPanel>
+                <TextBlock x:Name="ProgressText" IsVisible="{Binding HasProgress}" />
+                <TextBlock x:Name="TransferErrorText"
+                           Classes="error"
+                           Text="{Binding TransferError}"
+                           IsVisible="{Binding HasTransferError}" />
+                <TextBlock x:Name="ChangeErrorText"
+                           Classes="error"
+                           Text="{Binding ChangeError}"
+                           IsVisible="{Binding HasChangeError}" />
+            </StackPanel>
+        </Border>
+
+        <Panel>
+            <TextBlock x:Name="Loading"
+                       Classes="message muted"
+                       Text="{x:Static fs:FileStorageViewModel.LoadingText}"
+                       IsVisible="{Binding IsLoading}" />
+            <TextBlock x:Name="Error"
+                       Classes="message error"
+                       Text="{Binding Error}"
+                       IsVisible="{Binding HasError}" />
+            <!-- The file list, and the selected file's preview in a side pane. -->
+            <Grid x:Name="FilesPane" ColumnDefinitions="*,Auto,320" IsVisible="{Binding IsLoaded}">
+                <ContentControl x:Name="Results" Content="{Binding Results}" />
+                <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+                <fs:FilePreviewView x:Name="Preview" Grid.Column="2" DataContext="{Binding Preview}" />
+            </Grid>
+        </Panel>
+    </DockPanel>
+</UserControl>
