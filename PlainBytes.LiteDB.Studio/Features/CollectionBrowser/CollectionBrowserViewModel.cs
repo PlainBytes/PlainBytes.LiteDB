@@ -15,7 +15,7 @@ namespace PlainBytes.LiteDB.Studio.Features.CollectionBrowser;
 /// on the database's worker. A read that fails shows <see cref="Error"/> and keeps the page shown.
 /// Insert, edit and delete write one change at a time on the worker and show it in the page in
 /// place, with the count in the caption; on a read-only database they are disabled. It closes with
-/// its database.
+/// its database, and <see cref="Repoint"/> follows its collection when it is renamed.
 /// </summary>
 public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocument, IDatabaseDocument
 {
@@ -46,12 +46,20 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
     public const string IdChangedMessage =
         "The _id can't change in an edit. To give a document a new _id, insert a copy, then delete the original.";
 
+    /// <summary>The message for an edit that writes the <c>_id</c> with another type, such as 1.0 for 1.</summary>
+    public static string IdTypeChangedMessage(BsonType from, BsonType to) =>
+        $"The _id's type changed from {from} to {to}. The _id can't change in an edit, not even its type. Write it as it was.";
+
     /// <summary>The sidebar node the browser shows.</summary>
-    public SidebarNode Node { get; }
+    [ObservableProperty]
+    public partial SidebarNode Node { get; private set; }
 
     public DatabaseService Database => Node.Database;
 
-    public string Collection { get; }
+    /// <summary>The collection the browser shows.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Title))]
+    public partial string Collection { get; private set; }
 
     public string Title => Collection;
 
@@ -119,6 +127,24 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
             ? "No documents"
             : string.Create(CultureInfo.InvariantCulture,
                 $"Documents {page.Offset + 1:N0}–{page.Offset + page.Documents.Count:N0} of {page.Total:N0}");
+    }
+
+    /// <summary>
+    /// Points the browser at the collection's new name after a rename, and retitles its tab. A read
+    /// still running reads again from the new name.
+    /// </summary>
+    public void Repoint(string collection)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(collection);
+
+        Node = Node with { Collection = collection };
+        Collection = collection;
+        _applied = _applied is null ? null : _applied with { Collection = collection };
+        _requested = _requested is null ? null : _requested with { Collection = collection };
+        if (IsLoading)
+        {
+            _ = RunAsync(Current(), newResult: false);
+        }
     }
 
     /// <summary>Loads the first page with the filter and sort as typed.</summary>
@@ -298,13 +324,26 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
         }
 
         Error = null;
+        var indexes = selected.Select(IndexOf).ToList();
+        if (indexes.Contains(-1))
+        {
+            // A read replaced the page while the question was open: read it again to show the delete.
+            await RunAsync(Current(), newResult: false);
+            return;
+        }
+
         // Remove from the last row up, so the rows still to remove keep their indexes.
-        foreach (var index in selected.Select(IndexOf).Where(index => index >= 0).OrderDescending())
+        foreach (var index in indexes.OrderDescending())
         {
             Results.Remove(index);
         }
 
         ShowCount(-deleted);
+        if (Results.Count == 0 && CurrentPage is { PageIndex: > 0 })
+        {
+            // The page is empty now: show the one before it.
+            await Move(-1);
+        }
     }
 
     private bool CanInsert() => !IsDatabaseReadOnly;
@@ -317,7 +356,20 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
     {
         if (!IsDatabaseReadOnly && e.Row.Value.IsDocument)
         {
-            _ = EditDocumentAsync(e.Row.Value.AsDocument);
+            _ = EditRequestedAsync(e.Row.Value.AsDocument);
+        }
+    }
+
+    /// <summary>Edits the document an edit request asked for, showing what fails in <see cref="Error"/>.</summary>
+    private async Task EditRequestedAsync(BsonDocument document)
+    {
+        try
+        {
+            await EditDocumentAsync(document);
+        }
+        catch (Exception ex)
+        {
+            Error = $"The document could not be edited. {ex.Message}";
         }
     }
 
@@ -365,9 +417,14 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
     private async Task<string?> SaveEditAsync(BsonDocument original, BsonDocument document)
     {
         var id = original["_id"];
-        if (!document.TryGetValue("_id", out var edited) || edited.Type != id.Type || edited != id)
+        if (!document.TryGetValue("_id", out var edited) || edited != id)
         {
             return IdChangedMessage;
+        }
+
+        if (edited.Type != id.Type)
+        {
+            return IdTypeChangedMessage(id.Type, edited.Type);
         }
 
         if (!await Database.Worker.RunAsync(database => database.GetCollection(Collection).Update(document)))

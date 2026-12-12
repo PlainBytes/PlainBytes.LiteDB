@@ -10,7 +10,7 @@ namespace PlainBytes.LiteDB.Studio.Features.CollectionBrowser;
 /// <param name="ActionText">The confirm button, starting with a verb, such as "Delete documents".</param>
 public sealed record ConfirmRequest(string Title, string Message, string ActionText);
 
-/// <summary>The dialogs the collection browser shows. Tests replace them with a fake.</summary>
+/// <summary>The dialogs the collection browser and the collection commands show. Tests replace them with a fake.</summary>
 public interface IBrowserDialogs
 {
     /// <summary>Shows the JSON editor and completes when it closes; <see cref="JsonEditorViewModel.IsSaved"/> tells whether it saved.</summary>
@@ -18,6 +18,9 @@ public interface IBrowserDialogs
 
     /// <summary>Asks the question and returns whether the user confirmed it.</summary>
     Task<bool> ConfirmAsync(ConfirmRequest request);
+
+    /// <summary>Shows the name dialog and completes when it closes; <see cref="NameDialogViewModel.IsSaved"/> tells whether it saved.</summary>
+    Task EditNameAsync(NameDialogViewModel dialog);
 }
 
 /// <summary>Shows the dialogs as windows over the main window.</summary>
@@ -39,6 +42,13 @@ public sealed class WindowBrowserDialogs : IBrowserDialogs
         var dialog = new ConfirmDialog { DataContext = request };
         await ShowAsync(dialog);
         return dialog.Confirmed;
+    }
+
+    public Task EditNameAsync(NameDialogViewModel dialog)
+    {
+        ArgumentNullException.ThrowIfNull(dialog);
+
+        return ShowAsync(new NameDialog { DataContext = dialog });
     }
 
     private static async Task ShowAsync(Window dialog)

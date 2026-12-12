@@ -143,7 +143,6 @@ public sealed class DocumentEditTests : IDisposable
 
     [AvaloniaTheory]
     [InlineData("{ \"_id\": 20, \"name\": \"Moved\" }")]
-    [InlineData("{ \"_id\": 1.0, \"name\": \"Moved\" }")]
     [InlineData("{ \"_id\": \"1\", \"name\": \"Moved\" }")]
     [InlineData("{ \"name\": \"Moved\" }")]
     public async Task An_edit_that_changes_the_id_is_refused(string text)
@@ -168,6 +167,98 @@ public sealed class DocumentEditTests : IDisposable
         people.Count().Should().Be(3);
         people.FindById(1)["name"].AsString.Should().Be("person 001");
         (people.FindById(20) is null).Should().BeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task An_edit_that_changes_only_the_id_type_says_the_type_changed()
+    {
+        var file = CreateDatabase();
+        await using (var database = await OpenAsync(file))
+        {
+            var browser = await BrowserAsync(database);
+            browser.Results.Select([0]);
+            _dialogs.Texts.Enqueue("{ \"_id\": 1.0, \"name\": \"Moved\" }");
+
+            await browser.EditCommand.ExecuteAsync(null);
+
+            var error = _dialogs.Errors.Should().ContainSingle().Subject;
+            error.Should().Be(CollectionBrowserViewModel.IdTypeChangedMessage(BsonType.Int32, BsonType.Double));
+            error.Should().Contain("type changed from Int32 to Double");
+            _dialogs.Editors.Single().IsSaved.Should().BeFalse();
+        }
+
+        using var reopened = new LiteDatabase(file);
+        var stored = reopened.GetCollection("people").FindById(1);
+        stored["_id"].IsInt32.Should().BeTrue();
+        stored["name"].AsString.Should().Be("person 001");
+    }
+
+    [AvaloniaFact]
+    public async Task An_edit_of_a_document_deleted_meanwhile_is_refused_in_words()
+    {
+        var file = CreateDatabase();
+        await using (var database = await OpenAsync(file))
+        {
+            var browser = await BrowserAsync(database);
+            browser.Results.Select([1]);
+            await database.Worker.RunAsync(db => db.GetCollection("people").Delete(2));
+            _dialogs.Texts.Enqueue("{ \"_id\": 2, \"name\": \"Back\" }");
+
+            await browser.EditCommand.ExecuteAsync(null);
+
+            _dialogs.Errors.Should().ContainSingle().Which.Should().Contain("no longer in the collection");
+            _dialogs.Editors.Single().IsSaved.Should().BeFalse();
+        }
+
+        using var reopened = new LiteDatabase(file);
+        var people = reopened.GetCollection("people");
+        (people.FindById(2) is null).Should().BeTrue();
+        people.Count().Should().Be(2);
+    }
+
+    [AvaloniaFact]
+    public async Task A_read_that_lands_while_delete_asks_reads_the_page_again_after_the_delete()
+    {
+        var file = CreateDatabase();
+        await using (var database = await OpenAsync(file))
+        {
+            var browser = await BrowserAsync(database);
+            browser.Results.Select([0, 2]);
+            _dialogs.WhileConfirming = () => browser.RefreshCommand.ExecuteAsync(null);
+
+            await browser.DeleteCommand.ExecuteAsync(null);
+
+            browser.Results.Values.Select(value => value.AsDocument["_id"].AsInt32).Should().Equal(2);
+            browser.Results.Caption.Should().Be("Documents 1–1 of 1");
+            browser.Error.Should().BeNull();
+        }
+
+        using var reopened = new LiteDatabase(file);
+        reopened.GetCollection("people").FindAll().Select(document => document["_id"].AsInt32).Should().Equal(2);
+    }
+
+    [AvaloniaFact]
+    public async Task Deleting_every_document_of_a_later_page_shows_the_page_before()
+    {
+        var file = CreateDatabase();
+        await using (var database = await OpenAsync(file))
+        {
+            var browser = await BrowserAsync(database);
+            browser.PageSize = 2;
+            await UiWait.UntilAsync(() => !browser.IsLoading && browser.CurrentPage!.PageSize == 2);
+            await browser.NextCommand.ExecuteAsync(null);
+            browser.CurrentPage!.PageIndex.Should().Be(1);
+            browser.Results.Select([0]);
+
+            await browser.DeleteCommand.ExecuteAsync(null);
+
+            browser.CurrentPage!.PageIndex.Should().Be(0);
+            browser.Results.Values.Select(value => value.AsDocument["_id"].AsInt32).Should().Equal(1, 2);
+            browser.Results.Caption.Should().Be("Documents 1–2 of 2");
+        }
+
+        using var reopened = new LiteDatabase(file);
+        reopened.GetCollection("people").FindAll().Select(document => document["_id"].AsInt32).Should().Equal(1, 2);
     }
 
     [AvaloniaFact]
@@ -339,7 +430,8 @@ public sealed class DocumentEditTests : IDisposable
 
 /// <summary>
 /// Types each queued text into the editor and saves, until a save succeeds or the texts run out,
-/// then cancels; answers every question with <see cref="Confirm"/>.
+/// then cancels; does the same with each queued name in the name dialog; answers every question
+/// with <see cref="Confirm"/>, after running <see cref="WhileConfirming"/> if set.
 /// </summary>
 internal sealed class FakeBrowserDialogs : IBrowserDialogs
 {
@@ -355,6 +447,16 @@ internal sealed class FakeBrowserDialogs : IBrowserDialogs
     public List<ConfirmRequest> Confirms { get; } = [];
 
     public bool Confirm { get; set; } = true;
+
+    /// <summary>Runs while the question is open, before it is answered.</summary>
+    public Func<Task>? WhileConfirming { get; set; }
+
+    public Queue<string> Names { get; } = new();
+
+    public List<NameDialogViewModel> NameDialogs { get; } = [];
+
+    /// <summary>The error after each refused name, in order.</summary>
+    public List<string?> NameErrors { get; } = [];
 
     public async Task EditJsonAsync(JsonEditorViewModel editor)
     {
@@ -378,9 +480,35 @@ internal sealed class FakeBrowserDialogs : IBrowserDialogs
         }
     }
 
-    public Task<bool> ConfirmAsync(ConfirmRequest request)
+    public async Task<bool> ConfirmAsync(ConfirmRequest request)
     {
         Confirms.Add(request);
-        return Task.FromResult(Confirm);
+        if (WhileConfirming is { } whileConfirming)
+        {
+            await whileConfirming();
+        }
+
+        return Confirm;
+    }
+
+    public async Task EditNameAsync(NameDialogViewModel dialog)
+    {
+        NameDialogs.Add(dialog);
+        var closed = false;
+        dialog.CloseRequested += (_, _) => closed = true;
+        while (!closed && Names.TryDequeue(out var name))
+        {
+            dialog.Name = name;
+            await dialog.SaveCommand.ExecuteAsync(null);
+            if (!dialog.IsSaved)
+            {
+                NameErrors.Add(dialog.Error);
+            }
+        }
+
+        if (!closed)
+        {
+            dialog.CancelCommand.Execute(null);
+        }
     }
 }
