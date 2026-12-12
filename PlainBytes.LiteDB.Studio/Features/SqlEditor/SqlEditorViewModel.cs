@@ -10,16 +10,30 @@ namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 /// <summary>
 /// A SQL editor tab on one open database. It runs the whole script, the selection or the statement
 /// at the caret on its own worker, one statement at a time, and keeps one result per statement.
-/// It closes with its database. Use it on the UI thread; only its worker touches the database.
+/// It closes with its database. On a direct connection BEGIN, COMMIT and ROLLBACK run as plain
+/// statements on the tab's own worker, so each tab has its own transaction, and closing the tab
+/// with one open asks first. A shared connection refuses them. Use it on the UI thread; only its
+/// worker touches the database.
 /// </summary>
-public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, IDatabaseDocument, IAsyncDisposable
+public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, IDatabaseDocument, ICloseGuard, IAsyncDisposable
 {
     /// <summary>Shown when there is no statement to run.</summary>
     public const string NothingToRunText = "Nothing to run";
 
+    /// <summary>The indicator of an open transaction.</summary>
+    public const string InTransactionText = "In transaction";
+
+    /// <summary>Why a script with BEGIN, COMMIT or ROLLBACK does not run on a shared connection.</summary>
+    public const string SharedTransactionsText =
+        "Shared mode: no explicit transactions. Remove BEGIN, COMMIT and ROLLBACK, or open the file with a direct connection.";
+
+    private readonly Func<SqlEditorViewModel, Task<bool>> _confirmClose;
     private string _savedText;
     private Task? _run;
+    private CancellationTokenSource? _stopRun;
+    private Task<bool>? _asking;
     private DatabaseWorker? _ownedWorker;
+    private SqlRunner? _runner;
     private readonly CancellationTokenSource _closing = new();
     private bool _disposed;
 
@@ -27,7 +41,16 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     /// <param name="number">The tab's number, shown in its title.</param>
     /// <param name="initialText">The text the editor starts with, taken as saved.</param>
     /// <param name="filePath">The file the text was opened from, if any.</param>
-    public SqlEditorViewModel(DatabaseService database, int number, string? initialText = null, string? filePath = null)
+    /// <param name="confirmClose">
+    /// Asks whether to roll back the open transaction and close the tab, true to close. Null shows
+    /// the <see cref="ConfirmCloseDialog"/>.
+    /// </param>
+    public SqlEditorViewModel(
+        DatabaseService database,
+        int number,
+        string? initialText = null,
+        string? filePath = null,
+        Func<SqlEditorViewModel, Task<bool>>? confirmClose = null)
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(number);
@@ -37,6 +60,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         _savedText = initialText ?? string.Empty;
         Text = _savedText;
         FilePath = filePath;
+        _confirmClose = confirmClose ?? ConfirmCloseDialog.ShowAsync;
     }
 
     public DatabaseService Database { get; }
@@ -98,6 +122,17 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     public partial string? RunError { get; private set; }
 
     public bool HasRunError => RunError is not null;
+
+    /// <summary>
+    /// Whether the tab's worker holds a transaction, read again after every statement, failed or
+    /// not. Always <see cref="TransactionState.None"/> on a shared connection.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsInTransaction))]
+    public partial TransactionState Transaction { get; private set; }
+
+    /// <summary>Whether a BEGIN has not yet been committed or rolled back. Shown as <see cref="InTransactionText"/>.</summary>
+    public bool IsInTransaction => Transaction == TransactionState.Open;
 
     /// <summary>One result per statement of the last run, in order.</summary>
     public ObservableCollection<StatementResult> StatementResults { get; } = [];
@@ -174,8 +209,35 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     }
 
     /// <summary>
+    /// Closes at once without an open transaction. With one, asks whether to roll it back; on yes
+    /// it stops a running run before its next statement, rolls back and closes. Cancel keeps the
+    /// tab and the transaction. Asks made while one is open share its answer.
+    /// </summary>
+    public Task<bool> CanCloseAsync()
+    {
+        if (_disposed || !IsInTransaction)
+        {
+            return Task.FromResult(true);
+        }
+
+        if (_asking is { } asking)
+        {
+            return asking;
+        }
+
+        // Kept only while it waits, so the next close asks again.
+        var ask = AskToCloseAsync();
+        if (!ask.IsCompleted)
+        {
+            _asking = ask;
+        }
+
+        return ask;
+    }
+
+    /// <summary>
     /// Stops a running run before its next statement and waits for the statement in progress,
-    /// then ends the tab's own worker off the UI thread.
+    /// then ends the tab's own worker off the UI thread, which rolls back an open transaction.
     /// </summary>
     public async ValueTask DisposeAsync()
     {
@@ -186,21 +248,67 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
 
         _disposed = true;
         OnPropertyChanged(nameof(CanRun));
-        await _closing.CancelAsync();
-
-        if (_run is { } run)
+        try
         {
-            await run;
-        }
+            await _closing.CancelAsync();
 
-        Worker = null;
-        if (_ownedWorker is { } worker)
+            if (_run is { } run)
+            {
+                await run;
+            }
+
+            Worker = null;
+            _runner = null;
+            if (_ownedWorker is { } worker)
+            {
+                _ownedWorker = null;
+                await Task.Run(worker.Dispose);
+            }
+
+            Transaction = TransactionState.None;
+        }
+        finally
         {
-            _ownedWorker = null;
-            await Task.Run(worker.Dispose);
+            _closing.Dispose();
         }
+    }
 
-        _closing.Dispose();
+    private async Task<bool> AskToCloseAsync()
+    {
+        try
+        {
+            if (!await _confirmClose(this))
+            {
+                return false;
+            }
+
+            if (_disposed)
+            {
+                return true;
+            }
+
+            if (_stopRun is { } stop)
+            {
+                await stop.CancelAsync();
+            }
+
+            if (_run is { } run)
+            {
+                await run;
+            }
+
+            if (_runner is { } runner && !_disposed)
+            {
+                await runner.RollbackAsync();
+                Transaction = runner.Transaction;
+            }
+
+            return true;
+        }
+        finally
+        {
+            _asking = null;
+        }
     }
 
     partial void OnTextChanged(string value) => ErrorLocation = null;
@@ -230,6 +338,15 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
             return Task.CompletedTask;
         }
 
+        // The shared engine holds a process-wide lock for a whole transaction, so none may start.
+        if (Database.Options.Connection == ConnectionType.Shared
+            && statements.Any(statement => statement.Command is SqlCommand.Begin or SqlCommand.Commit or SqlCommand.Rollback))
+        {
+            Status = null;
+            RunError = SharedTransactionsText;
+            return Task.CompletedTask;
+        }
+
         // Set before the first await, so a second key press finds the run going.
         IsRunning = true;
         var run = RunCoreAsync(statements);
@@ -239,12 +356,14 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
 
     private async Task RunCoreAsync(IReadOnlyList<SqlStatement> statements)
     {
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
+        _stopRun = stop;
         try
         {
-            DatabaseWorker worker;
+            SqlRunner runner;
             try
             {
-                worker = GetWorker();
+                runner = GetRunner();
             }
             catch (Exception ex)
             {
@@ -254,11 +373,12 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
             }
 
             var total = statements.Count;
-            var results = await new SqlRunner(worker).RunAllAsync(
+            var results = await runner.RunAllAsync(
                 statements,
                 number => Status = $"Running statement {Format(number)} of {Format(total)}",
                 result =>
                 {
+                    Transaction = runner.Transaction;
                     StatementResults.Add(result);
                     SelectedResult = result;
                     if (result.ErrorLocation is { } location)
@@ -266,7 +386,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
                         ErrorLocation = location;
                     }
                 },
-                _closing.Token);
+                stop.Token);
 
             Status = results switch
             {
@@ -277,29 +397,35 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         }
         finally
         {
+            _stopRun = null;
             IsRunning = false;
         }
     }
 
-    /// <summary>The tab's worker, started on the first run. A shared connection runs everything on the database's worker.</summary>
-    private DatabaseWorker GetWorker()
+    /// <summary>
+    /// The tab's runner, with its worker started on the first run. A shared connection runs
+    /// everything on the database's worker and has no transaction to track.
+    /// </summary>
+    private SqlRunner GetRunner()
     {
-        if (Worker is { } worker)
+        if (_runner is { } runner)
         {
-            return worker;
+            return runner;
         }
 
         if (Database.Options.Connection == ConnectionType.Shared)
         {
             Worker = Database.Worker;
+            _runner = new SqlRunner(Worker);
         }
         else
         {
             _ownedWorker = Database.CreateWorker();
             Worker = _ownedWorker;
+            _runner = new SqlRunner(Worker, tracksTransaction: true);
         }
 
-        return Worker;
+        return _runner;
     }
 
     /// <summary>The status of a run stopped by closing the tab, such as "Stopped after statement 1 of 5. 4 statements did not run".</summary>

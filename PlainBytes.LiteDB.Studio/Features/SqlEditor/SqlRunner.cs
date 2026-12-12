@@ -5,21 +5,41 @@ namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 /// <summary>
 /// Runs statements on one worker, one job per statement, and turns each into a
 /// <see cref="StatementResult"/>. The reader is read and disposed on the worker; the caller only
-/// gets the values. A failure becomes an error result: nothing is thrown.
+/// gets the values. A failure becomes an error result: nothing is thrown. When it tracks the
+/// transaction, it reads the worker thread's <see cref="TransactionState"/> after every statement,
+/// in the same job, failed or not.
 /// </summary>
 public sealed class SqlRunner
 {
     /// <summary>The most documents or values kept from one statement.</summary>
     public const int Limit = 1000;
 
-    private readonly DatabaseWorker _worker;
+    /// <summary>What a lock timeout (<see cref="LiteException.LOCK_TIMEOUT"/>) means in the Studio, shown before the engine's message.</summary>
+    public const string LockTimeoutText = "Another tab has an open transaction on this collection";
 
-    public SqlRunner(DatabaseWorker worker)
+    private readonly DatabaseWorker _worker;
+    private readonly bool _tracksTransaction;
+
+    /// <param name="worker">The worker the statements run on.</param>
+    /// <param name="tracksTransaction">
+    /// Whether to read <see cref="Transaction"/> after each statement. Only for a worker of its own,
+    /// such as one from <see cref="DatabaseService.CreateWorker"/>: a shared connection allows no
+    /// explicit transaction.
+    /// </param>
+    public SqlRunner(DatabaseWorker worker, bool tracksTransaction = false)
     {
         ArgumentNullException.ThrowIfNull(worker);
 
         _worker = worker;
+        _tracksTransaction = tracksTransaction;
     }
+
+    /// <summary>
+    /// Whether the worker's thread held a transaction after the last statement or rollback. Always
+    /// <see cref="TransactionState.None"/> when the runner does not track it. Unchanged when it
+    /// could not be read.
+    /// </summary>
+    public TransactionState Transaction { get; private set; }
 
     /// <summary>Runs <see cref="SqlStatement.Text"/> as it is, so error positions count from its start.</summary>
     /// <param name="statement">The statement, with its offset in the script the editor shows.</param>
@@ -31,11 +51,47 @@ public sealed class SqlRunner
 
         try
         {
-            return await _worker.RunAsync(database => Read(database, statement, number));
+            var (result, transaction) = await _worker.RunAsync(database =>
+            {
+                StatementResult result;
+                try
+                {
+                    result = Read(database, statement, number);
+                }
+                catch (Exception ex)
+                {
+                    result = Error(number, statement, ex);
+                }
+
+                return (result, Probe(database));
+            });
+            Transaction = transaction ?? Transaction;
+            return result;
         }
         catch (Exception ex)
         {
-            return StatementResult.FromError(number, statement, ex);
+            return Error(number, statement, ex);
+        }
+    }
+
+    /// <summary>
+    /// Rolls back the worker thread's transaction, if it has one, and reads the state again.
+    /// Nothing is thrown: a worker that has ended rolled back when it stopped.
+    /// </summary>
+    public async Task RollbackAsync()
+    {
+        try
+        {
+            Transaction = await _worker.RunAsync(database =>
+            {
+                database.Rollback();
+                return Probe(database) ?? TransactionState.None;
+            });
+        }
+        catch (Exception)
+        {
+            // The worker or the database has closed, which rolls the transaction back.
+            Transaction = TransactionState.None;
         }
     }
 
@@ -75,6 +131,30 @@ public sealed class SqlRunner
         }
 
         return results;
+    }
+
+    /// <summary>A failure; a lock timeout says that another tab holds the lock, before the engine's message.</summary>
+    private static StatementResult Error(int number, SqlStatement statement, Exception error) =>
+        error is LiteException { ErrorCode: LiteException.LOCK_TIMEOUT }
+            ? StatementResult.FromError(number, statement, error, LockTimeoutText)
+            : StatementResult.FromError(number, statement, error);
+
+    /// <summary>The thread's transaction state, on the worker thread, or null when not tracked or not readable.</summary>
+    private TransactionState? Probe(LiteDatabase database)
+    {
+        if (!_tracksTransaction)
+        {
+            return null;
+        }
+
+        try
+        {
+            return TransactionProbe.Read(database);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     /// <summary>Runs the statement and reads its result, on the worker thread.</summary>

@@ -98,16 +98,20 @@ public sealed class StatementResult
         new(number, statement, StatementResultKind.Affected) { AffectedCount = count };
 
     /// <summary>
-    /// A failure: the message names the statement, and the location comes from
-    /// <see cref="SqlErrorLocation.From"/>.
+    /// A failure: the message names the statement, then the reason when there is one, then the
+    /// error's message. The location comes from <see cref="SqlErrorLocation.From"/>.
     /// </summary>
-    public static StatementResult FromError(int number, SqlStatement statement, Exception error)
+    /// <param name="number">The statement's number in its run, from 1.</param>
+    /// <param name="statement">The statement that failed.</param>
+    /// <param name="error">What it threw.</param>
+    /// <param name="reason">What the failure means in the Studio, as a sentence without its full stop, or null.</param>
+    public static StatementResult FromError(int number, SqlStatement statement, Exception error, string? reason = null)
     {
         ArgumentNullException.ThrowIfNull(error);
 
         return new StatementResult(number, statement, StatementResultKind.Error)
         {
-            Error = $"Statement {number} failed. {error.Message}",
+            Error = reason is null ? $"Statement {number} failed. {error.Message}" : $"Statement {number} failed. {reason}. {error.Message}",
             ErrorLocation = SqlErrorLocation.From(statement, error),
         };
     }
