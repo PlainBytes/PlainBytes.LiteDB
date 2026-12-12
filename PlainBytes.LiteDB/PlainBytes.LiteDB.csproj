@@ -3,10 +3,10 @@
     <PropertyGroup>
         <TargetFrameworks>$(LiteDbTargetFrameworks)</TargetFrameworks>
         
-        <Authors>PlainBytes contrubutors and Maurício David original author</Authors>
-        <Product>LiteDB</Product>
+        <Authors>PlainBytes contributors, Maurício David (original author)</Authors>
+        <Product>PlainBytes.LiteDB</Product>
         <Description>LiteDB - A lightweight embedded .NET NoSQL document store in a single datafile</Description>
-        <Copyright>MIT</Copyright>
+        <Copyright>Copyright (c) 2014-2022 Maurício David, PlainBytes contributors</Copyright>
         <NeutralLanguage>en-US</NeutralLanguage>
         <Title>PlainBytes.LiteDB</Title>
         <PackageId>PlainBytes.LiteDB</PackageId>
@@ -14,7 +14,7 @@
         <PackageIcon>icon_64x64.png</PackageIcon>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
-        <PackageProjectUrl>https://www.litedb.org</PackageProjectUrl>
+        <PackageProjectUrl>https://github.com/PlainBytes/PlainBytes.LiteDB</PackageProjectUrl>
         <RepositoryUrl>https://github.com/PlainBytes/PlainBytes.LiteDB</RepositoryUrl>
         
         <RepositoryType>git</RepositoryType>
