@@ -251,15 +251,14 @@ public sealed class DatabaseService : IAsyncDisposable
     /// </summary>
     private static class OpenFiles
     {
-        private static readonly HashSet<string> Paths = new(
-            OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+        private static readonly HashSet<string> Paths = new(FilePaths.Comparer);
 
         private static readonly Lock Gate = new();
 
         /// <summary>Registers the file and returns its normalized path, or throws if it is already open.</summary>
         public static string Register(string filename)
         {
-            var path = Normalize(filename);
+            var path = FilePaths.Normalize(filename);
             lock (Gate)
             {
                 if (!Paths.Add(path))
@@ -277,26 +276,6 @@ public sealed class DatabaseService : IAsyncDisposable
             {
                 Paths.Remove(path);
             }
-        }
-
-        /// <summary>The full path with every symbolic link along it resolved.</summary>
-        private static string Normalize(string filename)
-        {
-            var full = Path.GetFullPath(filename);
-            var root = Path.GetPathRoot(full) ?? string.Empty;
-            var resolved = root;
-
-            foreach (var part in full[root.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
-            {
-                resolved = Path.Combine(resolved, part);
-                FileSystemInfo entry = Directory.Exists(resolved) ? new DirectoryInfo(resolved) : new FileInfo(resolved);
-                if (entry.Exists && entry.LinkTarget is not null)
-                {
-                    resolved = entry.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? resolved;
-                }
-            }
-
-            return Path.TrimEndingDirectorySeparator(resolved);
         }
     }
 }

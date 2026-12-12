@@ -21,11 +21,21 @@ public static class SpacingResources
         var space1 = Token("Space1");
         var space2 = Token("Space2");
         var space3 = Token("Space3");
+        var space4 = Token("Space4");
+        var space6 = Token("Space6");
         var focus = Token("FocusWidth");
 
         resources["PanelHeaderPadding"] = new Thickness(space3, space2);
         resources["IconButtonPadding"] = new Thickness(space1);
         resources["TabPadding"] = new Thickness(space3, 0, space1, 0);
+        resources["DialogPadding"] = new Thickness(space6);
+        resources["DialogSectionMargin"] = new Thickness(0, 0, 0, space6);
+        resources["DialogDividerMargin"] = new Thickness(space6, 0);
+        resources["InlineButtonMargin"] = new Thickness(space2, 0, 0, 0);
+        resources["SegmentPadding"] = new Thickness(space3, space1);
+        // Pulls each segment over its neighbour's edge, so two segments share one 1px line.
+        resources["SegmentMargin"] = new Thickness(0, 0, -1, 0);
+        resources["OptionMargin"] = new Thickness(0, 0, space4, 0);
         resources["FocusRingThickness"] = new Thickness(focus);
         // The ring sits FocusWidth out from the control: its offset plus its own width.
         resources["FocusRingMargin"] = new Thickness(-2 * focus);

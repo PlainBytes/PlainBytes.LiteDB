@@ -145,6 +145,42 @@
         <Setter Property="BorderBrush" Value="{DynamicResource InkBrush}" />
     </Style>
 
+    <!--
+        A segmented choice: radio buttons drawn as square buttons side by side, with no circles.
+        The checked one fills indigo. Neighbours share their 1px edge.
+    -->
+    <Style Selector="RadioButton.segment">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+        <Setter Property="Padding" Value="{DynamicResource SegmentPadding}" />
+        <Setter Property="Margin" Value="{DynamicResource SegmentMargin}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border x:Name="PART_Segment"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Foreground="{TemplateBinding Foreground}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RadioButton.segment:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource IndigoBrush}" />
+    </Style>
+    <Style Selector="RadioButton.segment:checked">
+        <Setter Property="Background" Value="{DynamicResource IndigoBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource OnIndigoBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource IndigoBrush}" />
+    </Style>
+
     <!-- A bare icon button, such as a tab's close button. -->
     <Style Selector="Button.icon">
         <Setter Property="Background" Value="Transparent" />
@@ -157,12 +193,36 @@
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
 
-    <!-- Inputs: surface fill, 1px line-strong border, square. -->
+    <!-- Inputs and selects: surface fill, 1px line-strong border, square, body type. -->
     <Style Selector="TextBox">
         <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontSize" Value="{StaticResource TypeBodySize}" />
+    </Style>
+    <Style Selector="ComboBox">
+        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontSize" Value="{StaticResource TypeBodySize}" />
+    </Style>
+
+    <!-- An error: signal-fail, always in words. -->
+    <Style Selector="TextBlock.error">
+        <Setter Property="Foreground" Value="{DynamicResource SignalFailBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- A dialog: a surface panel with a 1px line edge and no shadow. -->
+    <Style Selector="Border.dialog">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="{DynamicResource DialogPadding}" />
     </Style>
 
     <!-- Menus: flat surface panels with a hairline edge. -->
