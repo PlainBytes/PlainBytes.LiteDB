@@ -1,5 +1,4 @@
 using PlainBytes.LiteDB.Studio.Features.CollectionBrowser;
-using PlainBytes.LiteDB.Studio.Features.CollectionPreview;
 using PlainBytes.LiteDB.Studio.Features.OpenDatabase;
 using PlainBytes.LiteDB.Studio.Features.Workspace;
 
@@ -15,6 +14,5 @@ public static class FeatureRegistrations
         new OpenDatabaseFeature(),
         new WorkspaceFeature(),
         new CollectionBrowserFeature(),
-        new CollectionPreviewFeature(),
     ];
 }
