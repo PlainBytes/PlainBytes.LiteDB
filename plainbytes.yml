@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/PlainBytes/PlainBytes.Marketplace/main/plugins/plainbytes-site/skills/site-onboard/assets/plainbytes.schema.json
+
+name: LiteDB
+summary: An embedded NoSQL document store for .NET that keeps your data in a single file, a maintained fork of LiteDB 5.
+language: C#
+install: dotnet add package PlainBytes.LiteDB
+package:
+  registry: nuget
+  id: PlainBytes.LiteDB
