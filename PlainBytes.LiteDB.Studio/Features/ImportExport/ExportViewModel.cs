@@ -12,27 +12,32 @@ public sealed record DelimiterChoice(string Name, char Value)
 }
 
 /// <summary>
-/// The export dialog: the format, the file, the encoding and the format's settings. Export checks
-/// the choices, then runs <see cref="TransferRunner.ExportAsync"/> and stays open, busy, until it
-/// ends, then says what it wrote, in words. Errors show in words and the export can run again.
-/// The picker confirms replacing the file it returns; a file it did not return, such as one whose
-/// extension changed with the format, is confirmed before the export when it exists.
+/// The export dialog: what to export, the format, the file, the encoding and the format's
+/// settings. It exports a collection, or the SQL typed in it through <see cref="ForQuery"/>.
+/// Export checks the choices, then runs <see cref="TransferRunner.ExportAsync"/> and stays open,
+/// busy, until it ends, then says what it wrote, in words. Errors show in words and the export can
+/// run again. Before writing over a file that exists, it asks, whatever the picker asked, since
+/// not every platform's picker asks. It asks again when the file changed since it last wrote it or
+/// was told to replace it.
 /// </summary>
 public sealed partial class ExportViewModel : ObservableObject
 {
     public const string ActionText = "Export";
+    public const string QueryTitle = "Export query";
+    public const string QueryName = "query";
+    public const string NoSqlMessage = "Type the SELECT to export.";
     public const string NoFileMessage = "Choose a file to export to.";
     public const string HeaderHintText = "A file without them imports its first row as field names.";
     public const string StillRunningText = "The export is still running.";
     public const string CsvLimitsText = "CSV keeps flat values only: nested values, arrays and missing fields become null, and every value reads back as text.";
 
     private readonly DatabaseService _database;
-    private readonly ExportSource _source;
+    private readonly ExportSource? _source;
     private readonly ITransferFilePicker _picker;
     private readonly Func<ConfirmRequest, Task<bool>> _confirm;
 
-    /// <summary>The file the user agreed to replace, through the picker or a question, or null.</summary>
-    private string? _confirmed;
+    /// <summary>The file the user agreed to replace, or the export last wrote, as it was then; or null.</summary>
+    private FileStamp? _confirmed;
 
     /// <param name="database">The open database to export from.</param>
     /// <param name="source">What to export.</param>
@@ -45,10 +50,20 @@ public sealed partial class ExportViewModel : ObservableObject
         string sourceName,
         ITransferFilePicker picker,
         Func<ConfirmRequest, Task<bool>> confirm)
+        : this(database, source ?? throw new ArgumentNullException(nameof(source)), sourceName, picker, confirm, sql: null)
+    {
+    }
+
+    private ExportViewModel(
+        DatabaseService database,
+        ExportSource? source,
+        string sourceName,
+        ITransferFilePicker picker,
+        Func<ConfirmRequest, Task<bool>> confirm,
+        string? sql)
     {
         ArgumentNullException.ThrowIfNull(confirm);
         ArgumentNullException.ThrowIfNull(database);
-        ArgumentNullException.ThrowIfNull(source);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         ArgumentNullException.ThrowIfNull(picker);
 
@@ -57,10 +72,30 @@ public sealed partial class ExportViewModel : ObservableObject
         _picker = picker;
         _confirm = confirm;
         SourceName = sourceName;
+        IsQuery = source is null;
+        Sql = sql ?? string.Empty;
     }
 
-    /// <summary>The window title, such as "Export orders".</summary>
-    public string Title => $"Export {SourceName}";
+    /// <summary>
+    /// The dialog for exporting the documents of a SELECT, typed in the dialog and starting with
+    /// <paramref name="sql"/>. It runs through the engine's <c>$query</c>, with no row limit.
+    /// </summary>
+    public static ExportViewModel ForQuery(
+        DatabaseService database,
+        string? sql,
+        ITransferFilePicker picker,
+        Func<ConfirmRequest, Task<bool>> confirm) =>
+        new(database, null, QueryName, picker, confirm, sql ?? string.Empty);
+
+    /// <summary>The window title, such as "Export orders" or "Export query".</summary>
+    public string Title => IsQuery ? QueryTitle : $"Export {SourceName}";
+
+    /// <summary>Whether the dialog exports the <see cref="Sql"/> typed in it, not a collection.</summary>
+    public bool IsQuery { get; }
+
+    /// <summary>For a query export, the SELECT to export.</summary>
+    [ObservableProperty]
+    public partial string Sql { get; set; }
 
     /// <summary>What is exported, such as the collection name.</summary>
     public string SourceName { get; }
@@ -204,7 +239,6 @@ public sealed partial class ExportViewModel : ObservableObject
             if (await _picker.PickExportAsync(suggested, Format) is { } picked)
             {
                 Filename = picked;
-                _confirmed = picked;
                 Error = null;
             }
         }
@@ -227,18 +261,26 @@ public sealed partial class ExportViewModel : ObservableObject
             return;
         }
 
-        TransferOptions options;
-        try
+        if (IsQuery && string.IsNullOrWhiteSpace(Sql))
         {
-            options = BuildOptions();
-        }
-        catch (ArgumentException ex)
-        {
-            Error = ex.Message;
+            Error = NoSqlMessage;
             return;
         }
 
-        if (!IsConfirmed(filename) && File.Exists(filename))
+        TransferOptions options;
+        ExportSource source;
+        try
+        {
+            options = BuildOptions();
+            source = _source ?? ExportSource.FromQuery(Sql);
+        }
+        catch (ArgumentException ex)
+        {
+            Error = Words(ex);
+            return;
+        }
+
+        if (File.Exists(filename) && !IsConfirmed(filename))
         {
             IsBusy = true;
             bool replace;
@@ -250,6 +292,11 @@ public sealed partial class ExportViewModel : ObservableObject
                     "Replace",
                     "Keep the file"));
             }
+            catch (Exception ex)
+            {
+                Error = ex.Message;
+                return;
+            }
             finally
             {
                 IsBusy = false;
@@ -260,18 +307,20 @@ public sealed partial class ExportViewModel : ObservableObject
                 return;
             }
 
-            _confirmed = filename;
+            _confirmed = FileStamp.Of(filename);
         }
 
         Error = null;
         ResultText = null;
-        ProgressText = $"Exporting {SourceName} to {Path.GetFileName(filename)}…";
+        ProgressText = IsQuery
+            ? $"Exporting the query to {Path.GetFileName(filename)}…"
+            : $"Exporting {SourceName} to {Path.GetFileName(filename)}…";
         IsBusy = true;
         try
         {
-            var count = await new TransferRunner(_database).ExportAsync(_source, filename, options);
+            var count = await new TransferRunner(_database).ExportAsync(source, filename, options);
             Exported = count;
-            _confirmed = filename;
+            _confirmed = FileStamp.Of(filename);
             ResultText = Describe(count, filename);
         }
         catch (Exception ex)
@@ -297,12 +346,35 @@ public sealed partial class ExportViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private void Close() => CloseRequested?.Invoke(this, EventArgs.Empty);
 
-    private bool IsConfirmed(string filename) =>
-        _confirmed is { } confirmed && FilePaths.Comparer.Equals(FilePaths.Normalize(confirmed), FilePaths.Normalize(filename));
+    /// <summary>Whether the file is the one confirmed or last written, unchanged since.</summary>
+    private bool IsConfirmed(string filename) => _confirmed is { } confirmed && confirmed == FileStamp.Of(filename);
+
+    /// <summary>The message without the " (Parameter 'sql')" .NET adds for the argument's name.</summary>
+    private static string Words(ArgumentException ex) =>
+        ex.ParamName is { } name ? ex.Message.Replace($" (Parameter '{name}')", string.Empty, StringComparison.Ordinal) : ex.Message;
 
     private string SuggestedName()
     {
         var name = string.Concat(SourceName.Select(c => Path.GetInvalidFileNameChars().Contains(c) || c == '$' ? '_' : c)).Trim('_');
         return (name.Length == 0 ? "export" : name) + Format.Extension();
     }
+}
+
+/// <summary>A file as it was at one moment: its path, last write time and length, to tell whether it changed.</summary>
+internal sealed record FileStamp(string Path, DateTime LastWriteUtc, long Length)
+{
+    /// <summary>The file now, or null when it doesn't exist.</summary>
+    public static FileStamp? Of(string filename)
+    {
+        var info = new FileInfo(filename);
+        return info.Exists ? new FileStamp(FilePaths.Normalize(filename), info.LastWriteTimeUtc, info.Length) : null;
+    }
+
+    public bool Equals(FileStamp? other) =>
+        other is not null
+        && FilePaths.Comparer.Equals(Path, other.Path)
+        && LastWriteUtc == other.LastWriteUtc
+        && Length == other.Length;
+
+    public override int GetHashCode() => HashCode.Combine(FilePaths.Comparer.GetHashCode(Path), LastWriteUtc, Length);
 }

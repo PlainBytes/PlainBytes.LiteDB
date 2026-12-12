@@ -133,10 +133,25 @@ public sealed class ExportViewModelTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_file_the_picker_returned_is_not_asked_about_again()
+    public async Task A_picked_file_that_exists_is_asked_about_since_not_every_picker_asks()
     {
         await Seed("orders", 1);
         await File.WriteAllTextAsync(_folder.File("orders.json"), "old", TestContext.Current.CancellationToken);
+        var viewModel = Create();
+        _picker.Answer = _folder.File("orders.json");
+        await viewModel.BrowseCommand.ExecuteAsync(null);
+        _replace = true;
+
+        await viewModel.ExportCommand.ExecuteAsync(null);
+
+        _questions.Should().ContainSingle().Which.Message.Should().Be("orders.json already exists. Replace it?");
+        viewModel.ResultText.Should().Be("Exported 1 document to orders.json.");
+    }
+
+    [Fact]
+    public async Task A_new_picked_file_is_not_asked_about()
+    {
+        await Seed("orders", 1);
         var viewModel = Create();
         _picker.Answer = _folder.File("orders.json");
         await viewModel.BrowseCommand.ExecuteAsync(null);
@@ -145,6 +160,45 @@ public sealed class ExportViewModelTests : IAsyncLifetime
 
         _questions.Should().BeEmpty();
         viewModel.ResultText.Should().Be("Exported 1 document to orders.json.");
+    }
+
+    [Fact]
+    public async Task A_file_changed_since_the_export_wrote_it_is_asked_about_again()
+    {
+        await Seed("orders", 1);
+        var viewModel = Create();
+        var filename = _folder.File("orders.json");
+        viewModel.Filename = filename;
+        await viewModel.ExportCommand.ExecuteAsync(null);
+
+        await viewModel.ExportCommand.ExecuteAsync(null);
+        _questions.Should().BeEmpty("the file is as the export left it");
+
+        await File.AppendAllTextAsync(filename, " ", TestContext.Current.CancellationToken);
+        await viewModel.ExportCommand.ExecuteAsync(null);
+        _questions.Should().HaveCount(1, "its length changed");
+
+        _replace = true;
+        await viewModel.ExportCommand.ExecuteAsync(null);
+        var length = new FileInfo(filename).Length;
+        File.SetLastWriteTimeUtc(filename, File.GetLastWriteTimeUtc(filename).AddMinutes(-5));
+        await viewModel.ExportCommand.ExecuteAsync(null);
+        _questions.Should().HaveCount(3, "its write time changed");
+        new FileInfo(filename).Length.Should().Be(length);
+    }
+
+    [Fact]
+    public async Task A_question_that_fails_shows_why_in_words()
+    {
+        await File.WriteAllTextAsync(_folder.File("orders.json"), "keep", TestContext.Current.CancellationToken);
+        var viewModel = new ExportViewModel(_database, ExportSource.FromCollection("orders"), "orders", _picker, _ => throw new InvalidOperationException("No window to ask over."));
+        viewModel.Filename = _folder.File("orders.json");
+
+        await viewModel.ExportCommand.ExecuteAsync(null);
+
+        viewModel.Error.Should().Be("No window to ask over.");
+        viewModel.IsBusy.Should().BeFalse();
+        (await File.ReadAllTextAsync(_folder.File("orders.json"), TestContext.Current.CancellationToken)).Should().Be("keep");
     }
 
     [Fact]

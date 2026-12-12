@@ -11,8 +11,9 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
     <!--
-        Exports a collection to a JSON or CSV file. Modal: it stays open, busy, while the export
-        runs, then says what it wrote. Errors stay in the dialog, in words.
+        Exports a collection, or the result of a SELECT typed in it, to a JSON or CSV file. Modal:
+        it stays open, busy, while the export runs, then says what it wrote. Errors stay in the
+        dialog, in words.
     -->
     <Window.Styles>
         <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/ImportExport/ImportExportStyles.axaml" />
@@ -44,6 +45,18 @@
             </StackPanel>
 
             <StackPanel Spacing="{DynamicResource Space4}" Margin="{DynamicResource DialogSectionMargin}" IsEnabled="{Binding CanEdit}">
+                <StackPanel x:Name="QueryFields" Classes="field" IsVisible="{Binding IsQuery}">
+                    <TextBlock Classes="label" Text="Query" />
+                    <TextBox x:Name="SqlBox"
+                             Classes="code"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             MinHeight="96"
+                             PlaceholderText="SELECT $ FROM collection WHERE …"
+                             Text="{Binding Sql}" />
+                    <TextBlock Classes="hint" Text="One SELECT. Every document of the result is exported, with no row limit." />
+                </StackPanel>
+
                 <StackPanel Classes="field">
                     <TextBlock Classes="label" Text="Format" />
                     <StackPanel Classes="choices">

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using PlainBytes.LiteDB.Studio.Features.SqlEditor;
+using PlainBytes.LiteDB.Studio.Services;
 
 namespace PlainBytes.LiteDB.Studio.Features.ImportExport;
 
@@ -62,11 +63,19 @@ public sealed class WindowImportExportDialogs : IImportExportDialogs
 /// <summary>
 /// Import and export through JSON and CSV files. "Export collection…" on a collection or system
 /// collection node exports it through the export dialog. The system collections that read nothing
-/// without a parameter, such as <c>$file</c> and <c>$query</c>, don't get it.
+/// without a parameter, such as <c>$file</c> and <c>$query</c>, don't get it. Tools > "Export
+/// query…" exports the result of a SELECT typed in the dialog, on the database of the selected
+/// node, and <see cref="ExportQueryAsync"/> opens the same dialog from other features.
 /// </summary>
 public sealed class ImportExportFeature : IStudioFeature
 {
     public const string ExportCollectionHeader = "Export collection…";
+    public const string ToolsMenu = "Tools";
+    public const string ExportQueryHeader = "Export query…";
+    public const string TransferGroup = "transfer";
+
+    /// <summary>Shown when the database is closed before the query export starts.</summary>
+    public const string DatabaseClosedMessage = "The database is closed, so the query can't be exported.";
 
     private readonly IImportExportDialogs _dialogs;
     private readonly ITransferFilePicker _picker;
@@ -93,6 +102,35 @@ public sealed class ImportExportFeature : IStudioFeature
         ArgumentNullException.ThrowIfNull(registrar);
 
         registrar.AddSidebarContext(IsExportable, ExportCollectionHeader, ExportCollectionAsync, CanExport);
+        registrar.AddMenu(ToolsMenu, ExportQueryHeader, ExportQueryMenuAsync, group: TransferGroup, canExecute: static context => context.Node is { Database.IsOpen: true });
+    }
+
+    /// <summary>
+    /// Shows the export dialog for a query on <paramref name="database"/>, starting with
+    /// <paramref name="sql"/>, such as the SQL editor's statement. The query runs through the
+    /// engine's <c>$query</c>, so the whole result is exported, with no row limit. A closed database
+    /// shows why in the shell.
+    /// </summary>
+    /// <param name="dialogs">The dialogs to show, or null for windows over the active window.</param>
+    /// <param name="picker">Picks the file, or null for the platform's dialogs.</param>
+    public static Task ExportQueryAsync(
+        StudioContext context,
+        DatabaseService database,
+        string? sql,
+        IImportExportDialogs? dialogs = null,
+        ITransferFilePicker? picker = null)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(database);
+
+        if (!database.IsOpen)
+        {
+            context.Shell.ShowError(DatabaseClosedMessage);
+            return Task.CompletedTask;
+        }
+
+        dialogs ??= WindowImportExportDialogs.Instance;
+        return dialogs.ExportAsync(ExportViewModel.ForQuery(database, sql, picker ?? new StorageTransferFilePicker(), dialogs.ConfirmAsync));
     }
 
     /// <summary>Whether the node is a collection, or a system collection that reads without a parameter.</summary>
@@ -113,5 +151,13 @@ public sealed class ImportExportFeature : IStudioFeature
         var node = context.Node!;
         var name = node.Collection!;
         return _dialogs.ExportAsync(new ExportViewModel(node.Database, ExportSource.FromCollection(name), name, _picker, _dialogs.ConfirmAsync));
+    }
+
+    /// <summary>The query starts empty, as a new query from the menu does.</summary>
+    private Task ExportQueryMenuAsync(StudioContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return context.Node is { } node ? ExportQueryAsync(context, node.Database, string.Empty, _dialogs, _picker) : Task.CompletedTask;
     }
 }
