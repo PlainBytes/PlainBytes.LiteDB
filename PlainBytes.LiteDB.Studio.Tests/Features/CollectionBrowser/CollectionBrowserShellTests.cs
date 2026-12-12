@@ -8,6 +8,7 @@ using AwesomeAssertions;
 using PlainBytes.LiteDB.Studio.Controls.DocumentResults;
 using PlainBytes.LiteDB.Studio.Features;
 using PlainBytes.LiteDB.Studio.Features.CollectionBrowser;
+using PlainBytes.LiteDB.Studio.Features.SystemCollections;
 using PlainBytes.LiteDB.Studio.Services;
 using PlainBytes.LiteDB.Studio.Shell;
 using PlainBytes.LiteDB.Studio.Shell.Sidebar;
@@ -83,7 +84,7 @@ public sealed class CollectionBrowserShellTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task A_system_collection_has_no_default_action()
+    public async Task A_system_collection_opens_in_its_own_tab_not_the_browser()
     {
         var file = CreateDatabase();
         var shell = new MainWindowViewModel(FeatureRegistrations.All);
@@ -97,15 +98,13 @@ public sealed class CollectionBrowserShellTests : IDisposable
             Dispatcher.UIThread.RunJobs();
             var node = database.SystemCollections.Items.Single(item => item.Name == "$cols").Node;
 
-            shell.GetSidebarDefault(node).Should().BeNull();
-            (await shell.Sidebar.RunDefaultAsync(node)).Should().BeFalse();
+            shell.GetSidebarDefault(node).Should().NotBeNull();
 
             DoubleClick(window, "$cols");
-            shell.SelectedNode = node;
             Dispatcher.UIThread.RunJobs();
-            PressEnter(window, "$cols");
 
-            shell.Documents.Should().BeEmpty();
+            shell.Documents.Should().ContainSingle().Which.Should().BeOfType<SystemCollectionViewModel>();
+            shell.Documents.Should().NotContain(document => document is CollectionBrowserViewModel);
             shell.ErrorBanner.IsVisible.Should().BeFalse();
         }
         finally
