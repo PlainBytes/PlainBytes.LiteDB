@@ -306,6 +306,38 @@ public sealed class DatabaseRebuilderTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_rebuilt_file_that_opens_only_with_the_old_options_says_it_was_rebuilt()
+    {
+        var file = CreateDatabase();
+        var (shell, window) = Show();
+        try
+        {
+            var database = await OpenAsync(shell, new ConnectionOptions(file));
+            var opener = new RefuseFirstOpener(shell);
+            var rebuilder = new DatabaseRebuilder(shell, opener, path => shell.Workspace.Find(path)?.Database);
+
+            var result = await rebuilder.RebuildAsync(database, new RebuildRequest { Collation = "pt-BR/IgnoreCase" });
+
+            result.Outcome.Should().Be(RebuildOutcome.RebuiltReopenedWithOldOptions);
+            result.Message.Should().StartWith(DatabaseRebuilder.RebuiltWithOldOptionsMessage)
+                .And.Contain(RefuseFirstOpener.Refusal)
+                .And.NotContain(DatabaseRebuilder.FailedMessage);
+            result.BackupFilename.Should().Be(_folder.File("data-backup.db"));
+            result.SavedBytes.Should().NotBeNull();
+            opener.Opened.Select(options => options.Collation).Should().Equal("pt-BR/IgnoreCase", null);
+
+            var reopened = Reopened(shell, file);
+            reopened.Options.Collation.Should().BeNull();
+            (await reopened.Worker.RunAsync(db => db.Pragma("COLLATION").AsString)).Should().Be("pt-BR/IgnoreCase");
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task A_reopen_that_does_not_open_the_database_is_reported()
     {
         var file = CreateDatabase();
@@ -341,6 +373,10 @@ public sealed class DatabaseRebuilderTests : IDisposable
     [InlineData("B LB", "Unchanged:LB>L,B>D")]
     [InlineData("B T LB L", "Rebuilt:T>D")]
     [InlineData("B LB L", "")]
+    // A log at the data file's log path without its backup is a stray: whichever file took the
+    // data path would open with it, so trust nothing.
+    [InlineData("B T L", "")]
+    [InlineData("B L", "")]
     // The data file never moved; its log may have.
     [InlineData("D", "Unchanged:")]
     [InlineData("D T", "Unchanged:")]
@@ -426,6 +462,23 @@ public sealed class DatabaseRebuilderTests : IDisposable
         settled.State.Should().Be(RebuildFileState.Lost);
         File.Exists(files.Data).Should().BeFalse();
         files.Describe().Should().Contain(files.Backup).And.Contain(files.Temp);
+    }
+
+    [Fact]
+    public void A_leftover_log_of_the_rebuilt_file_is_reported_and_named()
+    {
+        var files = RebuildFiles.Predict(_folder.File("data.db"));
+        File.WriteAllText(files.Backup, "old");
+        File.WriteAllText(files.TempLog, "log");
+
+        var leftovers = RebuildLeftovers.Find(files);
+        var result = leftovers.Result(RebuildOutcome.FailedAndClosed, "Lost.");
+
+        files.TempLog.Should().Be(_folder.File("data-temp-log.db"));
+        leftovers.Should().Be(new RebuildLeftovers(files.Backup, null, null, files.TempLog));
+        result.TempLogFilename.Should().Be(files.TempLog);
+        result.BackupFilename.Should().Be(files.Backup);
+        files.Describe().Should().Contain($"the log of the rebuilt file: {files.TempLog}");
     }
 
     [Fact]
@@ -530,6 +583,22 @@ public sealed class DatabaseRebuilderTests : IDisposable
 
             _thrown = true;
             throw new InvalidOperationException("The guard failed.");
+        }
+    }
+
+    /// <summary>Refuses the first open, then opens through the shell.</summary>
+    private sealed class RefuseFirstOpener(MainWindowViewModel shell) : IDatabaseOpener
+    {
+        public const string Refusal = "The new settings were refused.";
+
+        public List<ConnectionOptions> Opened { get; } = [];
+
+        public Task OpenAsync(ConnectionOptions options)
+        {
+            Opened.Add(options);
+            return Opened.Count == 1
+                ? Task.FromException(new DatabaseOpenException(options.Filename, DatabaseOpenError.InvalidOption, Refusal))
+                : shell.OpenAsync(options);
         }
     }
 

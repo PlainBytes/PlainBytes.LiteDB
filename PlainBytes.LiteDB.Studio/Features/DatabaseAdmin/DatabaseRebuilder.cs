@@ -19,6 +19,12 @@ public enum RebuildOutcome
     FailedReopenedWithOldOptions,
 
     /// <summary>
+    /// The file was rebuilt, but it opened only with its old options, so the new password or
+    /// collation may not show until the database is opened again with them.
+    /// </summary>
+    RebuiltReopenedWithOldOptions,
+
+    /// <summary>
     /// The rebuild failed and the database could not be opened again. It stays closed, and the
     /// message names the files the data is in.
     /// </summary>
@@ -35,13 +41,15 @@ public enum RebuildOutcome
 /// <param name="LogBackupFilename">The copy of the log file as it was before the rebuild, or null if there is none.</param>
 /// <param name="SavedBytes">How many bytes smaller the file is, or null if it was not rebuilt.</param>
 /// <param name="TempFilename">The engine's half-made rebuilt file, if the rebuild left it behind.</param>
+/// <param name="TempLogFilename">The log of the engine's rebuilt file, if the rebuild left it behind.</param>
 public sealed record RebuildResult(
     RebuildOutcome Outcome,
     string? Message = null,
     string? BackupFilename = null,
     string? LogBackupFilename = null,
     long? SavedBytes = null,
-    string? TempFilename = null);
+    string? TempFilename = null,
+    string? TempLogFilename = null);
 
 /// <summary>
 /// Rebuilds an open database, optionally with a new password or collation. The engine's own
@@ -58,6 +66,10 @@ public sealed class DatabaseRebuilder
     public const string FailedMessage = "The rebuild failed.";
 
     public const string NotReopenedMessage = "The database did not open again.";
+
+    public const string RebuiltWithOldOptionsMessage = "The database was rebuilt, but it opened only with its old settings.";
+
+    public const string RebuiltNotReopenedMessage = "The database was rebuilt, but it could not be opened again.";
 
     private readonly IDatabaseWorkspace _workspace;
     private readonly IDatabaseOpener _opener;
@@ -150,7 +162,7 @@ public sealed class DatabaseRebuilder
         });
 
         var settled = await Task.Run(() => RebuildFilePlanner.Settle(files));
-        var leftovers = await Task.Run(() => Leftovers.Find(files));
+        var leftovers = await Task.Run(() => RebuildLeftovers.Find(files));
 
         if (settled.State == RebuildFileState.Lost)
         {
@@ -160,13 +172,12 @@ public sealed class DatabaseRebuilder
                 $"{reason} The file could not be put back, so the database stays closed. {await Task.Run(files.Describe)}");
         }
 
-        string? failure;
         if (settled.State == RebuildFileState.Rebuilt)
         {
-            failure = await TryOpenAsync(newOptions);
-            if (failure is null)
+            var saved = engineSaved ?? await Task.Run(() => SavedBytes(files));
+            var newFailure = await TryOpenAsync(newOptions);
+            if (newFailure is null)
             {
-                var saved = engineSaved ?? await Task.Run(() => SavedBytes(files));
                 if (_recentFiles is { } recentFiles)
                 {
                     await Task.Run(() => recentFiles.Add(newOptions));
@@ -174,13 +185,23 @@ public sealed class DatabaseRebuilder
 
                 return leftovers.Result(RebuildOutcome.Rebuilt, savedBytes: saved);
             }
-        }
-        else
-        {
-            failure = (rebuildError ?? settled.Error)?.Message;
+
+            // The file is the rebuilt one: say so, rather than that the rebuild failed.
+            if (await TryOpenAsync(oldOptions) is { } oldFailure)
+            {
+                return leftovers.Result(
+                    RebuildOutcome.FailedAndClosed,
+                    Sentences(RebuiltNotReopenedMessage, newFailure, oldFailure),
+                    saved);
+            }
+
+            return leftovers.Result(
+                RebuildOutcome.RebuiltReopenedWithOldOptions,
+                Sentences(RebuiltWithOldOptionsMessage, newFailure),
+                saved);
         }
 
-        var message = Reason(failure);
+        var message = Reason((rebuildError ?? settled.Error)?.Message);
         if (await TryOpenAsync(oldOptions) is { } reopenFailure)
         {
             return leftovers.Result(RebuildOutcome.FailedAndClosed, $"{message} The database could not be opened again. {reopenFailure}");
@@ -197,7 +218,10 @@ public sealed class DatabaseRebuilder
 
     private static string Reason(Exception? error) => Reason(error?.Message);
 
-    private static string Reason(string? reason) => $"{FailedMessage} {reason}".TrimEnd();
+    private static string Reason(string? reason) => Sentences(FailedMessage, reason);
+
+    private static string Sentences(params string?[] sentences) =>
+        string.Join(" ", sentences.Where(sentence => !string.IsNullOrWhiteSpace(sentence)));
 
     private static Collation ParseCollation(string collation)
     {
@@ -269,17 +293,30 @@ public sealed class DatabaseRebuilder
             ? new FileInfo(files.Backup).Length - new FileInfo(files.Data).Length
             : null;
 
-    /// <summary>The files this rebuild made that are still there.</summary>
-    private sealed record Leftovers(string? Backup, string? LogBackup, string? Temp)
+}
+
+/// <summary>The files a rebuild made that are still there, each null when it is not.</summary>
+/// <param name="Backup">The copy of the data file as it was before the rebuild.</param>
+/// <param name="LogBackup">The copy of the log file as it was before the rebuild.</param>
+/// <param name="Temp">The engine's rebuilt file, when it did not take the data file's place.</param>
+/// <param name="TempLog">The log of the engine's rebuilt file.</param>
+public sealed record RebuildLeftovers(string? Backup, string? LogBackup, string? Temp, string? TempLog)
+{
+    /// <summary>Looks for the files. Touches the disk: call it off the UI thread.</summary>
+    public static RebuildLeftovers Find(RebuildFiles files)
     {
-        public static Leftovers Find(RebuildFiles files) => new(
+        ArgumentNullException.ThrowIfNull(files);
+
+        return new(
             Path.Exists(files.Backup) ? files.Backup : null,
             Path.Exists(files.LogBackup) ? files.LogBackup : null,
-            Path.Exists(files.Temp) ? files.Temp : null);
-
-        public RebuildResult Result(RebuildOutcome outcome, string? message = null, long? savedBytes = null) =>
-            new(outcome, message, Backup, LogBackup, savedBytes, Temp);
+            Path.Exists(files.Temp) ? files.Temp : null,
+            Path.Exists(files.TempLog) ? files.TempLog : null);
     }
+
+    /// <summary>A result that names these files.</summary>
+    public RebuildResult Result(RebuildOutcome outcome, string? message = null, long? savedBytes = null) =>
+        new(outcome, message, Backup, LogBackup, savedBytes, Temp, TempLog);
 }
 
 /// <summary>
@@ -289,6 +326,9 @@ public sealed class DatabaseRebuilder
 /// </summary>
 public sealed record RebuildFiles(string Data, string Log, string Backup, string LogBackup, string Temp)
 {
+    /// <summary>The log of the engine's rebuilt file, named as the engine names a log.</summary>
+    public string TempLog => SuffixFile(Temp, "-log", checkIfExists: false);
+
     /// <summary>The names the engine will use for a rebuild of this file now.</summary>
     public static RebuildFiles Predict(string filename)
     {
@@ -305,6 +345,7 @@ public sealed record RebuildFiles(string Data, string Log, string Backup, string
             ("the database file", Data),
             ("the backup of the database file", Backup),
             ("the rebuilt file", Temp),
+            ("the log of the rebuilt file", TempLog),
             ("the log file", Log),
             ("the backup of the log file", LogBackup),
         };
@@ -385,6 +426,12 @@ public static class RebuildFilePlanner
             {
                 plan.Add(Repair(RebuildFileState.Rebuilt));
             }
+        }
+        else if (backup && log && !logBackup)
+        {
+            // A log at the data file's log path without its backup is not the old file's log,
+            // which the engine moved first, and not the rebuilt file's: whichever file goes to
+            // the data path would open with it, so leave them all.
         }
         else if (backup)
         {
