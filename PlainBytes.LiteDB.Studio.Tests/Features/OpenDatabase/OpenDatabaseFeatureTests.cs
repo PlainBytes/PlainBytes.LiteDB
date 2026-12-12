@@ -66,8 +66,18 @@ public sealed class OpenDatabaseFeatureTests : IDisposable
     {
         var registry = new StudioRegistry([new OpenDatabaseFeature()]);
 
-        registry.Menus[0].CanExecute!(new StudioContext(new MainWindowViewModel([]), null)).Should().BeFalse();
+        registry.Menus[0].CanExecute!(new StudioContext(new PlainShell(), null)).Should().BeFalse();
         registry.Menus[0].CanExecute!(new StudioContext(new OpeningShell(), null)).Should().BeTrue();
+        registry.Menus[0].CanExecute!(new StudioContext(new MainWindowViewModel([]), null)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void With_the_shell_open_and_new_database_are_enabled()
+    {
+        var shell = new MainWindowViewModel([new OpenDatabaseFeature()]);
+
+        shell.Menus.Single().Items.Select(item => item.Header).Should().Equal(OpenDatabaseFeature.OpenHeader, OpenDatabaseFeature.NewHeader);
+        shell.Menus.Single().Items.Should().OnlyContain(item => item.Command!.CanExecute(null));
     }
 
     private OpenDatabaseFeature Create(Func<StudioContext, IDatabaseOpener?> openerFor) =>
@@ -80,8 +90,14 @@ public sealed class OpenDatabaseFeatureTests : IDisposable
             },
             openerFor);
 
-    /// <summary>A shell that can open databases, as the workspace's shell will.</summary>
-    private sealed class OpeningShell : IStudioShell, IDatabaseOpener
+    /// <summary>A shell that can open databases, as the main window's shell does.</summary>
+    private sealed class OpeningShell : PlainShell, IDatabaseOpener
+    {
+        public Task OpenAsync(ConnectionOptions options) => Task.CompletedTask;
+    }
+
+    /// <summary>A shell that cannot open databases.</summary>
+    private class PlainShell : IStudioShell
     {
         public SidebarNode? SelectedNode => null;
 
@@ -101,6 +117,8 @@ public sealed class OpenDatabaseFeatureTests : IDisposable
         {
         }
 
-        public Task OpenAsync(ConnectionOptions options) => Task.CompletedTask;
+        public void ShowError(string message)
+        {
+        }
     }
 }

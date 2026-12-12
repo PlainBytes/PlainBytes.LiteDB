@@ -35,6 +35,8 @@ public static class SpacingResources
         resources["SegmentPadding"] = new Thickness(space3, space1);
         // Pulls each segment over its neighbour's edge, so two segments share one 1px line.
         resources["SegmentMargin"] = new Thickness(0, 0, -1, 0);
+        resources["BannerPadding"] = new Thickness(space4, space2);
+        resources["BannerLabelMargin"] = new Thickness(0, 0, space3, 0);
         resources["OptionMargin"] = new Thickness(0, 0, space4, 0);
         resources["FocusRingThickness"] = new Thickness(focus);
         // The ring sits FocusWidth out from the control: its offset plus its own width.

@@ -76,11 +76,22 @@ public interface IStudioShell
 
     IDocument? ActiveDocument { get; }
 
-    /// <summary>Shows the document in a new tab, or activates its tab if it is already open.</summary>
+    /// <summary>
+    /// Shows the document in a new tab, or activates its tab if it is already open. A document that
+    /// works on a database implements <see cref="IDatabaseDocument"/>, so it closes with that
+    /// database. While its database or the window is closing, the document doesn't open and the
+    /// shell shows why.
+    /// </summary>
     void OpenDocument(IDocument document);
 
-    /// <summary>Creates a document of a registered kind and shows it.</summary>
+    /// <summary>
+    /// Creates a document of a registered kind and shows it. Opened on a node, the document belongs
+    /// to the node's database and closes with it, as does an <see cref="IDatabaseDocument"/>.
+    /// </summary>
     /// <exception cref="KeyNotFoundException">No feature registered <paramref name="kind"/>.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The document's database or the window is closing. The shell has shown why.
+    /// </exception>
     IDocument OpenDocument(string kind, SidebarNode? node = null);
 
     /// <summary>
@@ -95,6 +106,13 @@ public interface IStudioShell
     /// node or the active document changes; call it after a feature's own state changes.
     /// </summary>
     void InvalidateCommands();
+
+    /// <summary>
+    /// Shows an error to the user in the shell's error banner, replacing the one shown, if any.
+    /// The shell already shows what a registered menu or sidebar context item throws.
+    /// </summary>
+    /// <param name="message">A sentence or two written for people.</param>
+    void ShowError(string message);
 }
 
 /// <summary>Where a feature's action runs: the shell, and the sidebar node it applies to, if any.</summary>
@@ -139,13 +157,47 @@ public sealed class StudioRegistry : IStudioRegistrar
     /// <summary>The fixed order of the well-known top-level menus. Other menus follow in registration order.</summary>
     public static IReadOnlyList<string> MenuOrder { get; } = ["File", "Edit", "View", "Tools", "Help"];
 
+    /// <summary>Registers the features in order. A feature that throws stops the registration.</summary>
     public StudioRegistry(IEnumerable<IStudioFeature> features)
+        : this(features, null)
+    {
+    }
+
+    /// <summary>
+    /// Registers the features in order. When <paramref name="onError"/> is given, a feature whose
+    /// <see cref="IStudioFeature.Register"/> throws is reported to it, what it registered is
+    /// removed, and the next feature registers.
+    /// </summary>
+    public StudioRegistry(IEnumerable<IStudioFeature> features, Action<IStudioFeature, Exception>? onError)
     {
         ArgumentNullException.ThrowIfNull(features);
 
         foreach (var feature in features)
         {
-            feature.Register(this);
+            if (onError is null)
+            {
+                feature.Register(this);
+                continue;
+            }
+
+            var menus = _menus.Count;
+            var sidebarContexts = _sidebarContexts.Count;
+            var documents = _documents.Keys.ToHashSet(StringComparer.Ordinal);
+            try
+            {
+                feature.Register(this);
+            }
+            catch (Exception ex)
+            {
+                _menus.RemoveRange(menus, _menus.Count - menus);
+                _sidebarContexts.RemoveRange(sidebarContexts, _sidebarContexts.Count - sidebarContexts);
+                foreach (var kind in _documents.Keys.Where(kind => !documents.Contains(kind)).ToList())
+                {
+                    _documents.Remove(kind);
+                }
+
+                onError(feature, ex);
+            }
         }
     }
 

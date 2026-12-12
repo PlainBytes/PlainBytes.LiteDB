@@ -21,3 +21,13 @@ public interface ICloseGuard
     /// <summary>Returns false to keep the document open. Runs on the UI thread and may ask the user.</summary>
     Task<bool> CanCloseAsync();
 }
+
+/// <summary>
+/// A document that works on one open database. When that database closes, the shell closes the
+/// document first, however it was opened.
+/// </summary>
+public interface IDatabaseDocument
+{
+    /// <summary>The open database the document works on.</summary>
+    Services.DatabaseService Database { get; }
+}

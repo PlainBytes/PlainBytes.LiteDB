@@ -20,6 +20,10 @@
                 </Menu.Styles>
             </Menu>
         </Border>
+        <ContentControl x:Name="ErrorBanner"
+                        DockPanel.Dock="Top"
+                        Content="{Binding ErrorBanner}"
+                        IsVisible="{Binding ErrorBanner.IsVisible}" />
         <Grid ColumnDefinitions="260,1,*">
             <ContentControl Grid.Column="0" Content="{Binding Sidebar}" />
             <GridSplitter Grid.Column="1" ResizeDirection="Columns" />

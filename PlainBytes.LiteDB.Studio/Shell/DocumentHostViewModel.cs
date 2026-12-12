@@ -7,6 +7,14 @@ namespace PlainBytes.LiteDB.Studio.Shell;
 /// <summary>The open documents, shown as tabs.</summary>
 public sealed partial class DocumentHostViewModel : ObservableObject
 {
+    private readonly Action<Exception>? _onCloseError;
+
+    /// <param name="onCloseError">
+    /// Gets what <see cref="CloseCommand"/> throws, for example from a close guard. Without it the
+    /// exception is left to the command.
+    /// </param>
+    public DocumentHostViewModel(Action<Exception>? onCloseError = null) => _onCloseError = onCloseError;
+
     public ObservableCollection<IDocument> Documents { get; } = [];
 
     [ObservableProperty]
@@ -57,17 +65,38 @@ public sealed partial class DocumentHostViewModel : ObservableObject
             ActiveDocument = Documents.Count == 0 ? null : Documents[Math.Min(index, Documents.Count - 1)];
         }
 
-        switch (document)
+        await DisposeAsync(document);
+        return true;
+    }
+
+    /// <summary>
+    /// Closes every tab and disposes the documents without asking their close guards, for when
+    /// they have already agreed with <see cref="CanCloseAllAsync"/>. Every document is disposed
+    /// even if one throws; the first exception is thrown after.
+    /// </summary>
+    public async Task CloseAllAsync()
+    {
+        var documents = Documents.ToList();
+        Documents.Clear();
+        ActiveDocument = null;
+
+        Exception? first = null;
+        foreach (var document in documents)
         {
-            case IAsyncDisposable asyncDisposable:
-                await asyncDisposable.DisposeAsync();
-                break;
-            case IDisposable disposable:
-                disposable.Dispose();
-                break;
+            try
+            {
+                await DisposeAsync(document);
+            }
+            catch (Exception ex)
+            {
+                first ??= ex;
+            }
         }
 
-        return true;
+        if (first is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(first);
+        }
     }
 
     /// <summary>Asks every open document that guards its closing; false as soon as one refuses.</summary>
@@ -85,5 +114,34 @@ public sealed partial class DocumentHostViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private Task Close(IDocument document) => CloseAsync(document);
+    private async Task Close(IDocument document)
+    {
+        if (_onCloseError is null)
+        {
+            await CloseAsync(document);
+            return;
+        }
+
+        try
+        {
+            await CloseAsync(document);
+        }
+        catch (Exception ex)
+        {
+            _onCloseError(ex);
+        }
+    }
+
+    private static async Task DisposeAsync(IDocument document)
+    {
+        switch (document)
+        {
+            case IAsyncDisposable asyncDisposable:
+                await asyncDisposable.DisposeAsync();
+                break;
+            case IDisposable disposable:
+                disposable.Dispose();
+                break;
+        }
+    }
 }
