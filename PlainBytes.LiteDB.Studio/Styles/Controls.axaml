@@ -1,0 +1,205 @@
+<!--
+    Maps the PlainBytes style guide onto the Fluent controls: flat and square, hairlines instead
+    of shadows, type from the tokens and a 2px indigo focus ring. Colours come from the vendored
+    tokens.avalonia.axaml as dynamic resources, so they follow the OS theme. Paddings and margins
+    use the Thickness resources that SpacingResources builds from the Space tokens.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Styles.Resources>
+        <ResourceDictionary>
+            <!-- Fluent reads these for its control templates. -->
+            <CornerRadius x:Key="ControlCornerRadius">0</CornerRadius>
+            <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
+            <StaticResource x:Key="TabItemHeaderFontSize" ResourceKey="TypeLabelSize" />
+            <StaticResource x:Key="TabItemHeaderThemeFontWeight" ResourceKey="TypeLabelWeight" />
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <!-- Ground, ink and type. -->
+    <Style Selector="Window">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="FontFamily" Value="{DynamicResource FontSans}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeBodySmallSize}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeBodySmallWeight}" />
+    </Style>
+
+    <!-- Popups (menus, context menus, tooltips) are their own top levels. -->
+    <Style Selector="PopupRoot">
+        <Setter Property="FontFamily" Value="{DynamicResource FontSans}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeBodySmallSize}" />
+    </Style>
+    <Style Selector="OverlayPopupHost">
+        <Setter Property="FontFamily" Value="{DynamicResource FontSans}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeBodySmallSize}" />
+    </Style>
+
+    <!-- No shadows. -->
+    <Style Selector="Popup">
+        <Setter Property="WindowManagerAddShadowHint" Value="False" />
+    </Style>
+
+    <!-- Focus: a 2px indigo outline, 2px out from the control, on every control. -->
+    <Style Selector=":is(Control)">
+        <Setter Property="FocusAdorner">
+            <FocusAdornerTemplate>
+                <Border BorderBrush="{DynamicResource IndigoBrush}"
+                        BorderThickness="{DynamicResource FocusRingThickness}"
+                        CornerRadius="{StaticResource Radius0}"
+                        Margin="{DynamicResource FocusRingMargin}" />
+            </FocusAdornerTemplate>
+        </Setter>
+    </Style>
+
+    <!-- Text styles from the type tokens. -->
+    <Style Selector="TextBlock.title">
+        <Setter Property="FontSize" Value="{StaticResource TypeTitleSize}" />
+        <Setter Property="LineHeight" Value="{StaticResource TypeTitleLineHeight}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeTitleLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeTitleWeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+        <Setter Property="FontSize" Value="{StaticResource TypeHeadingSize}" />
+        <Setter Property="LineHeight" Value="{StaticResource TypeHeadingLineHeight}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeHeadingLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeHeadingWeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+    <Style Selector="TextBlock.subheading">
+        <Setter Property="FontSize" Value="{StaticResource TypeSubheadingSize}" />
+        <Setter Property="LineHeight" Value="{StaticResource TypeSubheadingLineHeight}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeSubheadingLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeSubheadingWeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+    <Style Selector="TextBlock.body">
+        <Setter Property="FontSize" Value="{StaticResource TypeBodySize}" />
+        <Setter Property="LineHeight" Value="{StaticResource TypeBodyLineHeight}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeBodyWeight}" />
+    </Style>
+    <Style Selector="TextBlock.label">
+        <Setter Property="FontSize" Value="{StaticResource TypeLabelSize}" />
+        <Setter Property="LineHeight" Value="{StaticResource TypeLabelLineHeight}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeLabelLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeLabelWeight}" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.code">
+        <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeCodeSize}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeCodeWeight}" />
+    </Style>
+    <Style Selector="TextBox.code">
+        <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeCodeSize}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeCodeWeight}" />
+    </Style>
+    <Style Selector="TextBlock.version">
+        <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeVersionSize}" />
+        <Setter Property="LineHeight" Value="{StaticResource TypeVersionLineHeight}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeVersionWeight}" />
+    </Style>
+
+    <!-- Panel header: a label over a hairline, at the top of a sidebar panel. -->
+    <Style Selector="Border.panel-header">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
+    </Style>
+    <Style Selector="Border.panel-header > TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource TypeLabelSize}" />
+        <Setter Property="LineHeight" Value="{StaticResource TypeLabelLineHeight}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeLabelLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeLabelWeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+    </Style>
+
+    <!-- Buttons: square. Secondary by default, primary with the primary class. -->
+    <Style Selector="Button">
+        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceSunkenBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SurfaceSunkenBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource IndigoBrush}" />
+    </Style>
+    <Style Selector="Button.primary">
+        <Setter Property="Background" Value="{DynamicResource IndigoBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource OnIndigoBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource IndigoBrush}" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource InkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource InkBrush}" />
+    </Style>
+
+    <!-- A bare icon button, such as a tab's close button. -->
+    <Style Selector="Button.icon">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="{DynamicResource IconButtonPadding}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+    </Style>
+    <Style Selector="Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+
+    <!-- Inputs: surface fill, 1px line-strong border, square. -->
+    <Style Selector="TextBox">
+        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
+    </Style>
+
+    <!-- Menus: flat surface panels with a hairline edge. -->
+    <Style Selector="Menu">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter">
+        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="ContextMenu">
+        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <!-- Document tabs: label type, indigo underline on the selected tab. -->
+    <Style Selector="TabStripItem">
+        <Setter Property="FontSize" Value="{StaticResource TypeLabelSize}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeLabelLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeLabelWeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+        <Setter Property="MinHeight" Value="{StaticResource Space8}" />
+        <Setter Property="Padding" Value="{DynamicResource TabPadding}" />
+    </Style>
+    <Style Selector="TabStripItem:selected">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+    <Style Selector="TabStripItem:selected /template/ Border#PART_SelectedPipe">
+        <Setter Property="Background" Value="{DynamicResource IndigoBrush}" />
+    </Style>
+
+    <!-- Splitters are hairlines. -->
+    <Style Selector="GridSplitter">
+        <Setter Property="Background" Value="{DynamicResource LineBrush}" />
+    </Style>
+</Styles>

@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:PlainBytes.LiteDB.Studio.Shell"
+             x:Class="PlainBytes.LiteDB.Studio.Shell.SidebarView"
+             x:DataType="shell:SidebarViewModel">
+    <DockPanel>
+        <Border x:Name="PanelHeader" Classes="panel-header" DockPanel.Dock="Top">
+            <TextBlock Text="{Binding Header}" />
+        </Border>
+        <Panel />
+    </DockPanel>
+</UserControl>

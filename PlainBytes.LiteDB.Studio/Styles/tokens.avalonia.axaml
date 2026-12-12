@@ -1,0 +1,122 @@
+<!-- plainbytes-style v0.1.0 — generated, do not edit. PlainBytes design tokens for Avalonia. Merge into App.axaml; colours follow the theme variant. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+      <ResourceDictionary x:Key="Light">
+        <Color x:Key="Surface">#FFFFFF</Color>
+        <SolidColorBrush x:Key="SurfaceBrush" Color="{DynamicResource Surface}" />
+        <Color x:Key="SurfaceSunken">#F4F3F8</Color>
+        <SolidColorBrush x:Key="SurfaceSunkenBrush" Color="{DynamicResource SurfaceSunken}" />
+        <Color x:Key="Ink">#14121F</Color>
+        <SolidColorBrush x:Key="InkBrush" Color="{DynamicResource Ink}" />
+        <Color x:Key="InkMuted">#5C5970</Color>
+        <SolidColorBrush x:Key="InkMutedBrush" Color="{DynamicResource InkMuted}" />
+        <Color x:Key="Line">#DEDCEA</Color>
+        <SolidColorBrush x:Key="LineBrush" Color="{DynamicResource Line}" />
+        <Color x:Key="LineStrong">#8B88A3</Color>
+        <SolidColorBrush x:Key="LineStrongBrush" Color="{DynamicResource LineStrong}" />
+        <Color x:Key="Indigo">#5039F2</Color>
+        <SolidColorBrush x:Key="IndigoBrush" Color="{DynamicResource Indigo}" />
+        <Color x:Key="OnIndigo">#FFFFFF</Color>
+        <SolidColorBrush x:Key="OnIndigoBrush" Color="{DynamicResource OnIndigo}" />
+        <Color x:Key="Magenta">#BD00AD</Color>
+        <SolidColorBrush x:Key="MagentaBrush" Color="{DynamicResource Magenta}" />
+        <Color x:Key="OnMagenta">#FFFFFF</Color>
+        <SolidColorBrush x:Key="OnMagentaBrush" Color="{DynamicResource OnMagenta}" />
+        <Color x:Key="LogoIndigo">#5039F2</Color>
+        <SolidColorBrush x:Key="LogoIndigoBrush" Color="{DynamicResource LogoIndigo}" />
+        <Color x:Key="LogoMagenta">#BD00AD</Color>
+        <SolidColorBrush x:Key="LogoMagentaBrush" Color="{DynamicResource LogoMagenta}" />
+        <Color x:Key="SignalOk">#16794A</Color>
+        <SolidColorBrush x:Key="SignalOkBrush" Color="{DynamicResource SignalOk}" />
+        <Color x:Key="SignalFail">#B4380A</Color>
+        <SolidColorBrush x:Key="SignalFailBrush" Color="{DynamicResource SignalFail}" />
+      </ResourceDictionary>
+      <ResourceDictionary x:Key="Dark">
+        <Color x:Key="Surface">#0F0E17</Color>
+        <SolidColorBrush x:Key="SurfaceBrush" Color="{DynamicResource Surface}" />
+        <Color x:Key="SurfaceSunken">#191826</Color>
+        <SolidColorBrush x:Key="SurfaceSunkenBrush" Color="{DynamicResource SurfaceSunken}" />
+        <Color x:Key="Ink">#ECE9F7</Color>
+        <SolidColorBrush x:Key="InkBrush" Color="{DynamicResource Ink}" />
+        <Color x:Key="InkMuted">#A7A3BF</Color>
+        <SolidColorBrush x:Key="InkMutedBrush" Color="{DynamicResource InkMuted}" />
+        <Color x:Key="Line">#2C2A42</Color>
+        <SolidColorBrush x:Key="LineBrush" Color="{DynamicResource Line}" />
+        <Color x:Key="LineStrong">#6E6A8A</Color>
+        <SolidColorBrush x:Key="LineStrongBrush" Color="{DynamicResource LineStrong}" />
+        <Color x:Key="Indigo">#8C7DFF</Color>
+        <SolidColorBrush x:Key="IndigoBrush" Color="{DynamicResource Indigo}" />
+        <Color x:Key="OnIndigo">#0F0E17</Color>
+        <SolidColorBrush x:Key="OnIndigoBrush" Color="{DynamicResource OnIndigo}" />
+        <Color x:Key="Magenta">#F25CE4</Color>
+        <SolidColorBrush x:Key="MagentaBrush" Color="{DynamicResource Magenta}" />
+        <Color x:Key="OnMagenta">#0F0E17</Color>
+        <SolidColorBrush x:Key="OnMagentaBrush" Color="{DynamicResource OnMagenta}" />
+        <Color x:Key="LogoIndigo">#5039F2</Color>
+        <SolidColorBrush x:Key="LogoIndigoBrush" Color="{DynamicResource LogoIndigo}" />
+        <Color x:Key="LogoMagenta">#BD00AD</Color>
+        <SolidColorBrush x:Key="LogoMagentaBrush" Color="{DynamicResource LogoMagenta}" />
+        <Color x:Key="SignalOk">#4FD18B</Color>
+        <SolidColorBrush x:Key="SignalOkBrush" Color="{DynamicResource SignalOk}" />
+        <Color x:Key="SignalFail">#FF8A5C</Color>
+        <SolidColorBrush x:Key="SignalFailBrush" Color="{DynamicResource SignalFail}" />
+      </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+  <x:Double x:Key="Space1">4</x:Double>
+  <x:Double x:Key="Space2">8</x:Double>
+  <x:Double x:Key="Space3">12</x:Double>
+  <x:Double x:Key="Space4">16</x:Double>
+  <x:Double x:Key="Space6">24</x:Double>
+  <x:Double x:Key="Space8">32</x:Double>
+  <x:Double x:Key="Space12">48</x:Double>
+  <x:Double x:Key="Space16">64</x:Double>
+  <x:Double x:Key="Space24">96</x:Double>
+  <CornerRadius x:Key="Radius0">0</CornerRadius>
+  <CornerRadius x:Key="Radius1">2</CornerRadius>
+  <x:Double x:Key="ChamferS">8</x:Double>
+  <x:Double x:Key="ChamferM">14</x:Double>
+  <x:Double x:Key="ChamferL">28</x:Double>
+  <x:Double x:Key="AngleEdge">30</x:Double>
+  <x:Double x:Key="Slope">0.58</x:Double>
+  <x:Double x:Key="Hairline">1</x:Double>
+  <x:Double x:Key="FocusWidth">2</x:Double>
+  <FontFamily x:Key="FontSans">Archivo, Helvetica Neue, Arial</FontFamily>
+  <FontFamily x:Key="FontMono">JetBrains Mono, Menlo, Consolas</FontFamily>
+  <x:Double x:Key="TypeDisplaySize">56</x:Double>
+  <x:Double x:Key="TypeDisplayLineHeight">58.24</x:Double>
+  <FontWeight x:Key="TypeDisplayWeight">700</FontWeight>
+  <x:Double x:Key="TypeDisplayLetterSpacing">-1.4</x:Double>
+  <x:Double x:Key="TypeTitleSize">40</x:Double>
+  <x:Double x:Key="TypeTitleLineHeight">43.2</x:Double>
+  <FontWeight x:Key="TypeTitleWeight">700</FontWeight>
+  <x:Double x:Key="TypeTitleLetterSpacing">-0.8</x:Double>
+  <x:Double x:Key="TypeHeadingSize">26</x:Double>
+  <x:Double x:Key="TypeHeadingLineHeight">31.2</x:Double>
+  <FontWeight x:Key="TypeHeadingWeight">650</FontWeight>
+  <x:Double x:Key="TypeHeadingLetterSpacing">-0.26</x:Double>
+  <x:Double x:Key="TypeSubheadingSize">19</x:Double>
+  <x:Double x:Key="TypeSubheadingLineHeight">24.7</x:Double>
+  <FontWeight x:Key="TypeSubheadingWeight">600</FontWeight>
+  <x:Double x:Key="TypeSubheadingLetterSpacing">0</x:Double>
+  <x:Double x:Key="TypeBodySize">16</x:Double>
+  <x:Double x:Key="TypeBodyLineHeight">26.4</x:Double>
+  <FontWeight x:Key="TypeBodyWeight">400</FontWeight>
+  <x:Double x:Key="TypeBodyLetterSpacing">0</x:Double>
+  <x:Double x:Key="TypeBodySmallSize">14</x:Double>
+  <x:Double x:Key="TypeBodySmallLineHeight">21.7</x:Double>
+  <FontWeight x:Key="TypeBodySmallWeight">400</FontWeight>
+  <x:Double x:Key="TypeBodySmallLetterSpacing">0</x:Double>
+  <x:Double x:Key="TypeLabelSize">13</x:Double>
+  <x:Double x:Key="TypeLabelLineHeight">18.2</x:Double>
+  <FontWeight x:Key="TypeLabelWeight">600</FontWeight>
+  <x:Double x:Key="TypeLabelLetterSpacing">0</x:Double>
+  <x:Double x:Key="TypeCodeSize">14</x:Double>
+  <x:Double x:Key="TypeCodeLineHeight">22.4</x:Double>
+  <FontWeight x:Key="TypeCodeWeight">400</FontWeight>
+  <x:Double x:Key="TypeCodeLetterSpacing">0</x:Double>
+  <x:Double x:Key="TypeVersionSize">13</x:Double>
+  <x:Double x:Key="TypeVersionLineHeight">18.2</x:Double>
+  <FontWeight x:Key="TypeVersionWeight">500</FontWeight>
+  <x:Double x:Key="TypeVersionLetterSpacing">0</x:Double>
+</ResourceDictionary>

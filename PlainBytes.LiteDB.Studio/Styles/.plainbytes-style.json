@@ -1,0 +1,9 @@
+{
+  "version": "0.1.0",
+  "targets": [
+    "avalonia"
+  ],
+  "files": {
+    "tokens.avalonia.axaml": "6dbfaa5b61bc470a9b5b9389c70723d7c2e1946fbe90014b6f1a15e50ca1caec"
+  }
+}
