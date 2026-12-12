@@ -148,4 +148,49 @@ public sealed class SqlRunnerTests : IAsyncLifetime
         result.IsError.Should().BeTrue();
         result.Error.Should().StartWith("Statement 1 failed.");
     }
+
+    [Fact]
+    public async Task The_transaction_is_read_only_after_a_statement_that_can_change_it()
+    {
+        var runner = new SqlRunner(_worker, tracksTransaction: true);
+
+        // A transaction the runner does not know of shows which statements read the state again.
+        await _worker.RunAsync(database => database.BeginTrans());
+
+        await runner.RunAsync(Statement("SELECT $ FROM orders;"), 1);
+        runner.Transaction.Should().Be(TransactionState.None, "a plain statement outside a transaction is not followed by the read");
+
+        (await runner.RunAsync(Statement("SELECT $ FROM orders LIMIT ten;"), 1)).IsError.Should().BeTrue();
+        runner.Transaction.Should().Be(TransactionState.Open, "a failed statement is followed by the read");
+
+        await _worker.RunAsync(database => database.Rollback());
+        await runner.RunAsync(Statement("SELECT 1;"), 1);
+        runner.Transaction.Should().Be(TransactionState.None, "while the state is open every statement is followed by the read");
+
+        await runner.RunAsync(Statement("BEGIN;"), 1);
+        runner.Transaction.Should().Be(TransactionState.Open);
+        await runner.RunAsync(Statement("INSERT INTO orders VALUES {a: 1};"), 1);
+        runner.Transaction.Should().Be(TransactionState.Open);
+        await runner.RunAsync(Statement("COMMIT;"), 1);
+        runner.Transaction.Should().Be(TransactionState.None);
+    }
+
+    [Theory]
+    [InlineData("BEGIN;", true)]
+    [InlineData("commit", true)]
+    [InlineData("ROLLBACK TRANSACTION;", true)]
+    [InlineData("SELECT $ FROM $query('BEGIN');", true)]
+    [InlineData("SELECT $ FROM $QUERY(\"commit\");", true)]
+    [InlineData("SELECT $ FROM $query('-- note\n  ROLLBACK');", true)]
+    [InlineData("SELECT $ FROM $query(\"SELECT $ FROM $query('BEGIN')\");", true)]
+    [InlineData("SELECT $ FROM $query('SELECT $ FROM orders');", false)]
+    [InlineData("SELECT $ FROM $query('SELECT 1; BEGIN');", false)]
+    [InlineData("SELECT 'BEGIN';", false)]
+    [InlineData("INSERT INTO orders VALUES {query: 'COMMIT'};", false)]
+    public void A_statement_controls_the_transaction_when_it_or_its_query_string_starts_with_a_transaction_command(string sql, bool expected)
+    {
+        SqlRunner.ControlsTransaction(Statement(sql)).Should().Be(expected);
+    }
+
+    private static SqlStatement Statement(string sql) => SqlScript.Split(sql).Statements.Single();
 }

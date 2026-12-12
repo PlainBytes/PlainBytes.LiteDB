@@ -12,8 +12,9 @@ namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 /// at the caret on its own worker, one statement at a time, and keeps one result per statement.
 /// It closes with its database. On a direct connection BEGIN, COMMIT and ROLLBACK run as plain
 /// statements on the tab's own worker, so each tab has its own transaction, and closing the tab
-/// with one open asks first. A shared connection refuses them. Use it on the UI thread; only its
-/// worker touches the database.
+/// with one open asks first. A shared connection refuses them. Every statement of a run binds the
+/// parameters typed as JSON under the editor. A result shows as a grid, JSON, text or, for an
+/// EXPLAIN, a plan. Use it on the UI thread; only its worker touches the database.
 /// </summary>
 public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, IDatabaseDocument, ICloseGuard, IAsyncDisposable
 {
@@ -23,9 +24,15 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     /// <summary>The indicator of an open transaction.</summary>
     public const string InTransactionText = "In transaction";
 
-    /// <summary>Why a script with BEGIN, COMMIT or ROLLBACK does not run on a shared connection.</summary>
+    /// <summary>
+    /// Why a script with BEGIN, COMMIT or ROLLBACK, also as the first word of a <c>$query('…')</c>
+    /// string, does not run on a shared connection.
+    /// </summary>
     public const string SharedTransactionsText =
         "Shared mode: no explicit transactions. Remove BEGIN, COMMIT and ROLLBACK, or open the file with a direct connection.";
+
+    /// <summary>What the parameters box takes, shown while it is empty.</summary>
+    public const string ParametersHintText = "[1, \"x\"] binds @0, @1; {\"name\": \"x\"} binds @name";
 
     private readonly Func<SqlEditorViewModel, Task<bool>> _confirmClose;
     private string _savedText;
@@ -36,6 +43,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     private SqlRunner? _runner;
     private readonly CancellationTokenSource _closing = new();
     private bool _disposed;
+    private ResultView _valueView = ResultView.Grid;
 
     /// <param name="database">The open database the queries run on.</param>
     /// <param name="number">The tab's number, shown in its title.</param>
@@ -61,6 +69,23 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         Text = _savedText;
         FilePath = filePath;
         _confirmClose = confirmClose ?? ConfirmCloseDialog.ShowAsync;
+
+        ParametersText = string.Empty;
+        Results.ToolbarContent = ResultViews;
+        Results.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(DocumentResultsViewModel.Mode))
+            {
+                OnResultsModeChanged();
+            }
+        };
+        ResultViews.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ResultViewSwitch.View))
+            {
+                OnResultViewChanged();
+            }
+        };
     }
 
     public DatabaseService Database { get; }
@@ -124,8 +149,9 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     public bool HasRunError => RunError is not null;
 
     /// <summary>
-    /// Whether the tab's worker holds a transaction, read again after every statement, failed or
-    /// not. Always <see cref="TransactionState.None"/> on a shared connection.
+    /// Whether the tab's worker holds a transaction, read again after each statement that can
+    /// change it, as <see cref="SqlRunner"/> tells. Always <see cref="TransactionState.None"/> on a
+    /// shared connection.
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsInTransaction))]
@@ -137,16 +163,52 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     /// <summary>One result per statement of the last run, in order.</summary>
     public ObservableCollection<StatementResult> StatementResults { get; } = [];
 
+    /// <summary>
+    /// The parameters as JSON, typed under the editor: an array binds <c>@0</c>, <c>@1</c>, an
+    /// object binds <c>@name</c>, and empty text binds none. See <see cref="SqlParameters"/>.
+    /// </summary>
+    [ObservableProperty]
+    public partial string ParametersText { get; set; }
+
     /// <summary>The result shown below the editor. A run selects each result as it comes.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsValues), nameof(ShowsAffected), nameof(ShowsError), nameof(SelectedAffectedText), nameof(SelectedError))]
+    [NotifyPropertyChangedFor(nameof(HasValues), nameof(ShowsValues), nameof(ShowsText), nameof(ShowsPlan), nameof(ShowsAffected), nameof(ShowsError), nameof(SelectedAffectedText), nameof(SelectedError))]
     public partial StatementResult? SelectedResult { get; set; }
 
-    /// <summary>The documents or values of the <see cref="SelectedResult"/>.</summary>
+    /// <summary>The documents or values of the <see cref="SelectedResult"/>, in the Grid and JSON views.</summary>
     public DocumentResultsViewModel Results { get; } = new();
 
-    /// <summary>Whether the selected result shows in <see cref="Results"/>.</summary>
-    public bool ShowsValues => SelectedResult is { Kind: StatementResultKind.Documents or StatementResultKind.Scalar };
+    /// <summary>
+    /// The view the selected result shows in, in the toolbar of <see cref="Results"/>. Grid and
+    /// JSON follow the results view's own mode. Selecting an EXPLAIN result picks Plan; selecting
+    /// another result after it goes back to the view used before.
+    /// </summary>
+    public ResultViewSwitch ResultViews { get; } = new();
+
+    /// <summary>The plan of the selected result when it is an EXPLAIN, otherwise null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPlan))]
+    public partial ExplainPlanViewModel? Plan { get; private set; }
+
+    /// <summary>Whether the Text view spreads each value over indented lines, rather than one line each.</summary>
+    [ObservableProperty]
+    public partial bool IsTextIndented { get; set; }
+
+    /// <summary>The selected result's values as JSON text, while the Text view shows, otherwise empty.</summary>
+    [ObservableProperty]
+    public partial string ResultText { get; private set; } = string.Empty;
+
+    /// <summary>Whether the selected result has documents or values, so its views apply.</summary>
+    public bool HasValues => SelectedResult is { Kind: StatementResultKind.Documents or StatementResultKind.Scalar };
+
+    /// <summary>Whether the selected result shows in <see cref="Results"/>, as a grid or JSON.</summary>
+    public bool ShowsValues => HasValues && ResultViews.View is ResultView.Grid or ResultView.Json;
+
+    /// <summary>Whether the selected result shows as <see cref="ResultText"/>.</summary>
+    public bool ShowsText => HasValues && ResultViews.View == ResultView.Text;
+
+    /// <summary>Whether the selected result shows as its <see cref="Plan"/>.</summary>
+    public bool ShowsPlan => HasValues && Plan is not null && ResultViews.View == ResultView.Plan;
 
     public bool ShowsAffected => SelectedResult is { Kind: StatementResultKind.Affected };
 
@@ -323,7 +385,55 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         {
             Results.Clear();
         }
+
+        Plan = ExplainPlanViewModel.For(value);
+        ResultViews.HasPlan = Plan is not null;
+        if (Plan is not null)
+        {
+            ResultViews.View = ResultView.Plan;
+        }
+        else if (ResultViews.View == ResultView.Plan)
+        {
+            ResultViews.View = _valueView;
+        }
+
+        ShowResultText();
     }
+
+    partial void OnIsTextIndentedChanged(bool value) => ShowResultText();
+
+    /// <summary>Keeps the results view's own mode with Grid and JSON, and remembers the last view that is not Plan.</summary>
+    private void OnResultViewChanged()
+    {
+        var view = ResultViews.View;
+        if (view != ResultView.Plan)
+        {
+            _valueView = view;
+        }
+
+        if (view is ResultView.Grid or ResultView.Json)
+        {
+            Results.Mode = view == ResultView.Grid ? DocumentResultsMode.Grid : DocumentResultsMode.Json;
+        }
+
+        OnPropertyChanged(nameof(ShowsValues));
+        OnPropertyChanged(nameof(ShowsText));
+        OnPropertyChanged(nameof(ShowsPlan));
+        ShowResultText();
+    }
+
+    /// <summary>The results view's own Grid and JSON switch, used while it shows, picks the view.</summary>
+    private void OnResultsModeChanged()
+    {
+        if (ResultViews.View is ResultView.Grid or ResultView.Json)
+        {
+            ResultViews.View = Results.Mode == DocumentResultsMode.Grid ? ResultView.Grid : ResultView.Json;
+        }
+    }
+
+    /// <summary>Writes the text only while the Text view shows, so other views don't pay for it.</summary>
+    private void ShowResultText() =>
+        ResultText = ShowsText && SelectedResult is { } result ? ResultTextFormatter.Format(result.Values, IsTextIndented) : string.Empty;
 
     private Task Start(IReadOnlyList<SqlStatement> statements)
     {
@@ -338,9 +448,16 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
             return Task.CompletedTask;
         }
 
+        var parameters = SqlParameters.Parse(ParametersText);
+        if (!parameters.IsValid)
+        {
+            Status = null;
+            RunError = parameters.Error;
+            return Task.CompletedTask;
+        }
+
         // The shared engine holds a process-wide lock for a whole transaction, so none may start.
-        if (Database.Options.Connection == ConnectionType.Shared
-            && statements.Any(statement => statement.Command is SqlCommand.Begin or SqlCommand.Commit or SqlCommand.Rollback))
+        if (Database.Options.Connection == ConnectionType.Shared && statements.Any(SqlRunner.ControlsTransaction))
         {
             Status = null;
             RunError = SharedTransactionsText;
@@ -349,12 +466,12 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
 
         // Set before the first await, so a second key press finds the run going.
         IsRunning = true;
-        var run = RunCoreAsync(statements);
+        var run = RunCoreAsync(statements, parameters.Values);
         _run = run;
         return run;
     }
 
-    private async Task RunCoreAsync(IReadOnlyList<SqlStatement> statements)
+    private async Task RunCoreAsync(IReadOnlyList<SqlStatement> statements, BsonDocument? parameters)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
         _stopRun = stop;
@@ -386,7 +503,8 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
                         ErrorLocation = location;
                     }
                 },
-                stop.Token);
+                stop.Token,
+                parameters);
 
             Status = results switch
             {

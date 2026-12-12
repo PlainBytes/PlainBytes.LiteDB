@@ -37,7 +37,7 @@ public sealed class SqlTransactionTests : IDisposable
             indicator.IsVisible.Should().BeTrue();
             indicator.Text.Should().Be("In transaction", "the indicator is words, not only a colour");
             indicator.Foreground.Should().BeAssignableTo<ISolidColorBrush>()
-                .Which.Color.Should().Be(Color.Parse("#BD00AD"));
+                .Which.Color.Should().Be(Color.Parse("#5039F2"), "indigo, since magenta marks strings in the editor");
 
             await RunAsync(query, "INSERT INTO orders VALUES {a: 1};\nCOMMIT;");
             query.Transaction.Should().Be(TransactionState.None);
@@ -113,7 +113,7 @@ public sealed class SqlTransactionTests : IDisposable
             var failed = b.StatementResults[^1];
             failed.Number.Should().Be(2);
             failed.IsError.Should().BeTrue();
-            failed.Error.Should().StartWith($"Statement 2 failed. {SqlRunner.LockTimeoutText}. Collection 'orders' lock timeout");
+            failed.Error.Should().StartWith($"Statement 2 failed. {SqlRunner.CollectionLockTimeoutText}. Collection 'orders' lock timeout");
             Named<TextBlock>(view, "ErrorText").Text.Should().Be(failed.Error);
             b.Status.Should().Be("Stopped at statement 2 of 2");
             b.Transaction.Should().Be(TransactionState.None, "the lock timeout ended tab B's transaction, and the state was read again");
@@ -132,6 +132,39 @@ public sealed class SqlTransactionTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_checkpoint_blocked_by_another_tabs_transaction_names_the_database()
+    {
+        var (shell, window) = await ShowAsync();
+        try
+        {
+            var (a, _) = OpenQuery(shell, window);
+            var (b, view) = OpenQuery(shell, window);
+            await a.Database.Worker.RunAsync(database => database.Pragma("TIMEOUT", 1));
+
+            // A committed write leaves the log something to checkpoint, which needs the whole database.
+            await RunAsync(a, "INSERT INTO orders VALUES {by: 'a'};\nBEGIN;\nINSERT INTO orders VALUES {by: 'a'};");
+            a.IsInTransaction.Should().BeTrue();
+
+            await RunAsync(b, "CHECKPOINT;");
+
+            var failed = b.StatementResults.Single();
+            failed.IsError.Should().BeTrue();
+            failed.Error.Should().StartWith($"Statement 1 failed. {SqlRunner.DatabaseLockTimeoutText}. Database lock timeout");
+            failed.Error.Should().Contain("Another tab has an open transaction on this database");
+            Named<TextBlock>(view, "ErrorText").Text.Should().Be(failed.Error);
+
+            await RunAsync(a, "ROLLBACK;");
+            await RunAsync(b, "CHECKPOINT;");
+            b.StatementResults.Single().IsError.Should().BeFalse("the app stays usable");
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Shared_mode_refuses_a_script_with_a_transaction_command_before_running_anything()
     {
         var (shell, window) = await ShowAsync(ConnectionType.Shared);
@@ -139,7 +172,11 @@ public sealed class SqlTransactionTests : IDisposable
         {
             var (query, view) = OpenQuery(shell, window);
 
-            foreach (var command in new[] { "BEGIN", "begin trans", "COMMIT", "ROLLBACK" })
+            foreach (var command in new[]
+                     {
+                         "BEGIN", "begin trans", "COMMIT", "ROLLBACK", "SELECT $ FROM $query('BEGIN')",
+                         "SELECT $ FROM $QUERY(\"commit\")", "SELECT $ FROM $query(' -- note\n rollback')",
+                     })
             {
                 await RunAsync(query, $"INSERT INTO orders VALUES {{a: 1}};\n{command};");
 
@@ -153,9 +190,9 @@ public sealed class SqlTransactionTests : IDisposable
                 (await CountAsync(query.Database)).Should().Be(1, "nothing ran, not even the insert before it");
             }
 
-            await RunAsync(query, "INSERT INTO orders VALUES {a: 1};\nSELECT $ FROM orders;");
+            await RunAsync(query, "INSERT INTO orders VALUES {a: 1};\nSELECT $ FROM orders;\nSELECT $ FROM $query('SELECT $ FROM orders');\nSELECT 'BEGIN';");
             query.RunError.Should().BeNull();
-            query.StatementResults.Should().HaveCount(2).And.OnlyContain(result => !result.IsError);
+            query.StatementResults.Should().HaveCount(4).And.OnlyContain(result => !result.IsError);
             query.Transaction.Should().Be(TransactionState.None);
             Named<TextBlock>(view, "TransactionText").IsVisible.Should().BeFalse();
         }
