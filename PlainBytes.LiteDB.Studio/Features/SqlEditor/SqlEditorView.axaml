@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ae="using:AvaloniaEdit"
+             xmlns:sql="using:PlainBytes.LiteDB.Studio.Features.SqlEditor"
+             x:Class="PlainBytes.LiteDB.Studio.Features.SqlEditor.SqlEditorView"
+             x:DataType="sql:SqlEditorViewModel">
+    <UserControl.Styles>
+        <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+        <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/SqlEditor/Styles/SqlEditorStyles.axaml" />
+    </UserControl.Styles>
+
+    <!-- The text syncs with SqlEditorViewModel.Text in the code-behind: TextEditor.Text is not bindable. -->
+    <ae:TextEditor x:Name="SqlText"
+                   Classes="sql"
+                   AutomationProperties.Name="SQL" />
+</UserControl>
