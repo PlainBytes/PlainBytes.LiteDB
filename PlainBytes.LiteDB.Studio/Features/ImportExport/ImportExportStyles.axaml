@@ -1,0 +1,43 @@
+<!--
+    The import and export dialogs. Included from their own Styles, so these selectors reach only them.
+    Spacing uses DynamicResource, since the Space tokens and the Thickness keys live in the
+    application's resources.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- A label, its input and its hints. -->
+    <Style Selector="StackPanel.field">
+        <Setter Property="Spacing" Value="{DynamicResource Space1}" />
+    </Style>
+
+    <Style Selector="TextBlock.hint">
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- Choices side by side, such as the formats. -->
+    <Style Selector="StackPanel.choices">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="{DynamicResource Space4}" />
+    </Style>
+
+    <Style Selector="TextBlock.mono">
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- What the export wrote: the signal-ok colour, as the error is signal-fail. -->
+    <Style Selector="TextBlock.done">
+        <Setter Property="Foreground" Value="{DynamicResource SignalOkBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style Selector="StackPanel.dialog-footer">
+        <Setter Property="Spacing" Value="{DynamicResource Space3}" />
+    </Style>
+    <Style Selector="StackPanel.dialog-buttons">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="Spacing" Value="{DynamicResource Space2}" />
+    </Style>
+</Styles>

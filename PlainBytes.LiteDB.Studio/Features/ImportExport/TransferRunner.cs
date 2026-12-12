@@ -66,7 +66,7 @@ public sealed class TransferRunner
     private static int Export(LiteDatabase database, ExportSource source, string target, TransferOptions options)
     {
         var folder = Path.GetDirectoryName(target) ?? throw new ArgumentException("The file has no folder.", nameof(target));
-        var temp = Path.Combine(folder, $".{Path.GetFileName(target)}.{Guid.NewGuid():N}.tmp");
+        var temp = Path.Combine(folder, TempName("ex"));
         try
         {
             var count = Execute(database, TransferSql.Export(source, temp, options));
@@ -90,7 +90,7 @@ public sealed class TransferRunner
         }
         finally
         {
-            File.Delete(temp);
+            TryDelete(temp);
         }
     }
 
@@ -114,7 +114,7 @@ public sealed class TransferRunner
         {
             if (copy is not null)
             {
-                File.Delete(copy);
+                TryDelete(copy);
             }
         }
     }
@@ -185,36 +185,59 @@ public sealed class TransferRunner
     }
 
     /// <summary>
-    /// Copies the file with a line break added, next to it when its folder is writable, else in the
-    /// temp folder, which may be a small in-memory file system.
+    /// Copies the file with a line break added, next to it when a file can be created in its
+    /// folder, else in the temp folder, which may be a small in-memory file system. Only a folder
+    /// that refuses the new file falls back: an error while copying, such as a full disk, is thrown.
     /// </summary>
     private static string CopyWithLineBreak(string source, System.Text.Encoding encoding)
     {
-        var name = $".{Path.GetFileName(source)}.{Guid.NewGuid():N}.tmp";
-        var sibling = Path.Combine(Path.GetDirectoryName(source) ?? Path.GetTempPath(), name);
+        FileStream target;
         try
         {
-            return CopyTo(sibling);
+            target = CreateNew(Path.Combine(Path.GetDirectoryName(source) ?? Path.GetTempPath(), TempName("lb")));
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException and not FileNotFoundException)
         {
-            return CopyTo(Path.Combine(Path.GetTempPath(), name));
+            target = CreateNew(Path.Combine(Path.GetTempPath(), TempName("lb")));
         }
 
-        string CopyTo(string copy)
+        var copy = target.Name;
+        try
         {
-            try
+            using (target)
             {
-                File.Copy(source, copy);
-                using var stream = new FileStream(copy, FileMode.Append, FileAccess.Write);
-                stream.Write(encoding.GetBytes(Environment.NewLine));
-                return copy;
+                using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    input.CopyTo(target);
+                }
+
+                target.Write(encoding.GetBytes(Environment.NewLine));
             }
-            catch
-            {
-                File.Delete(copy);
-                throw;
-            }
+
+            return copy;
+        }
+        catch
+        {
+            TryDelete(copy);
+            throw;
+        }
+
+        static FileStream CreateNew(string path) => new(path, FileMode.CreateNew, FileAccess.Write);
+    }
+
+    /// <summary>A short hidden file name, such as <c>.lb-1a2b3c4d.tmp</c>, that fits any file system's name limit.</summary>
+    private static string TempName(string kind) => $".{kind}-{Guid.NewGuid().ToString("N")[..8]}.tmp";
+
+    /// <summary>Deletes the file if it can, so a failed cleanup never hides the error being thrown.</summary>
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Best effort: a hidden temp file is left behind.
         }
     }
 

@@ -41,7 +41,9 @@ public abstract record ExportSource
         {
             if (IsWord(tokens[index], "INTO") && EndsExpression(tokens, index - 1))
             {
-                throw new ArgumentException("An export query can't use SELECT … INTO.", nameof(sql));
+                throw new ArgumentException(
+                    "An export query can't use SELECT … INTO. A field named into can't be told apart from the keyword here: write it as $.into, or put AS before it when it is an alias.",
+                    nameof(sql));
             }
         }
 
@@ -93,6 +95,8 @@ public abstract record ExportSource
 /// <item>CSV writes strings JSON-escaped, so quotes, backslashes and line breaks in them do not read
 /// back as they were. Nested documents, arrays, nulls and missing fields are written as <c>null</c>.</item>
 /// <item>CSV reads every value back as a string.</item>
+/// <item>An export query can read any file the user can read, through <c>$file({filename: …})</c> as
+/// its source, and a FIFO or a device there blocks the export until it ends.</item>
 /// <item>The CSV writer ends without a line break, and the reader drops a last row with no line
 /// break after it, so the Studio adds one on export and before import.</item>
 /// </list>
@@ -119,6 +123,10 @@ public static class TransferSql
         if (options.Format == TransferFormat.Json)
         {
             settings["pretty"] = options.Pretty;
+        }
+        else
+        {
+            settings["header"] = options.Header;
         }
 
         return $"SELECT $ INTO {File(settings)} FROM {from}";

@@ -65,6 +65,12 @@ public sealed record TransferOptions
         }
     } = DefaultDelimiter;
 
+    /// <summary>
+    /// For a CSV export, whether the first line names the fields. On by default; an import reads
+    /// the first line as the field names, so a file without one imports its first row as names.
+    /// </summary>
+    public bool Header { get; init; } = true;
+
     /// <summary>For a JSON export, whether to indent the documents.</summary>
     public bool Pretty { get; init; }
 

@@ -30,7 +30,7 @@ public sealed class TransferRunnerTests : IAsyncLifetime
         var query = TransferSql.Export(ExportSource.FromQuery("SELECT name FROM orders WHERE x = \"a\";"), "/data/out.csv", Csv);
 
         collection.Should().Be("""SELECT $ INTO $file({"filename":"/data/out.json","format":"json","encoding":"utf-8","pretty":true}) FROM orders""");
-        query.Should().Be("""SELECT $ INTO $file({"filename":"/data/out.csv","format":"csv","encoding":"utf-8","delimiter":","}) FROM $query("SELECT name FROM orders WHERE x = \u0022a\u0022")""");
+        query.Should().Be("""SELECT $ INTO $file({"filename":"/data/out.csv","format":"csv","encoding":"utf-8","delimiter":",","header":true}) FROM $query("SELECT name FROM orders WHERE x = \u0022a\u0022")""");
     }
 
     [Fact]
@@ -260,6 +260,7 @@ public sealed class TransferRunnerTests : IAsyncLifetime
     }
 
     [Fact]
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     public async Task A_csv_in_a_folder_that_is_not_writable_is_copied_to_the_temp_folder()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Unix folder permissions.");
@@ -279,6 +280,40 @@ public sealed class TransferRunnerTests : IAsyncLifetime
         {
             File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
+    }
+
+    [Fact]
+    public async Task A_file_with_a_name_at_the_length_limit_exports_and_imports()
+    {
+        await Seed("source", new BsonDocument { ["_id"] = 1, ["a"] = "x" });
+        var csv = _folder.File(new string('n', 251) + ".csv");
+        var runner = new TransferRunner(_database);
+
+        await runner.ExportAsync(ExportSource.FromCollection("source"), csv, Csv);
+        await File.WriteAllTextAsync(csv, "a\n1\n2", TestContext.Current.CancellationToken);
+        var imported = await runner.ImportAsync(csv, "copy", Csv);
+
+        imported.Should().Be(2);
+        Directory.GetFiles(Path.GetDirectoryName(csv)!, "*.tmp").Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_refused_into_says_how_to_name_a_field_into()
+    {
+        var source = () => ExportSource.FromQuery("SELECT a into FROM orders");
+
+        source.Should().Throw<ArgumentException>().WithMessage("*can't be told apart from the keyword*$.into*AS*");
+    }
+
+    [Fact]
+    public async Task A_csv_export_without_a_header_writes_only_the_rows()
+    {
+        await Seed("source", new BsonDocument { ["_id"] = 1, ["a"] = "x" });
+        var filename = _folder.File("rows.csv");
+
+        await new TransferRunner(_database).ExportAsync(ExportSource.FromCollection("source"), filename, Csv with { Header = false });
+
+        (await File.ReadAllTextAsync(filename, TestContext.Current.CancellationToken)).Should().Be($"1,\"x\"{Environment.NewLine}");
     }
 
     [Fact]
