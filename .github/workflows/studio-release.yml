@@ -90,7 +90,7 @@ jobs:
           if ! command -v xvfb-run >/dev/null; then
             sudo apt-get update && sudo apt-get install -y xvfb
           fi
-          xvfb-run -a .github/scripts/smoke-start.sh "$PUBLISH_DIR/PlainBytes.LiteDB.Studio"
+          xvfb-run -a .github/scripts/smoke-start.sh "$PUBLISH_DIR/PlainBytes.LiteDB.Studio" 10
       - name: Zip
         env:
           NAME: ${{ steps.version.outputs.name }}
@@ -102,3 +102,50 @@ jobs:
           path: ${{ steps.version.outputs.name }}.zip
           if-no-files-found: error
           retention-days: 7
+
+  # Starts the Windows and macOS zips on their own OS; linux-x64 is smoke-started in the publish job.
+  smoke:
+    name: smoke (${{ matrix.rid }})
+    needs: publish
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+            exe: PlainBytes.LiteDB.Studio.exe
+          - os: macos-latest
+            rid: osx-arm64
+            exe: PlainBytes.LiteDB.Studio
+    steps:
+      - name: Keep LF line endings
+        # Git on Windows runners converts to CRLF, which breaks the bash script.
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: studio-${{ matrix.rid }}
+          path: zip
+      - name: Unzip (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Expand-Archive -Path (Get-ChildItem zip/*.zip).FullName -DestinationPath app
+      - name: Unzip (macOS)
+        if: runner.os == 'macOS'
+        # ditto keeps the Unix mode bits, so the executable stays executable.
+        run: ditto -x -k zip/*.zip app
+      - name: Smoke start
+        shell: bash
+        env:
+          EXE: ${{ matrix.exe }}
+        run: |
+          exe="$(find app -mindepth 2 -maxdepth 2 -name "$EXE" -print -quit)"
+          test -n "$exe" || { echo "No $EXE in the zip" >&2; exit 1; }
+          if [[ "$RUNNER_OS" == macOS ]]; then xattr -l "$exe"; fi
+          .github/scripts/smoke-start.sh "$exe" 10
