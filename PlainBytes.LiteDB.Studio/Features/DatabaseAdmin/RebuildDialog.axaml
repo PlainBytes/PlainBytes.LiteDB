@@ -29,6 +29,10 @@
                            Classes="done"
                            Text="{Binding ResultText}"
                            IsVisible="{Binding HasResultText}" />
+                <TextBlock x:Name="NoticeText"
+                           Classes="notice"
+                           Text="{Binding Notice}"
+                           IsVisible="{Binding HasNotice}" />
                 <TextBlock x:Name="ErrorText"
                            Classes="error"
                            Text="{Binding Error}"

@@ -1,5 +1,5 @@
 <!--
-    The database admin dialogs. Included from their own Styles, so these selectors reach only them.
+    The database admin dialogs and the properties tab. Included from their own Styles, so these selectors reach only them.
     Spacing uses DynamicResource, since the Space tokens and the Thickness keys live in the
     application's resources.
 -->
@@ -30,6 +30,12 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
+    <!-- A partial success, such as a file rebuilt but opened with its old settings: plain ink, neither signal. -->
+    <Style Selector="TextBlock.notice">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
     <Style Selector="TextBlock.error">
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
@@ -41,5 +47,21 @@
         <Setter Property="Orientation" Value="Horizontal" />
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="Spacing" Value="{DynamicResource Space2}" />
+    </Style>
+
+    <!-- The properties tab: its toolbar buttons in a row, and the fields in one narrow column. -->
+    <Style Selector="StackPanel.properties-toolbar">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="{DynamicResource Space2}" />
+    </Style>
+    <Style Selector="StackPanel.properties">
+        <Setter Property="Spacing" Value="{DynamicResource Space4}" />
+        <Setter Property="Margin" Value="{DynamicResource DialogPadding}" />
+        <Setter Property="MaxWidth" Value="560" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="TextBox.properties-number">
+        <Setter Property="Width" Value="240" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 </Styles>

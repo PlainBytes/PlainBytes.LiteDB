@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -8,6 +10,7 @@ using Avalonia.VisualTree;
 using AwesomeAssertions;
 using PlainBytes.LiteDB.Studio.Features.DatabaseAdmin;
 using PlainBytes.LiteDB.Studio.Services;
+using PlainBytes.LiteDB.Studio.Shell;
 using PlainBytes.LiteDB.Studio.Tests.Services;
 using Xunit;
 
@@ -188,6 +191,7 @@ public sealed class RebuildDialogTests : IAsyncLifetime
         finally
         {
             running.TrySetResult(new RebuildResult(RebuildOutcome.Rebuilt));
+            Dispatcher.UIThread.RunJobs();
             dialog.Close();
         }
     }
@@ -209,6 +213,123 @@ public sealed class RebuildDialogTests : IAsyncLifetime
         finally
         {
             dialog.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_file_rebuilt_but_opened_with_its_old_settings_shows_in_plain_ink()
+    {
+        var message = $"{DatabaseRebuilder.RebuiltWithOldOptionsMessage} The new settings were refused.";
+        var (dialog, viewModel) = await ShowAsync(rebuild: _ => Task.FromResult(
+            new RebuildResult(RebuildOutcome.RebuiltReopenedWithOldOptions, message, _folder.File("data-backup.db"))));
+        try
+        {
+            await viewModel.RebuildCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+
+            var notice = Find<TextBlock>(dialog, "NoticeText");
+            notice.IsEffectivelyVisible.Should().BeTrue();
+            notice.Text.Should().Be(message);
+            notice.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("InkBrush")!).Color);
+            Find<TextBlock>(dialog, "ErrorText").IsVisible.Should().BeFalse();
+            Find<TextBlock>(dialog, "ResultText").IsVisible.Should().BeFalse();
+            Find<TextBlock>(dialog, "BackupText").Text.Should().Be("The old file is kept as data-backup.db, next to the database.");
+            Find<Button>(dialog, "CancelButton").Content.Should().Be("Close");
+        }
+        finally
+        {
+            dialog.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Escape_closes_the_dialog_unless_the_rebuild_runs()
+    {
+        var running = new TaskCompletionSource<RebuildResult>();
+        var (dialog, viewModel) = await ShowAsync(rebuild: _ => running.Task);
+        var closed = false;
+        dialog.Closed += (_, _) => closed = true;
+        try
+        {
+            var rebuild = viewModel.RebuildCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            closed.Should().BeFalse();
+
+            running.SetResult(new RebuildResult(RebuildOutcome.RefusedByCloseGuard, DatabaseRebuilder.CloseRefusedMessage));
+            await rebuild;
+            Dispatcher.UIThread.RunJobs();
+
+            dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            closed.Should().BeTrue();
+        }
+        finally
+        {
+            running.TrySetResult(new RebuildResult(RebuildOutcome.Rebuilt));
+            Dispatcher.UIThread.RunJobs();
+            dialog.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Without_a_main_window_the_dialog_refuses_to_show()
+    {
+        var file = _folder.CreateDatabase("data.db", null, "people");
+        _service = new DatabaseService(new ConnectionOptions(file));
+        await _service.OpenAsync();
+        var viewModel = new RebuildViewModel(_service, _ => Task.FromResult(new RebuildResult(RebuildOutcome.Rebuilt)));
+
+        var show = () => new WindowDatabaseAdminDialogs(() => null).RebuildAsync(viewModel);
+
+        (await show.Should().ThrowAsync<InvalidOperationException>()).WithMessage(WindowDatabaseAdminDialogs.NoOwnerMessage);
+    }
+
+    [AvaloniaFact]
+    public async Task The_main_window_does_not_close_while_the_modal_rebuild_runs()
+    {
+        var file = _folder.CreateDatabase("data.db", null, "people");
+        var running = new TaskCompletionSource<RebuildResult>();
+        var shell = new MainWindowViewModel([]);
+        var owner = new MainWindow { DataContext = shell };
+        owner.Show();
+        var ownerClosed = false;
+        owner.Closed += (_, _) => ownerClosed = true;
+        try
+        {
+            await shell.OpenAsync(new ConnectionOptions(file));
+            Dispatcher.UIThread.RunJobs();
+            var database = shell.Workspace.Databases.Should().ContainSingle().Subject.Database;
+            var viewModel = new RebuildViewModel(database, _ => running.Task);
+            var shown = new WindowDatabaseAdminDialogs(() => owner).RebuildAsync(viewModel);
+            Dispatcher.UIThread.RunJobs();
+            var dialog = owner.OwnedWindows.Should().ContainSingle().Which.Should().BeOfType<RebuildDialog>().Subject;
+            await UiWait.UntilAsync(() => !viewModel.IsLoading);
+
+            var rebuild = viewModel.RebuildCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            owner.Close();
+            Dispatcher.UIThread.RunJobs();
+
+            ownerClosed.Should().BeFalse();
+            dialog.IsVisible.Should().BeTrue();
+            // The shutdown did not start: it would have closed the database.
+            database.IsOpen.Should().BeTrue();
+            shell.Workspace.Databases.Should().ContainSingle().Which.Database.Should().BeSameAs(database);
+
+            running.SetResult(new RebuildResult(RebuildOutcome.Rebuilt));
+            await rebuild;
+            viewModel.CloseCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            await shown;
+        }
+        finally
+        {
+            running.TrySetResult(new RebuildResult(RebuildOutcome.Rebuilt));
+            Dispatcher.UIThread.RunJobs();
+            owner.Close();
+            await shell.ShutdownAsync();
         }
     }
 

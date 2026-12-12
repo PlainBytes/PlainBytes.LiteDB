@@ -435,9 +435,10 @@ public static class RebuildFilePlanner
         }
         else if (backup)
         {
-            if (temp)
+            if (temp && !log)
             {
-                // Finish the swap. The log backup stays: the rebuilt file holds its pages.
+                // Finish the swap. The log backup stays: the rebuilt file holds its pages. A log at
+                // the data file's log path would open with the rebuilt file, so not with one there.
                 plan.Add(Repair(RebuildFileState.Rebuilt, new RebuildFileMove(files.Temp, files.Data)));
             }
 

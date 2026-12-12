@@ -1,7 +1,6 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using PlainBytes.LiteDB.Studio.Features.FileStorage;
 using PlainBytes.LiteDB.Studio.Features.OpenDatabase;
 using PlainBytes.LiteDB.Studio.Services;
 
@@ -207,6 +206,16 @@ public sealed partial class RebuildViewModel : ObservableObject
 
     public bool HasResultText => ResultText is not null;
 
+    /// <summary>
+    /// What a rebuild that only partly worked did, in words, or null: the file was rebuilt but
+    /// opened with its old settings. Neither a success nor a failure, so it shows in plain ink.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    public partial string? Notice { get; private set; }
+
+    public bool HasNotice => Notice is not null;
+
     /// <summary>The last rebuild's result, or null before one ran.</summary>
     public RebuildResult? Result { get; private set; }
 
@@ -260,8 +269,8 @@ public sealed partial class RebuildViewModel : ObservableObject
 
         var size = result.SavedBytes switch
         {
-            > 0 and var saved => $" It is {FileStorageViewModel.FormatSize(saved)} smaller.",
-            < 0 and var grown => $" It is {FileStorageViewModel.FormatSize(-grown)} larger.",
+            > 0 and var saved => $" It is {FormatSize(saved)} smaller.",
+            < 0 and var grown => $" It is {FormatSize(-grown)} larger.",
             _ => string.Empty,
         };
         return $"The database was rebuilt.{size}";
@@ -279,6 +288,7 @@ public sealed partial class RebuildViewModel : ObservableObject
         var request = BuildRequest();
         Error = null;
         ResultText = null;
+        Notice = null;
         RebuildResult? result = null;
         IsBusy = true;
         try
@@ -316,6 +326,10 @@ public sealed partial class RebuildViewModel : ObservableObject
         {
             ResultText = Describe(result);
         }
+        else if (result.Outcome == RebuildOutcome.RebuiltReopenedWithOldOptions)
+        {
+            Notice = Describe(result);
+        }
         else
         {
             Error = Describe(result);
@@ -324,6 +338,28 @@ public sealed partial class RebuildViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(IsIdle))]
     private void Close() => CloseRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>A size in bytes in words, such as "512 B" or "12.4 MB", in units of 1,024.</summary>
+    private static string FormatSize(long bytes)
+    {
+        string[] units = ["KB", "MB", "GB", "TB", "PB"];
+        if (bytes < 1024)
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"{bytes} B");
+        }
+
+        // The unit is chosen after rounding, so 1,048,575 bytes shows as 1.0 MB, not 1024.0 KB.
+        var size = bytes / 1024.0;
+        var unit = 0;
+        while (Math.Round(size, 1, MidpointRounding.AwayFromZero) >= 1024 && unit < units.Length - 1)
+        {
+            size /= 1024;
+            unit++;
+        }
+
+        var rounded = Math.Round(size, 1, MidpointRounding.AwayFromZero);
+        return string.Create(CultureInfo.InvariantCulture, $"{rounded:0.0} {units[unit]}");
+    }
 
     private bool CanRebuild() => !IsBusy && !IsDone && !IsLoading;
 

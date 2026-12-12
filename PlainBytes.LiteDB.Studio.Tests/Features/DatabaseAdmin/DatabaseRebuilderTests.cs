@@ -371,7 +371,8 @@ public sealed class DatabaseRebuilderTests : IDisposable
     [InlineData("B T LB", "Rebuilt:T>D|Unchanged:LB>L,B>D")]
     [InlineData("B", "Unchanged:B>D")]
     [InlineData("B LB", "Unchanged:LB>L,B>D")]
-    [InlineData("B T LB L", "Rebuilt:T>D")]
+    // A log next to its backup belongs to neither file: whichever took the data path would open with it.
+    [InlineData("B T LB L", "")]
     [InlineData("B LB L", "")]
     // A log at the data file's log path without its backup is a stray: whichever file took the
     // data path would open with it, so trust nothing.
