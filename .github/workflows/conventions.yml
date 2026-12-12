@@ -1,0 +1,26 @@
+# Checks the pull request title, branch name and release label against the
+# PlainBytes git conventions. Needs .github/scripts/check-conventions.mjs from
+# the git-conventions skill. Pull requests opened by bots are skipped.
+name: Conventions
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  conventions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+      - name: Check title, branch and labels
+        env:
+          CONVENTIONS_TITLE: ${{ github.event.pull_request.title }}
+          CONVENTIONS_BRANCH: ${{ github.event.pull_request.head.ref }}
+          CONVENTIONS_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          CONVENTIONS_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: node .github/scripts/check-conventions.mjs

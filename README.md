@@ -170,6 +170,10 @@ LiteDB is digitally signed courtesy of [SignPath](https://www.signpath.io)
     <img src="https://about.signpath.io/assets/signpath-logo.svg" width="150">
 </a>
 
+## Contributing
+
+Run `git config core.hooksPath .githooks` once after cloning, so commit messages and pre-commit checks follow the PlainBytes git conventions. Pull requests need exactly one release label: `breaking`, `feature`, `fix`, `docs`, `dependencies` or `skip-changelog`.
+
 ## License
 
 [MIT](http://opensource.org/licenses/MIT)
