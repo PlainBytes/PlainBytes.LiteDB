@@ -1,6 +1,7 @@
 using PlainBytes.LiteDB.Studio.Features.CollectionBrowser;
 using PlainBytes.LiteDB.Studio.Features.FileStorage;
 using PlainBytes.LiteDB.Studio.Features.OpenDatabase;
+using PlainBytes.LiteDB.Studio.Features.SqlEditor;
 using PlainBytes.LiteDB.Studio.Features.Workspace;
 
 namespace PlainBytes.LiteDB.Studio.Features;
@@ -16,5 +17,6 @@ public static class FeatureRegistrations
         new WorkspaceFeature(),
         new CollectionBrowserFeature(),
         new FileStorageFeature(),
+        new SqlEditorFeature(),
     ];
 }

@@ -162,7 +162,7 @@ public sealed class StudioRegistry : IStudioRegistrar
     private readonly Dictionary<string, DocumentRegistration> _documents = new(StringComparer.Ordinal);
 
     /// <summary>The fixed order of the well-known top-level menus. Other menus follow in registration order.</summary>
-    public static IReadOnlyList<string> MenuOrder { get; } = ["File", "Edit", "View", "Tools", "Help"];
+    public static IReadOnlyList<string> MenuOrder { get; } = ["File", "Edit", "View", "Query", "Tools", "Help"];
 
     /// <summary>Registers the features in order. A feature that throws stops the registration.</summary>
     public StudioRegistry(IEnumerable<IStudioFeature> features)
