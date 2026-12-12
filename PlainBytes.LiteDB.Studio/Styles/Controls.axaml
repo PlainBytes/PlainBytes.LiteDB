@@ -14,6 +14,17 @@
             <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
             <StaticResource x:Key="TabItemHeaderFontSize" ResourceKey="TypeLabelSize" />
             <StaticResource x:Key="TabItemHeaderThemeFontWeight" ResourceKey="TypeLabelWeight" />
+            <!-- Indigo tints for hovered and selected rows, so ink text stays readable on them. -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="IndigoHoverBrush" Color="{DynamicResource Indigo}" Opacity="0.06" />
+                    <SolidColorBrush x:Key="IndigoSelectedBrush" Color="{DynamicResource Indigo}" Opacity="0.14" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="IndigoHoverBrush" Color="{DynamicResource Indigo}" Opacity="0.10" />
+                    <SolidColorBrush x:Key="IndigoSelectedBrush" Color="{DynamicResource Indigo}" Opacity="0.24" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
     </Styles.Resources>
 
@@ -94,10 +105,21 @@
         <Setter Property="FontSize" Value="{StaticResource TypeCodeSize}" />
         <Setter Property="FontWeight" Value="{StaticResource TypeCodeWeight}" />
     </Style>
+    <Style Selector="SelectableTextBlock.code">
+        <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeCodeSize}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeCodeWeight}" />
+    </Style>
     <Style Selector="TextBox.code">
         <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
         <Setter Property="FontSize" Value="{StaticResource TypeCodeSize}" />
         <Setter Property="FontWeight" Value="{StaticResource TypeCodeWeight}" />
+    </Style>
+    <!-- Data values in a table, such as numbers, ids and dates: version mono type. -->
+    <Style Selector="TextBlock.mono">
+        <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeVersionSize}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeVersionWeight}" />
     </Style>
     <Style Selector="TextBlock.version">
         <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
@@ -264,6 +286,67 @@
     </Style>
     <Style Selector="TabStripItem:selected /template/ Border#PART_SelectedPipe">
         <Setter Property="Background" Value="{DynamicResource IndigoBrush}" />
+    </Style>
+
+    <!-- A toolbar over a document's content: a surface strip with a 1px line edge below. -->
+    <Style Selector="Border.toolbar">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="{DynamicResource ToolbarPadding}" />
+    </Style>
+
+    <!-- Tables: label type for heads, hairlines between rows, no zebra fills and no outer box. -->
+    <Style Selector="DataGrid">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+        <Setter Property="GridLinesVisibility" Value="Horizontal" />
+        <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="RowBackground" Value="Transparent" />
+    </Style>
+    <Style Selector="DataGridRow">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="DataGridRow:pointerover /template/ Rectangle#BackgroundRectangle">
+        <Setter Property="Fill" Value="{DynamicResource IndigoHoverBrush}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
+        <Setter Property="Fill" Value="{DynamicResource IndigoSelectedBrush}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="DataGridColumnHeader">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeLabelSize}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeLabelLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeLabelWeight}" />
+    </Style>
+
+    <!-- The JSON view of results: mono blocks with a hairline between them. -->
+    <Style Selector="ListBox.json">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ListBox.json > ListBoxItem">
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="{DynamicResource JsonEntryPadding}" />
+    </Style>
+    <Style Selector="ListBox.json > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource IndigoHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+    <Style Selector="ListBox.json > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource IndigoSelectedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+
+    <!-- A message in place of a document's content, such as a loading state. -->
+    <Style Selector="TextBlock.message">
+        <Setter Property="Margin" Value="{DynamicResource MessagePadding}" />
     </Style>
 
     <!-- Splitters are hairlines. -->

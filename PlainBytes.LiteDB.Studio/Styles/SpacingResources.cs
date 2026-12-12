@@ -38,6 +38,10 @@ public static class SpacingResources
         resources["BannerPadding"] = new Thickness(space4, space2);
         resources["BannerLabelMargin"] = new Thickness(0, 0, space3, 0);
         resources["OptionMargin"] = new Thickness(0, 0, space4, 0);
+        resources["ToolbarPadding"] = new Thickness(space3, space2);
+        resources["ToolbarItemMargin"] = new Thickness(0, 0, space3, 0);
+        resources["JsonEntryPadding"] = new Thickness(space3, space2);
+        resources["MessagePadding"] = new Thickness(space4, space3);
         resources["FocusRingThickness"] = new Thickness(focus);
         // The ring sits FocusWidth out from the control: its offset plus its own width.
         resources["FocusRingMargin"] = new Thickness(-2 * focus);

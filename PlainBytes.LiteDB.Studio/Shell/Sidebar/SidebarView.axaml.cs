@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 
 namespace PlainBytes.LiteDB.Studio.Shell.Sidebar;
@@ -11,6 +12,8 @@ public partial class SidebarView : UserControl
     {
         InitializeComponent();
         Tree.ContextRequested += OnContextRequested;
+        Tree.DoubleTapped += OnDoubleTapped;
+        Tree.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
     }
 
     /// <summary>
@@ -41,5 +44,43 @@ public partial class SidebarView : UserControl
 
         e.Handled = true;
         menu.Open(item);
+    }
+
+    /// <summary>Runs the double-clicked node's default action, if it has one.</summary>
+    private void OnDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if ((e.Source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true) is { DataContext: SidebarItemViewModel model }
+            && RunDefault(model))
+        {
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Runs the selected node's default action on Enter, if it has one, before the tree handles the key.</summary>
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter
+            && e.KeyModifiers == KeyModifiers.None
+            && DataContext is SidebarViewModel { SelectedItem: SidebarItemViewModel model }
+            && RunDefault(model))
+        {
+            e.Handled = true;
+        }
+    }
+
+    private bool RunDefault(SidebarItemViewModel model)
+    {
+        if (DataContext is not SidebarViewModel sidebar
+            || model.Node is not { } node
+            || sidebar.GetDefault(node) is not { } command)
+        {
+            return false;
+        }
+
+        sidebar.SelectedItem = model;
+
+        // The shell's command shows what the action throws in the error banner.
+        command.Execute(null);
+        return true;
     }
 }

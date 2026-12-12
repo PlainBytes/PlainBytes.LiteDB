@@ -50,11 +50,17 @@ public interface IStudioRegistrar
     /// Whether the item is enabled for the node, for example not on a read-only database. Checked when
     /// the context menu opens. Null means always.
     /// </param>
+    /// <param name="isDefault">
+    /// Whether the item is also the node's default action, run when the node is double-clicked or
+    /// Enter is pressed on it. Of the default items that apply to a node and can execute, the first
+    /// registered runs. A node without one keeps the tree's own behaviour.
+    /// </param>
     void AddSidebarContext(
         Func<SidebarNode, bool> appliesTo,
         string header,
         Func<StudioContext, Task> execute,
-        Func<StudioContext, bool>? canExecute = null);
+        Func<StudioContext, bool>? canExecute = null,
+        bool isDefault = false);
 
     /// <summary>
     /// Adds a kind of document that any feature can open by name with
@@ -143,7 +149,8 @@ public sealed record SidebarContextRegistration(
     Func<SidebarNode, bool> AppliesTo,
     string Header,
     Func<StudioContext, Task> Execute,
-    Func<StudioContext, bool>? CanExecute);
+    Func<StudioContext, bool>? CanExecute,
+    bool IsDefault = false);
 
 public sealed record DocumentRegistration(string Kind, Func<StudioContext, IDocument> Create);
 
@@ -231,13 +238,14 @@ public sealed class StudioRegistry : IStudioRegistrar
         Func<SidebarNode, bool> appliesTo,
         string header,
         Func<StudioContext, Task> execute,
-        Func<StudioContext, bool>? canExecute = null)
+        Func<StudioContext, bool>? canExecute = null,
+        bool isDefault = false)
     {
         ArgumentNullException.ThrowIfNull(appliesTo);
         ArgumentException.ThrowIfNullOrWhiteSpace(header);
         ArgumentNullException.ThrowIfNull(execute);
 
-        _sidebarContexts.Add(new SidebarContextRegistration(appliesTo, header, execute, canExecute));
+        _sidebarContexts.Add(new SidebarContextRegistration(appliesTo, header, execute, canExecute, isDefault));
     }
 
     public void AddDocument(string kind, Func<StudioContext, IDocument> create)

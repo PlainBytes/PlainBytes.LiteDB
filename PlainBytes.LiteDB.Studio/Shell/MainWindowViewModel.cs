@@ -33,7 +33,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IStudioShell
     public MainWindowViewModel(IEnumerable<IStudioFeature> features)
     {
         DocumentHost = new DocumentHostViewModel(ReportError);
-        Sidebar = new SidebarViewModel(Workspace, GetSidebarContext);
+        Sidebar = new SidebarViewModel(Workspace, GetSidebarContext, GetSidebarDefault);
         Registry = new StudioRegistry(features, (feature, ex) =>
             ShowError($"The {feature.GetType().Name} feature could not be loaded. {ex.Message}"));
         Menus = BuildMenus(Registry.Menus);
@@ -274,6 +274,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IStudioShell
                 return new MenuItemViewModel(registration.Header, Command(registration.Execute, registration.CanExecute, () => context));
             })
             .ToList();
+    }
+
+    /// <summary>
+    /// The node's default action: the first registered default context item that applies to the
+    /// node and can execute, or null. What it throws shows in the error banner.
+    /// </summary>
+    public IAsyncRelayCommand? GetSidebarDefault(SidebarNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+
+        var context = new StudioContext(this, node);
+        var registration = Registry.SidebarContexts.FirstOrDefault(registration =>
+            registration.IsDefault
+            && registration.AppliesTo(node)
+            && (registration.CanExecute?.Invoke(context) ?? true));
+        return registration is null ? null : Command(registration.Execute, null, () => context);
     }
 
     public void InvalidateCommands()
