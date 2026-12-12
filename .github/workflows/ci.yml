@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  dotnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          # The projects target net10.0 and net11.0; global.json rolls forward to the latest major.
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Restore
+        run: dotnet restore
+      - name: Build (Release)
+        run: dotnet build --configuration Release --no-restore
+      - name: Test (Release)
+        run: dotnet test --configuration Release --no-build
+      - name: Test (Debug, includes Internals tests)
+        run: dotnet test --configuration Debug

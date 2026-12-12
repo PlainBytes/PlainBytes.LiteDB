@@ -1,0 +1,12 @@
+# Findings in upstream LiteDB history: test database passwords, a sample app and an old Visual Studio
+# config, all public before this fork. Listed by fingerprint so any new finding still fails the scan.
+663f7490feb78ee28968abb27d72e9537ddcb4b4:LiteDB.Tests/Engine/Rebuild_Loop_Tests.cs:generic-api-key:26
+f23f14c53e934e14d8cfd0f10a1d78d21b3b3deb:LiteDB.Tests/Issues/Issue2417_Tests.cs:generic-api-key:63
+8e02498d58119f66442516881331523bfee6322f:ConsoleApp1/Program.cs:generic-api-key:7
+8e02498d58119f66442516881331523bfee6322f:LiteDB.Tests/Engine/Rebuild_Crash_Tests.cs:generic-api-key:24
+9aefad3baef78fa090fd3be14c1735361655476a:ConsoleApp1/Program.cs:generic-api-key:4
+9aefad3baef78fa090fd3be14c1735361655476a:ConsoleApp1/Tests/UserTest.cs:generic-api-key:4
+dfaeb93f918ffb14f5c6dc65624182334f88ebb8:ConsoleApp1/Program.cs:generic-api-key:4
+939d6a915edb0e9302d5ba91c206dae225f25387:LiteDB.CorruptionTest/Program.cs:generic-api-key:17
+a32aa084e4502d78bfb41c3f3a8f772810e534fd:LiteDB.Tests/Database/ConnectionString_Tests.cs:generic-api-key:44
+e29a3350c5740094271d1dc6ec4b2a3d6ad8c79e:.vs/config/applicationhost.config:generic-api-key:127
