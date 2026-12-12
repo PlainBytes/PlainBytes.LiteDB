@@ -1,0 +1,176 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:od="using:PlainBytes.LiteDB.Studio.Features.OpenDatabase"
+        x:Class="PlainBytes.LiteDB.Studio.Features.OpenDatabase.OpenDatabaseDialog"
+        x:DataType="od:OpenDatabaseViewModel"
+        Title="{Binding Title}"
+        Icon="/Assets/app-icon.png"
+        Width="760"
+        SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+    <Window.Styles>
+        <Style Selector="StackPanel.field">
+            <Setter Property="Spacing" Value="{StaticResource Space1}" />
+        </Style>
+        <Style Selector="TextBlock.hint">
+            <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </Window.Styles>
+
+    <Border Classes="dialog">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Spacing="{StaticResource Space3}">
+                <TextBlock x:Name="ErrorText"
+                           Classes="error"
+                           Text="{Binding ErrorMessage}"
+                           IsVisible="{Binding HasError}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{StaticResource Space2}">
+                    <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+                    <Button x:Name="OpenButton"
+                            Classes="primary"
+                            Content="{Binding ActionText}"
+                            Command="{Binding OpenCommand}"
+                            IsDefault="True" />
+                </StackPanel>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,Auto,240" Margin="{DynamicResource DialogSectionMargin}">
+                <StackPanel Grid.Column="0" Spacing="{StaticResource Space4}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="OpenModeRadio"
+                                     Classes="segment"
+                                     GroupName="Mode"
+                                     Content="Open an existing file"
+                                     IsChecked="{Binding IsOpenMode}" />
+                        <RadioButton x:Name="CreateModeRadio"
+                                     Classes="segment"
+                                     GroupName="Mode"
+                                     Content="Create a new file"
+                                     IsChecked="{Binding IsCreateMode}" />
+                    </StackPanel>
+
+                    <StackPanel Classes="field">
+                        <TextBlock Classes="label" Text="File" />
+                        <DockPanel>
+                            <Button x:Name="BrowseButton"
+                                    DockPanel.Dock="Right"
+                                    Margin="{DynamicResource InlineButtonMargin}"
+                                    Content="Browse…"
+                                    Command="{Binding BrowseCommand}" />
+                            <TextBox x:Name="FilenameBox" Text="{Binding Filename}" />
+                        </DockPanel>
+                    </StackPanel>
+
+                    <StackPanel Classes="field">
+                        <TextBlock Classes="label" Text="Password" />
+                        <TextBox x:Name="PasswordBox" PasswordChar="•" Text="{Binding Password}" />
+                        <TextBlock Classes="hint" Text="Leave it empty for a file without a password. The Studio never stores it." />
+                    </StackPanel>
+
+                    <StackPanel Classes="field">
+                        <TextBlock Classes="label" Text="Connection" />
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="DirectRadio"
+                                         Classes="segment"
+                                         GroupName="Connection"
+                                         Content="Direct"
+                                         IsChecked="{Binding IsDirect}" />
+                            <RadioButton x:Name="SharedRadio"
+                                         Classes="segment"
+                                         GroupName="Connection"
+                                         Content="Shared"
+                                         IsChecked="{Binding IsShared}" />
+                        </StackPanel>
+                        <TextBlock Classes="hint" Text="Shared lets other programs use the file at the same time, but runs more slowly." />
+                    </StackPanel>
+
+                    <StackPanel Spacing="{StaticResource Space1}">
+                        <CheckBox x:Name="ReadOnlyCheck"
+                                  Content="Open read-only"
+                                  IsChecked="{Binding ReadOnly}"
+                                  IsVisible="{Binding IsOpenMode}" />
+                        <CheckBox x:Name="UpgradeCheck"
+                                  Content="Upgrade a file from LiteDB 4"
+                                  IsChecked="{Binding Upgrade}"
+                                  IsEnabled="{Binding CanWrite}" />
+                        <CheckBox x:Name="AutoRebuildCheck"
+                                  Content="Rebuild the file if it is damaged"
+                                  IsChecked="{Binding AutoRebuild}"
+                                  IsEnabled="{Binding CanWrite}" />
+                    </StackPanel>
+
+                    <TextBlock x:Name="NewFileOnlyHint"
+                               Classes="hint"
+                               IsVisible="{Binding IsOpenMode}"
+                               Text="The collation and the initial size are set when a database is created. Choose Create a new file to set them." />
+
+                    <StackPanel x:Name="NewFileOptions" Spacing="{StaticResource Space4}" IsVisible="{Binding IsCreateMode}">
+                        <StackPanel Classes="field">
+                            <TextBlock Classes="label" Text="Collation culture" />
+                            <AutoCompleteBox x:Name="CollationCultureBox"
+                                             ItemsSource="{Binding Cultures}"
+                                             Text="{Binding CollationCulture, Mode=TwoWay}"
+                                             FilterMode="StartsWithOrdinal"
+                                             MinimumPrefixLength="1" />
+                            <TextBlock Classes="hint" Text="Leave it empty to use the current culture, ignoring case." />
+                        </StackPanel>
+
+                        <StackPanel Classes="field" IsEnabled="{Binding CanSetCompareOptions}">
+                            <TextBlock Classes="label" Text="Compare options" />
+                            <WrapPanel>
+                                <CheckBox x:Name="IgnoreCaseCheck" Content="Ignore case" IsChecked="{Binding IgnoreCase}" Margin="{DynamicResource OptionMargin}" />
+                                <CheckBox x:Name="OrdinalCheck" Content="Compare by character code" IsChecked="{Binding Ordinal}" Margin="{DynamicResource OptionMargin}" />
+                                <CheckBox x:Name="IgnoreNonSpaceCheck" Content="Ignore accents" IsChecked="{Binding IgnoreNonSpace}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
+                                <CheckBox x:Name="IgnoreSymbolsCheck" Content="Ignore symbols" IsChecked="{Binding IgnoreSymbols}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
+                                <CheckBox x:Name="IgnoreKanaTypeCheck" Content="Ignore kana type" IsChecked="{Binding IgnoreKanaType}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
+                                <CheckBox x:Name="IgnoreWidthCheck" Content="Ignore width" IsChecked="{Binding IgnoreWidth}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
+                                <CheckBox x:Name="StringSortCheck" Content="Sort hyphens and apostrophes as symbols" IsChecked="{Binding StringSort}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
+                            </WrapPanel>
+                        </StackPanel>
+
+                        <StackPanel Classes="field">
+                            <TextBlock Classes="label" Text="Initial size" />
+                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
+                                <TextBox x:Name="InitialSizeBox" Width="120" Text="{Binding InitialSizeText}" />
+                                <ComboBox x:Name="InitialSizeUnitBox"
+                                          ItemsSource="{Binding Units}"
+                                          SelectedItem="{Binding InitialSizeUnit}" />
+                            </StackPanel>
+                            <TextBlock Classes="hint" Text="A multiple of 8 KB. Leave it empty to let the file grow as needed." />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+
+                <Border Grid.Column="1" Width="1" Margin="{DynamicResource DialogDividerMargin}" Background="{DynamicResource LineBrush}" />
+
+                <DockPanel Grid.Column="2">
+                    <Border Classes="panel-header" DockPanel.Dock="Top">
+                        <TextBlock Text="Recent files" />
+                    </Border>
+                    <TextBlock x:Name="NoRecentFiles"
+                               DockPanel.Dock="Top"
+                               Classes="hint"
+                               Margin="{DynamicResource PanelHeaderPadding}"
+                               Text="No recent files."
+                               IsVisible="{Binding !RecentFiles.Count}" />
+                    <ListBox x:Name="RecentList"
+                             ItemsSource="{Binding RecentFiles}"
+                             SelectedItem="{Binding SelectedRecentFile}"
+                             Background="Transparent">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="od:RecentFileItem">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="muted" Text="{Binding Folder}" TextTrimming="PathSegmentEllipsis" ToolTip.Tip="{Binding Options.Filename}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Grid>
+        </DockPanel>
+    </Border>
+</Window>

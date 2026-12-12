@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:preview="using:PlainBytes.LiteDB.Studio.Features.CollectionPreview"
+             x:Class="PlainBytes.LiteDB.Studio.Features.CollectionPreview.CollectionPreviewView"
+             x:DataType="preview:CollectionPreviewViewModel">
+    <Panel>
+        <TextBlock x:Name="Loading"
+                   Classes="message muted"
+                   Text="{x:Static preview:CollectionPreviewViewModel.LoadingText}"
+                   IsVisible="{Binding IsLoading}" />
+        <TextBlock x:Name="Error"
+                   Classes="message error"
+                   Text="{Binding Error}"
+                   IsVisible="{Binding HasError}" />
+        <ContentControl x:Name="Results"
+                        Content="{Binding Results}"
+                        IsVisible="{Binding IsLoaded}" />
+    </Panel>
+</UserControl>
