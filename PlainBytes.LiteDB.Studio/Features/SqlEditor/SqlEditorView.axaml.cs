@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
 using AvaloniaEdit;
 using AvaloniaEdit.Editing;
@@ -13,6 +14,8 @@ public partial class SqlEditorView : UserControl
 {
     private SqlEditorViewModel? _viewModel;
     private bool _syncing;
+    private bool _attached;
+    private bool _subscribed;
 
     public SqlEditorView()
     {
@@ -31,18 +34,52 @@ public partial class SqlEditorView : UserControl
     {
         base.OnDataContextChanged(e);
 
-        if (_viewModel is not null)
+        Unsubscribe();
+        _viewModel = DataContext as SqlEditorViewModel;
+        if (_attached)
+        {
+            Subscribe();
+        }
+
+        ShowText();
+    }
+
+    /// <summary>
+    /// The host keeps views alive, so the view only listens to its view model while it is in the
+    /// visual tree, and catches up with the text when it is attached again.
+    /// </summary>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _attached = true;
+        Subscribe();
+        ShowText();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _attached = false;
+        Unsubscribe();
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void Subscribe()
+    {
+        if (_viewModel is not null && !_subscribed)
+        {
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _subscribed = true;
+        }
+    }
+
+    private void Unsubscribe()
+    {
+        if (_viewModel is not null && _subscribed)
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         }
 
-        _viewModel = DataContext as SqlEditorViewModel;
-        if (_viewModel is not null)
-        {
-            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-        }
-
-        ShowText();
+        _subscribed = false;
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

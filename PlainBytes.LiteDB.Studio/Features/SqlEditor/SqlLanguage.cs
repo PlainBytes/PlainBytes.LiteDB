@@ -96,6 +96,29 @@ public static class SqlLanguage
         return name;
     }
 
-    /// <summary>The query that opens on a collection: its first 100 documents.</summary>
-    public static string SelectFirst(string collection) => $"SELECT $ FROM {Collection(collection)} LIMIT 100;";
+    /// <summary>
+    /// The $system collections that read nothing without a parameter, such as
+    /// <c>$file('data.json')</c> or <c>$query('SELECT ...')</c>.
+    /// </summary>
+    public static IReadOnlyList<string> ParameterCollections { get; } = ["$file", "$query"];
+
+    private static readonly Dictionary<string, string> ParameterExamples = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["$file"] = "'data.json'",
+        ["$query"] = "'SELECT $ FROM collection'",
+    };
+
+    /// <summary>Whether the collection is a $system collection that needs a parameter to read.</summary>
+    public static bool NeedsParameter(string collection) =>
+        ParameterCollections.Contains(collection, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The query that opens on a collection: its first 100 documents. On a $system collection that
+    /// needs a parameter it is an example, commented out so that running it as it is does nothing.
+    /// </summary>
+    public static string SelectFirst(string collection) =>
+        NeedsParameter(collection)
+            ? $"-- {Collection(collection)} needs a parameter: fill it in and remove the --\n"
+              + $"-- SELECT $ FROM {collection}({ParameterExamples[collection]});"
+            : $"SELECT $ FROM {Collection(collection)} LIMIT 100;";
 }

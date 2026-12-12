@@ -9,7 +9,7 @@ namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 /// <summary>
 /// LiteDB SQL highlighting, built in code from <see cref="SqlLanguage"/>: keywords, strings,
 /// numbers, <c>@</c> parameters and <c>--</c> comments. The colours are the style tokens, looked
-/// up on the editor, so they follow the theme.
+/// up on the editor, so they follow the theme. Strings are the one magenta accent; numbers stay ink.
 /// </summary>
 public sealed class SqlHighlighting : IHighlightingDefinition
 {
@@ -25,7 +25,7 @@ public sealed class SqlHighlighting : IHighlightingDefinition
     {
         var keyword = Color(KeywordColor, "IndigoBrush");
         var text = Color(StringColor, "MagentaBrush");
-        var number = Color(NumberColor, "MagentaBrush");
+        var number = Color(NumberColor, "InkBrush");
         var parameter = Color(ParameterColor, "IndigoBrush");
         var comment = Color(CommentColor, "InkMutedBrush");
         _colors = new[] { keyword, text, number, parameter, comment }.ToDictionary(color => color.Name, StringComparer.Ordinal);

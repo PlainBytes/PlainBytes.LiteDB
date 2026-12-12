@@ -75,14 +75,14 @@ public sealed class SqlHighlightingTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void The_editor_draws_a_keyword_in_indigo()
+    public void The_editor_draws_keywords_numbers_and_strings_in_their_colours()
     {
         var view = new SqlEditorView();
         var window = new Avalonia.Controls.Window { RequestedThemeVariant = ThemeVariant.Light, Content = view };
         window.Show();
         try
         {
-            view.Editor.Text = "SELECT $ FROM orders";
+            view.Editor.Text = "SELECT $ FROM orders LIMIT 10 'x'";
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
@@ -93,11 +93,20 @@ public sealed class SqlHighlightingTests : IDisposable
             var select = At(0);
             var orders = At("SELECT $ FROM ".Length);
 
+            var limit = At("SELECT $ FROM orders LIMIT ".Length);
+            var text = At("SELECT $ FROM orders LIMIT 10 ".Length);
+
             select.VisualLength.Should().Be("SELECT".Length);
             select.TextRunProperties.ForegroundBrush.Should().BeAssignableTo<ISolidColorBrush>()
                 .Which.Color.Should().Be(Color.Parse("#5039F2"));
             orders.TextRunProperties.ForegroundBrush.Should().BeAssignableTo<ISolidColorBrush>()
                 .Which.Color.Should().Be(Color.Parse("#14121F"), "a collection name is plain ink");
+            limit.TextRunProperties.ForegroundBrush.Should().BeAssignableTo<ISolidColorBrush>()
+                .Which.Color.Should().Be(Color.Parse("#14121F"), "a number is ink, so magenta stays the one accent");
+            text.TextRunProperties.ForegroundBrush.Should().BeAssignableTo<ISolidColorBrush>()
+                .Which.Color.Should().Be(Color.Parse("#BD00AD"), "a string is the magenta accent");
+            view.Editor.Background.Should().BeAssignableTo<ISolidColorBrush>()
+                .Which.Color.Should().Be(Color.Parse("#F4F3F8"), "code sits on the sunken surface");
             view.Editor.FontFamily.Name.Should().Be("JetBrains Mono");
         }
         finally

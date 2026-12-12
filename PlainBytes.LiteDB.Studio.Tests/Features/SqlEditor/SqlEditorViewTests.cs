@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
@@ -188,19 +189,23 @@ public sealed class SqlEditorViewTests : IDisposable
 
             Headers(shell, database.Node).Should().Contain(SqlEditorFeature.OpenHeader);
             Headers(shell, collection).Should().Contain(SqlEditorFeature.OpenHeader);
-            Headers(shell, system).Should().NotContain(SqlEditorFeature.OpenHeader);
+            Headers(shell, system).Should().Contain(SqlEditorFeature.OpenHeader);
             shell.Registry.SidebarContexts.Single(item => item.Header == SqlEditorFeature.OpenHeader).IsDefault.Should().BeFalse();
             shell.GetSidebarDefault(collection).Should().BeNull();
 
             await RunAsync(shell, collection);
             await RunAsync(shell, collection);
             await RunAsync(shell, database.Node);
+            await RunAsync(shell, system);
+            await RunAsync(shell, system with { Collection = "$query" });
 
             var queries = shell.Documents.OfType<SqlEditorViewModel>().ToList();
             queries.Select(query => query.Text).Should().Equal(
                 "SELECT $ FROM orders LIMIT 100;",
                 "SELECT $ FROM orders LIMIT 100;",
-                string.Empty);
+                string.Empty,
+                "SELECT $ FROM $cols LIMIT 100;",
+                "-- $query needs a parameter: fill it in and remove the --\n-- SELECT $ FROM $query('SELECT $ FROM collection');");
             queries[0].IsModified.Should().BeFalse("the prefilled query is where the tab starts");
             Dispatcher.UIThread.RunJobs();
             ShowView(shell, window, queries[0]).Editor.Text.Should().Be("SELECT $ FROM orders LIMIT 100;");
@@ -209,6 +214,66 @@ public sealed class SqlEditorViewTests : IDisposable
         {
             window.Close();
             await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_detached_view_stops_listening_and_catches_up_when_attached_again()
+    {
+        var (shell, window) = await ShowAsync();
+        var other = new Window { RequestedThemeVariant = ThemeVariant.Light };
+        try
+        {
+            var query = (SqlEditorViewModel)shell.OpenDocument(SqlEditorFeature.DocumentKind, DatabaseNode(shell));
+            var view = new SqlEditorView { DataContext = query };
+            other.Content = view;
+            other.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            other.Content = null;
+            Dispatcher.UIThread.RunJobs();
+            query.Text = "SELECT 1";
+            view.Editor.Text.Should().BeEmpty("a detached view does not follow its view model");
+
+            other.Content = view;
+            Dispatcher.UIThread.RunJobs();
+            view.Editor.Text.Should().Be("SELECT 1");
+
+            query.Text = "SELECT 2";
+            view.Editor.Text.Should().Be("SELECT 2");
+        }
+        finally
+        {
+            other.Close();
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_query_on_each_system_collection_runs_unless_it_needs_a_parameter()
+    {
+        using var database = new LiteDatabase(_folder.CreateDatabase("system.db", null, "orders"));
+        var names = database.Execute("SELECT name FROM $cols WHERE type = 'system'").ToEnumerable()
+            .Select(document => document["name"].AsString).ToList();
+
+        names.Should().Contain(SqlLanguage.ParameterCollections);
+        foreach (var name in names)
+        {
+            var sql = SqlLanguage.SelectFirst(name);
+            if (SqlLanguage.NeedsParameter(name))
+            {
+                sql.Should().StartWith($"-- {name} needs a parameter");
+                SqlScript.Split(sql).Statements.Should().BeEmpty("the example is commented out, so running it does nothing");
+                FluentActions.Invoking(() => database.Execute($"SELECT $ FROM {name};").ToEnumerable().ToList())
+                    .Should().Throw<LiteException>(name + " reads nothing without a parameter");
+            }
+            else
+            {
+                sql.Should().Be($"SELECT $ FROM {name} LIMIT 100;");
+                FluentActions.Invoking(() => database.Execute(sql).ToEnumerable().ToList())
+                    .Should().NotThrow(name + " reads without a parameter");
+            }
         }
     }
 
