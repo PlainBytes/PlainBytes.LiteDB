@@ -1,0 +1,216 @@
+# Publishes self-contained Studio builds for Windows, Linux and macOS as zips.
+# Pull requests that touch the Studio or the library run it as a dry run; it is not a required check.
+# MinVer computes the version from the latest v-prefixed tag, so the checkout needs the full history.
+name: Studio release
+
+on:
+  pull_request:
+    paths:
+      - PlainBytes.LiteDB.Studio/**
+      - PlainBytes.LiteDB/**
+      - Directory.Build.props
+      - global.json
+      - .editorconfig
+      - .github/workflows/studio-release.yml
+      - .github/scripts/smoke-start.sh
+  push:
+    tags:
+      - 'v[0-9]*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  publish:
+    name: publish (${{ matrix.rid }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Every leg computes the same version, so whichever leg sets it last is fine.
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: [win-x64, linux-x64, osx-arm64]
+    env:
+      RID: ${{ matrix.rid }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          # The Studio targets net10.0; the library it references also targets net11.0.
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Version
+        id: version
+        # The Studio has no MinVer reference of its own, so take the library's MinVer version
+        # and pass it to the Studio publish. Both share one version.
+        run: |
+          version="$(dotnet msbuild PlainBytes.LiteDB/PlainBytes.LiteDB.csproj -restore -p:TargetFramework=net10.0 -t:MinVer -getProperty:MinVerVersion)"
+          test -n "$version"
+          echo "Version: $version"
+          name="PlainBytes.LiteDB.Studio-${version}-${RID}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          # The zip holds one top-level folder with the same name as the zip.
+          echo "PUBLISH_DIR=$GITHUB_WORKSPACE/publish/$name" >> "$GITHUB_ENV"
+      - name: Publish
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        # A folder, not single-file, and not trimmed: the ViewLocator finds views by reflection.
+        run: >-
+          dotnet publish PlainBytes.LiteDB.Studio/PlainBytes.LiteDB.Studio.csproj
+          --configuration Release
+          --runtime "$RID"
+          --self-contained true
+          --output "$PUBLISH_DIR"
+          -p:PublishSingleFile=false
+          -p:PublishTrimmed=false
+          -p:DebugType=none
+          -p:Version="$VERSION"
+      - name: Remove pdbs and the library's XML docs
+        # DebugType=none covers our assemblies; some native packages ship their own pdbs.
+        run: |
+          find "$PUBLISH_DIR" \( -name '*.pdb' -o -name 'PlainBytes.LiteDB.xml' \) -delete
+          if find "$PUBLISH_DIR" -name '*.pdb' | grep -q .; then echo "pdbs left in $PUBLISH_DIR" >&2; exit 1; fi
+      - name: Smoke start
+        if: matrix.rid == 'linux-x64'
+        run: |
+          if ! command -v xvfb-run >/dev/null; then
+            sudo apt-get update && sudo apt-get install -y xvfb
+          fi
+          xvfb-run -a .github/scripts/smoke-start.sh "$PUBLISH_DIR/PlainBytes.LiteDB.Studio" 10
+      - name: Zip
+        env:
+          NAME: ${{ steps.version.outputs.name }}
+        # zip keeps the Unix mode bits, so the Linux and macOS executables stay executable.
+        run: (cd "$GITHUB_WORKSPACE/publish" && zip -r9X "$GITHUB_WORKSPACE/$NAME.zip" "$NAME")
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: studio-${{ matrix.rid }}
+          path: ${{ steps.version.outputs.name }}.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  # Starts the Windows and macOS zips on their own OS; linux-x64 is smoke-started in the publish job.
+  smoke:
+    name: smoke (${{ matrix.rid }})
+    needs: publish
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+            exe: PlainBytes.LiteDB.Studio.exe
+          - os: macos-latest
+            rid: osx-arm64
+            exe: PlainBytes.LiteDB.Studio
+    steps:
+      - name: Keep LF line endings
+        # Git on Windows runners converts to CRLF, which breaks the bash script.
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: studio-${{ matrix.rid }}
+          path: zip
+      - name: Unzip (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Expand-Archive -Path (Get-ChildItem zip/*.zip).FullName -DestinationPath app
+      - name: Unzip (macOS)
+        if: runner.os == 'macOS'
+        # ditto keeps the Unix mode bits, so the executable stays executable.
+        run: ditto -x -k zip/*.zip app
+      - name: Smoke start
+        shell: bash
+        env:
+          EXE: ${{ matrix.exe }}
+        run: |
+          exe="$(find app -mindepth 2 -maxdepth 2 -name "$EXE" -print -quit)"
+          test -n "$exe" || { echo "No $EXE in the zip" >&2; exit 1; }
+          if [[ "$RUNNER_OS" == macOS ]]; then xattr -l "$exe"; fi
+          .github/scripts/smoke-start.sh "$exe" 10
+      - name: Stop leftover Studio processes (Windows)
+        # Git Bash's kill on a native Windows process can't be confirmed, so make sure nothing is left running.
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $left = Get-Process -Name PlainBytes.LiteDB.Studio -ErrorAction SilentlyContinue
+          if ($left) {
+            Write-Output "::warning::Force-stopping $($left.Count) PlainBytes.LiteDB.Studio process(es) still running after the smoke start."
+            $left | Stop-Process -Force -ErrorAction SilentlyContinue
+          }
+
+  # On a v tag, attaches the zips to a draft release. It never publishes: a maintainer publishes the draft,
+  # and that release: published event runs publish.yml. Published releases are immutable, so it refuses them.
+  release:
+    needs: [publish, smoke]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: studio-*
+          path: dist
+          merge-multiple: true
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.publish.outputs.version }}
+        run: |
+          # MinVer ignores tags that aren't SemVer (v1.2, v1.2.3.4), which would name the zips 0.0.0-alpha.
+          if [[ "$VERSION" != "${TAG#v}" ]]; then
+            echo "::error::Tag $TAG gave version '$VERSION' from MinVer, not '${TAG#v}'. Use a SemVer tag such as v1.2.3 or v1.2.3-rc.1."
+            exit 1
+          fi
+
+          shopt -s nullglob
+          zips=(dist/*.zip)
+          if (( ${#zips[@]} != 3 )); then
+            echo "Expected 3 zips, found ${#zips[@]}: ${zips[*]}" >&2
+            exit 1
+          fi
+
+          if is_draft="$(gh release view "$TAG" --json isDraft --jq .isDraft 2>view.err)"; then
+            if [[ "$is_draft" != true ]]; then
+              echo "::error::Release $TAG is already published, and published releases are immutable. Use a new tag."
+              exit 1
+            fi
+            echo "Draft release $TAG exists; replacing its zips."
+            gh release upload "$TAG" "${zips[@]}" --clobber
+          elif grep -q 'release not found' view.err; then
+            echo "Creating draft release $TAG."
+            prerelease=()
+            if [[ "$TAG" == *-* ]]; then prerelease=(--prerelease); fi
+            gh release create "$TAG" "${zips[@]}" --draft --verify-tag --generate-notes --title "$TAG" "${prerelease[@]}"
+          else
+            cat view.err >&2
+            exit 1
+          fi

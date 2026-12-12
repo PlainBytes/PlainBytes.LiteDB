@@ -8,5 +8,7 @@
     <PropertyGroup>
         <LiteDbTargetFrameworks Condition="'$(LiteDbTargetFrameworks)' == ''">net10.0;net11.0</LiteDbTargetFrameworks>
         <LangVersion>latest</LangVersion>
+        <!-- Release tags are v-prefixed (v1.2.3); MinVer ignores them without this. -->
+        <MinVerTagPrefix>v</MinVerTagPrefix>
     </PropertyGroup>
 </Project>
