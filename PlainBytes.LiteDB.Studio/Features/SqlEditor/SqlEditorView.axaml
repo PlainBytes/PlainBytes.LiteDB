@@ -9,8 +9,73 @@
         <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/SqlEditor/Styles/SqlEditorStyles.axaml" />
     </UserControl.Styles>
 
-    <!-- The text syncs with SqlEditorViewModel.Text in the code-behind: TextEditor.Text is not bindable. -->
-    <ae:TextEditor x:Name="SqlText"
-                   Classes="sql"
-                   AutomationProperties.Name="SQL" />
+    <!--
+        The editor over the results of the last run: a status line, the list of statements with
+        their command and count, and the selected statement's documents, affected count or error.
+    -->
+    <Grid RowDefinitions="*,1,*">
+        <!-- The text syncs with SqlEditorViewModel.Text in the code-behind: TextEditor.Text is not bindable. -->
+        <ae:TextEditor x:Name="SqlText"
+                       Grid.Row="0"
+                       Classes="sql"
+                       AutomationProperties.Name="SQL" />
+        <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+        <DockPanel Grid.Row="2">
+            <Border Classes="toolbar" DockPanel.Dock="Top">
+                <Panel>
+                    <TextBlock x:Name="StatusText"
+                               Classes="muted"
+                               Text="{Binding Status}"
+                               IsVisible="{Binding HasStatus}" />
+                    <TextBlock x:Name="RunErrorText"
+                               Classes="error"
+                               Text="{Binding RunError}"
+                               IsVisible="{Binding HasRunError}" />
+                </Panel>
+            </Border>
+            <Grid ColumnDefinitions="240,1,*">
+                <ListBox x:Name="StatementList"
+                         Grid.Column="0"
+                         AutomationProperties.Name="Statements"
+                         ItemsSource="{Binding StatementResults}"
+                         SelectedItem="{Binding SelectedResult}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="sql:StatementResult">
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                                <TextBlock Grid.Row="0"
+                                           Grid.Column="0"
+                                           Classes="mono muted"
+                                           Margin="{DynamicResource ToolbarItemMargin}"
+                                           Text="{Binding Number}" />
+                                <TextBlock Grid.Row="0"
+                                           Grid.Column="1"
+                                           Classes="mono"
+                                           Text="{Binding CommandText}" />
+                                <TextBlock Grid.Row="1"
+                                           Grid.Column="1"
+                                           Classes="mono"
+                                           Classes.muted="{Binding !IsError}"
+                                           Classes.error="{Binding IsError}"
+                                           Text="{Binding Summary}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+                <Panel Grid.Column="2">
+                    <ContentControl x:Name="Results"
+                                    Content="{Binding Results}"
+                                    IsVisible="{Binding ShowsValues}" />
+                    <TextBlock x:Name="AffectedText"
+                               Classes="message mono"
+                               Text="{Binding SelectedAffectedText}"
+                               IsVisible="{Binding ShowsAffected}" />
+                    <TextBlock x:Name="ErrorText"
+                               Classes="message error"
+                               Text="{Binding SelectedError}"
+                               IsVisible="{Binding ShowsError}" />
+                </Panel>
+            </Grid>
+        </DockPanel>
+    </Grid>
 </UserControl>
