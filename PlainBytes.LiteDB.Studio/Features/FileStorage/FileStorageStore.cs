@@ -44,9 +44,25 @@ public sealed class FileStorageStore
 
     public FileStorageName Name { get; }
 
-    /// <summary>Lists the files, in id order.</summary>
-    public Task<IReadOnlyList<LiteFileInfo<BsonValue>>> ListAsync() =>
-        _database.Worker.RunAsync<IReadOnlyList<LiteFileInfo<BsonValue>>>(database => [.. Storage(database).FindAll()]);
+    /// <summary>
+    /// Lists the files, in id order. Until the database's collation is known, the list reads it
+    /// too, so a later upload, delete or change doesn't wait for it behind a running transfer.
+    /// </summary>
+    public async Task<IReadOnlyList<LiteFileInfo<BsonValue>>> ListAsync()
+    {
+        if (_collation is not null)
+        {
+            return await _database.Worker.RunAsync<IReadOnlyList<LiteFileInfo<BsonValue>>>(database => [.. Storage(database).FindAll()]);
+        }
+
+        var (files, collation) = await _database.Worker.RunAsync(database =>
+        {
+            IReadOnlyList<LiteFileInfo<BsonValue>> found = [.. Storage(database).FindAll()];
+            return (found, database.Collation);
+        });
+        _collation ??= Task.FromResult(collation);
+        return files;
+    }
 
     /// <summary>
     /// Uploads <paramref name="source"/>, from its current position to its end, as the file

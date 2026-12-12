@@ -1,0 +1,35 @@
+<!--
+    The file storage tab and dialog. Included from their own Styles, so these selectors reach only
+    them. Spacing uses DynamicResource, since the Space tokens and the Thickness keys live in the
+    application's resources.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- A label, its input and its hints. -->
+    <Style Selector="StackPanel.field">
+        <Setter Property="Spacing" Value="{DynamicResource Space1}" />
+    </Style>
+
+    <Style Selector="TextBlock.hint">
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- The storages found: a list with a 1px line edge. -->
+    <Style Selector="ListBox.storages">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="MaxHeight" Value="200" />
+    </Style>
+    <Style Selector="ListBox.storages > ListBoxItem">
+        <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
+    </Style>
+    <Style Selector="ListBox.storages > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource IndigoHoverBrush}" />
+    </Style>
+    <Style Selector="ListBox.storages > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource IndigoSelectedBrush}" />
+    </Style>
+</Styles>
