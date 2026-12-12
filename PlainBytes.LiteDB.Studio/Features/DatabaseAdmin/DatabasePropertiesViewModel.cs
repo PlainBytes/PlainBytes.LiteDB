@@ -59,13 +59,24 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
     /// <summary>Why a checkpoint timed out: another worker holds a transaction open.</summary>
     public const string CheckpointLockedMessage = "A tab has an open transaction. Commit or roll it back, then run the checkpoint again.";
 
+    /// <summary>The size of a page of the data file.</summary>
+    public const long PageSize = 8192;
+
     /// <summary>The smallest size limit the engine accepts: 4 pages.</summary>
     public const long MinimumLimitSize = 4 * 8192;
 
-    public DatabasePropertiesViewModel(DatabaseService database)
+    private readonly Action<LiteDatabase, string, BsonValue> _setPragma;
+
+    /// <param name="database">The open database whose properties show.</param>
+    /// <param name="setPragma">
+    /// Sets one pragma, on the worker. Null sets it with <see cref="LiteDatabase.Pragma(string, BsonValue)"/>;
+    /// tests pass one that fails part-way.
+    /// </param>
+    public DatabasePropertiesViewModel(DatabaseService database, Action<LiteDatabase, string, BsonValue>? setPragma = null)
     {
         ArgumentNullException.ThrowIfNull(database);
 
+        _setPragma = setPragma ?? ((db, name, value) => db.Pragma(name, value));
         Database = database;
         Filename = Path.GetFileName(database.Options.Filename);
         IsReadOnly = database.Options.ReadOnly;
@@ -250,30 +261,26 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
         IsBusy = true;
         try
         {
-            if (changes.FirstOrDefault(change => change.Key == Pragmas.LIMIT_SIZE).Value is { } limit
-                && limit.AsInt64 != long.MaxValue)
-            {
-                var filename = Database.Options.Filename;
-                var length = await Task.Run(() => new FileInfo(filename).Length);
-                if (limit.AsInt64 < length)
-                {
-                    Error = string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"The size limit can't be smaller than the file, which is {length} bytes now. Nothing was saved.");
-                    return;
-                }
-            }
+            var limit = changes.FirstOrDefault(change => change.Key == Pragmas.LIMIT_SIZE).Value?.AsInt64;
 
             // Each pragma commits on its own: on a failure, the ones before it are saved.
-            var (read, saved, failure) = await Database.Worker.RunAsync(database =>
+            var (read, saved, failure, refusal) = await Database.Worker.RunAsync(database =>
             {
                 var applied = new List<string>();
+                if (limit is { } size && SmallestLimit(database) is var smallest && size < smallest)
+                {
+                    // The engine's own rule: no smaller than its pages, which an initial size does not count.
+                    var refused = $"The size limit, {Sizes.Format(size)}, can't be smaller than the database, "
+                        + $"which is {Sizes.Format(smallest)} now. Nothing was saved.";
+                    return (DatabasePragmas.Read(database), applied, (Exception?)null, refused);
+                }
+
                 Exception? error = null;
                 foreach (var (name, value) in changes)
                 {
                     try
                     {
-                        database.Pragma(name, value);
+                        _setPragma(database, name, value);
                         applied.Add(name);
                     }
                     catch (Exception ex)
@@ -283,8 +290,15 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
                     }
                 }
 
-                return (DatabasePragmas.Read(database), applied, error);
+                return (DatabasePragmas.Read(database), applied, error, (string?)null);
             });
+
+            if (refusal is not null)
+            {
+                // Nothing changed: the edits stay to correct.
+                Error = refusal;
+                return;
+            }
 
             if (failure is null)
             {
@@ -377,6 +391,14 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
         {
             CheckpointText = Format(pragmas.Checkpoint);
         }
+    }
+
+    /// <summary>The smallest LIMIT_SIZE the engine accepts now: every page the database uses. Runs on the worker.</summary>
+    private static long SmallestLimit(LiteDatabase database)
+    {
+        using var reader = database.Execute("SELECT lastPageID FROM $database");
+        var lastPageId = reader.Read() ? reader.Current["lastPageID"].AsInt64 : 0;
+        return Math.Max((lastPageId + 1) * PageSize, MinimumLimitSize);
     }
 
     /// <summary>A pragma as its field is labelled.</summary>

@@ -202,21 +202,24 @@ public sealed class DatabasePropertiesTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task A_size_limit_under_the_file_size_is_refused_in_words_and_the_edits_stay()
+    public async Task A_size_limit_under_the_database_size_is_refused_in_words_and_the_edits_stay()
     {
         var file = CreateDatabase(documents: 200);
-        var length = new FileInfo(file).Length;
-        length.Should().BeGreaterThan(DatabasePropertiesViewModel.MinimumLimitSize);
         var (shell, window) = Show();
         try
         {
             var properties = await ShowPropertiesAsync(shell, new ConnectionOptions(file));
+            var lastPageId = await properties.Database.Worker.RunAsync(db =>
+                db.Execute("SELECT lastPageID FROM $database").ToEnumerable().Single()["lastPageID"].AsInt64);
+            var smallest = (lastPageId + 1) * DatabasePropertiesViewModel.PageSize;
+            smallest.Should().BeGreaterThan(DatabasePropertiesViewModel.MinimumLimitSize).And.BeLessThan(1024 * 1024);
             properties.LimitSizeText = "32768";
             properties.UserVersionText = "8";
 
             await properties.SaveCommand.ExecuteAsync(null);
 
-            properties.Error.Should().Be($"The size limit can't be smaller than the file, which is {length} bytes now. Nothing was saved.");
+            properties.Error.Should().Be(
+                $"The size limit, 32.0 KB, can't be smaller than the database, which is {(smallest / 1024.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} KB now. Nothing was saved.");
             properties.HasStatus.Should().BeFalse();
             properties.IsBusy.Should().BeFalse();
             properties.LimitSizeText.Should().Be("32768");
@@ -231,36 +234,71 @@ public sealed class DatabasePropertiesTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task A_save_refused_part_way_names_what_was_saved_and_keeps_the_other_edits()
+    public async Task A_size_limit_under_an_initial_size_but_over_the_pages_is_saved()
     {
-        var file = CreateDatabase(checkpoint: 0);
+        var file = _folder.File("sized.db");
+        using (var database = new LiteDatabase(new ConnectionString { Filename = file, InitialSize = 1024 * 1024 }))
+        {
+            database.GetCollection("people").Insert(new BsonDocument { ["_id"] = 1 });
+        }
+
+        new FileInfo(file).Length.Should().BeGreaterThanOrEqualTo(1024 * 1024);
         var (shell, window) = Show();
         try
         {
             var properties = await ShowPropertiesAsync(shell, new ConnectionOptions(file));
-            // The new pages stay in the log, so the data file is smaller than the database.
-            await properties.Database.Worker.RunAsync(db =>
-            {
-                var people = db.GetCollection("people");
-                for (var id = 100; id < 400; id++)
-                {
-                    people.Insert(new BsonDocument { ["_id"] = id, ["name"] = new string('y', 200) });
-                }
-            });
-            new FileInfo(file).Length.Should().BeLessThanOrEqualTo(32768);
-            properties.UserVersionText = "8";
-            properties.LimitSizeText = "32768";
+            properties.LimitSizeText = "524288";
 
             await properties.SaveCommand.ExecuteAsync(null);
 
-            properties.Error.Should().StartWith("Some changes could not be saved.").And.EndWith("Saved: user version.");
+            properties.Error.Should().BeNull();
+            properties.Status.Should().Be(DatabasePropertiesViewModel.SavedText);
+            properties.Loaded!.LimitSize.Should().Be(524288);
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_save_refused_part_way_names_what_was_saved_and_keeps_the_other_edits()
+    {
+        var file = CreateDatabase();
+        var (shell, window) = Show();
+        try
+        {
+            await OpenAsync(shell, new ConnectionOptions(file));
+            var database = shell.Workspace.Find(file)!.Database;
+            // A pragma that fails as another writer could make it fail between the check and the commit.
+            var properties = new DatabasePropertiesViewModel(database, (db, name, value) =>
+            {
+                if (name == Pragmas.TIMEOUT)
+                {
+                    throw new LiteException(0, "The timeout was refused.");
+                }
+
+                db.Pragma(name, value);
+            });
+            shell.OpenDocument(properties);
+            await properties.LoadAsync();
+            properties.UserVersionText = "8";
+            properties.TimeoutText = "30";
+            properties.UtcDate = true;
+
+            await properties.SaveCommand.ExecuteAsync(null);
+
+            properties.Error.Should().Be("Some changes could not be saved. The timeout was refused. Saved: user version.");
             properties.HasStatus.Should().BeFalse();
             properties.Loaded!.UserVersion.Should().Be(8);
-            properties.Loaded.LimitSize.Should().Be(long.MaxValue);
+            properties.Loaded.Timeout.Should().Be(60);
+            properties.Loaded.UtcDate.Should().BeFalse();
             properties.UserVersionText.Should().Be("8");
-            properties.LimitSizeText.Should().Be("32768");
-            properties.ReadChanges().Changes.Select(change => change.Key).Should().Equal(Pragmas.LIMIT_SIZE);
-            (await properties.Database.Worker.RunAsync(db => db.UserVersion)).Should().Be(8);
+            properties.TimeoutText.Should().Be("30");
+            properties.UtcDate.Should().BeTrue();
+            properties.ReadChanges().Changes.Select(change => change.Key).Should().Equal(Pragmas.TIMEOUT, Pragmas.UTC_DATE);
+            (await database.Worker.RunAsync(db => db.UserVersion)).Should().Be(8);
         }
         finally
         {
