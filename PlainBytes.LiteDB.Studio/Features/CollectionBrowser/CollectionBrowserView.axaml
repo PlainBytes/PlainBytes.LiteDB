@@ -5,7 +5,8 @@
              x:DataType="browser:CollectionBrowserViewModel">
     <!--
         A query bar over the results. Enter in the filter or sort box applies them. The results'
-        ToolbarContent is the view model itself; the data template below draws it as the pager.
+        ToolbarContent is the view model itself; the data template below draws it as the insert,
+        edit and delete buttons and the pager. A double-click or F2 on a row edits it too.
         It takes precedence over the app's view locator because it sits closer to the toolbar.
     -->
     <UserControl.Styles>
@@ -14,21 +15,28 @@
 
     <UserControl.DataTemplates>
         <DataTemplate DataType="browser:CollectionBrowserViewModel" x:DataType="browser:CollectionBrowserViewModel">
-            <StackPanel x:Name="Pager" Classes="browser-pager">
-                <Button x:Name="PreviousButton" Content="Previous" Command="{Binding PreviousCommand}" />
-                <Button x:Name="NextButton" Content="Next" Command="{Binding NextCommand}" />
-                <TextBlock Classes="muted" Text="Page size" />
-                <ComboBox x:Name="PageSizeBox"
-                          Classes="browser-page-size"
-                          ItemsSource="{x:Static browser:CollectionBrowserViewModel.PageSizes}"
-                          SelectedItem="{Binding PageSize}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="x:Int32">
-                            <TextBlock Classes="mono" Text="{Binding}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-                <Button x:Name="RefreshButton" Content="Refresh" Command="{Binding RefreshCommand}" />
+            <StackPanel Orientation="Horizontal">
+                <StackPanel x:Name="EditButtons" Classes="browser-edit">
+                    <Button x:Name="InsertButton" Content="Insert" Command="{Binding InsertCommand}" />
+                    <Button x:Name="EditButton" Content="Edit" Command="{Binding EditCommand}" />
+                    <Button x:Name="DeleteButton" Content="Delete" Command="{Binding DeleteCommand}" />
+                </StackPanel>
+                <StackPanel x:Name="Pager" Classes="browser-pager">
+                    <Button x:Name="PreviousButton" Content="Previous" Command="{Binding PreviousCommand}" />
+                    <Button x:Name="NextButton" Content="Next" Command="{Binding NextCommand}" />
+                    <TextBlock Classes="muted" Text="Page size" />
+                    <ComboBox x:Name="PageSizeBox"
+                              Classes="browser-page-size"
+                              ItemsSource="{x:Static browser:CollectionBrowserViewModel.PageSizes}"
+                              SelectedItem="{Binding PageSize}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32">
+                                <TextBlock Classes="mono" Text="{Binding}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button x:Name="RefreshButton" Content="Refresh" Command="{Binding RefreshCommand}" />
+                </StackPanel>
             </StackPanel>
         </DataTemplate>
     </UserControl.DataTemplates>

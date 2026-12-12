@@ -1,0 +1,57 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+
+namespace PlainBytes.LiteDB.Studio.Features.CollectionBrowser;
+
+/// <summary>A question to confirm, such as before a delete.</summary>
+/// <param name="Title">The dialog title.</param>
+/// <param name="Message">The question, in words.</param>
+/// <param name="ActionText">The confirm button, starting with a verb, such as "Delete documents".</param>
+public sealed record ConfirmRequest(string Title, string Message, string ActionText);
+
+/// <summary>The dialogs the collection browser shows. Tests replace them with a fake.</summary>
+public interface IBrowserDialogs
+{
+    /// <summary>Shows the JSON editor and completes when it closes; <see cref="JsonEditorViewModel.IsSaved"/> tells whether it saved.</summary>
+    Task EditJsonAsync(JsonEditorViewModel editor);
+
+    /// <summary>Asks the question and returns whether the user confirmed it.</summary>
+    Task<bool> ConfirmAsync(ConfirmRequest request);
+}
+
+/// <summary>Shows the dialogs as windows over the main window.</summary>
+public sealed class WindowBrowserDialogs : IBrowserDialogs
+{
+    public static WindowBrowserDialogs Instance { get; } = new();
+
+    public Task EditJsonAsync(JsonEditorViewModel editor)
+    {
+        ArgumentNullException.ThrowIfNull(editor);
+
+        return ShowAsync(new JsonEditorDialog { DataContext = editor });
+    }
+
+    public async Task<bool> ConfirmAsync(ConfirmRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var dialog = new ConfirmDialog { DataContext = request };
+        await ShowAsync(dialog);
+        return dialog.Confirmed;
+    }
+
+    private static async Task ShowAsync(Window dialog)
+    {
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
+        {
+            await dialog.ShowDialog(owner);
+            return;
+        }
+
+        var closed = new TaskCompletionSource();
+        dialog.Closed += (_, _) => closed.TrySetResult();
+        dialog.Show();
+        await closed.Task;
+    }
+}

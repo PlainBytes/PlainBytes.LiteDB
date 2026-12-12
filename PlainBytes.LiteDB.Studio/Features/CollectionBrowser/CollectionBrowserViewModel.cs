@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -12,7 +13,9 @@ namespace PlainBytes.LiteDB.Studio.Features.CollectionBrowser;
 /// pager sits in the results' toolbar: <see cref="DocumentResultsViewModel.ToolbarContent"/> is
 /// this view model, which <see cref="CollectionBrowserView"/> draws as the pager. Every read runs
 /// on the database's worker. A read that fails shows <see cref="Error"/> and keeps the page shown.
-/// It closes with its database.
+/// Insert, edit and delete write one change at a time on the worker and show it in the page in
+/// place, with the count in the caption; on a read-only database they are disabled. It closes with
+/// its database.
 /// </summary>
 public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocument, IDatabaseDocument
 {
@@ -34,7 +37,14 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
         Node = node;
         Collection = node.Collection;
         Results.ToolbarContent = this;
+        Results.IsReadOnly = IsDatabaseReadOnly;
+        Results.EditRequested += OnEditRequested;
+        Results.PropertyChanged += OnResultsPropertyChanged;
     }
+
+    /// <summary>The message for an edit that changes the <c>_id</c>.</summary>
+    public const string IdChangedMessage =
+        "The _id can't change in an edit. To give a document a new _id, insert a copy, then delete the original.";
 
     /// <summary>The sidebar node the browser shows.</summary>
     public SidebarNode Node { get; }
@@ -46,6 +56,12 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
     public string Title => Collection;
 
     public DocumentResultsViewModel Results { get; } = new();
+
+    /// <summary>Shows the JSON editor and the confirm dialog. Tests set a fake.</summary>
+    public IBrowserDialogs Dialogs { get; set; } = WindowBrowserDialogs.Instance;
+
+    /// <summary>Whether the database was opened read-only, so insert, edit and delete are disabled.</summary>
+    public bool IsDatabaseReadOnly => Database.Options.ReadOnly;
 
     /// <summary>The page sizes to choose from.</summary>
     public static IReadOnlyList<int> PageSizes => BrowserQuery.PageSizes;
@@ -229,5 +245,177 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
                 IsLoading = false;
             }
         }
+    }
+
+    /// <summary>Opens the JSON editor for a new document. Without an <c>_id</c>, it gets an ObjectId.</summary>
+    [RelayCommand(CanExecute = nameof(CanInsert))]
+    private Task InsertAsync()
+    {
+        var editor = new JsonEditorViewModel(
+            $"Insert document into {Collection}",
+            "Insert document",
+            "{\n  \n}",
+            SaveInsertAsync,
+            "Leave out the _id to give the document a new ObjectId.");
+        return Dialogs.EditJsonAsync(editor);
+    }
+
+    /// <summary>Opens the JSON editor for the selected document.</summary>
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private Task EditAsync() => Results.SelectedValues is [{ IsDocument: true } value] ? EditDocumentAsync(value.AsDocument) : Task.CompletedTask;
+
+    /// <summary>Asks first, then deletes the selected documents.</summary>
+    [RelayCommand(CanExecute = nameof(CanDelete))]
+    private async Task DeleteAsync()
+    {
+        var selected = Results.SelectedValues.Where(value => value.IsDocument && value.AsDocument.ContainsKey("_id")).ToList();
+        if (selected.Count == 0)
+        {
+            return;
+        }
+
+        var request = selected.Count == 1
+            ? new ConfirmRequest("Delete document", $"Delete this document from {Collection}? This can't be undone.", "Delete document")
+            : new ConfirmRequest(
+                "Delete documents",
+                string.Create(CultureInfo.InvariantCulture, $"Delete {selected.Count:N0} documents from {Collection}? This can't be undone."),
+                "Delete documents");
+        if (!await Dialogs.ConfirmAsync(request))
+        {
+            return;
+        }
+
+        var ids = selected.Select(value => value.AsDocument["_id"]).ToList();
+        int deleted;
+        try
+        {
+            deleted = await Database.Worker.RunAsync(database => database.GetCollection(Collection).DeleteMany(Query.In("_id", ids)));
+        }
+        catch (Exception ex)
+        {
+            Error = $"The documents could not be deleted. {ex.Message}";
+            return;
+        }
+
+        Error = null;
+        // Remove from the last row up, so the rows still to remove keep their indexes.
+        foreach (var index in selected.Select(IndexOf).Where(index => index >= 0).OrderDescending())
+        {
+            Results.Remove(index);
+        }
+
+        ShowCount(-deleted);
+    }
+
+    private bool CanInsert() => !IsDatabaseReadOnly;
+
+    private bool CanEdit() => !IsDatabaseReadOnly && Results.SelectedValues is [{ IsDocument: true }];
+
+    private bool CanDelete() => !IsDatabaseReadOnly && Results.SelectedValues.Count > 0;
+
+    private void OnEditRequested(object? sender, DocumentEditRequestedEventArgs e)
+    {
+        if (!IsDatabaseReadOnly && e.Row.Value.IsDocument)
+        {
+            _ = EditDocumentAsync(e.Row.Value.AsDocument);
+        }
+    }
+
+    private void OnResultsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DocumentResultsViewModel.SelectedValues))
+        {
+            EditCommand.NotifyCanExecuteChanged();
+            DeleteCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    private Task EditDocumentAsync(BsonDocument original)
+    {
+        var editor = new JsonEditorViewModel(
+            $"Edit document in {Collection}",
+            "Save document",
+            DocumentJson.Format(original),
+            document => SaveEditAsync(original, document),
+            "The _id can't change here. To give a document a new _id, insert a copy, then delete the original.");
+        return Dialogs.EditJsonAsync(editor);
+    }
+
+    private async Task<string?> SaveInsertAsync(BsonDocument document)
+    {
+        var id = await Database.Worker.RunAsync(database => database.GetCollection(Collection).Insert(document));
+
+        // Show the _id first, as the grid's columns do.
+        var shown = new BsonDocument { ["_id"] = id };
+        foreach (var (key, value) in document)
+        {
+            if (key != "_id")
+            {
+                shown[key] = value;
+            }
+        }
+
+        Error = null;
+        Results.Insert(Results.Count, shown);
+        Results.Select([Results.Count - 1]);
+        ShowCount(1);
+        return null;
+    }
+
+    private async Task<string?> SaveEditAsync(BsonDocument original, BsonDocument document)
+    {
+        var id = original["_id"];
+        if (!document.TryGetValue("_id", out var edited) || edited.Type != id.Type || edited != id)
+        {
+            return IdChangedMessage;
+        }
+
+        if (!await Database.Worker.RunAsync(database => database.GetCollection(Collection).Update(document)))
+        {
+            return "The document is no longer in the collection. Choose Refresh to see the documents as they are now.";
+        }
+
+        Error = null;
+        if (IndexOf(original) is var index and >= 0)
+        {
+            Results.Replace(index, document);
+        }
+        else
+        {
+            // The page changed while the editor was open: read it again to show the edit.
+            await RefreshCommand.ExecuteAsync(null);
+        }
+
+        return null;
+    }
+
+    /// <summary>The index of this very value among the values shown, or -1 once another read has replaced them.</summary>
+    private int IndexOf(BsonValue value)
+    {
+        for (var index = 0; index < Results.Values.Count; index++)
+        {
+            if (ReferenceEquals(Results.Values[index], value))
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Shows the page as changed in place, with the total moved by <paramref name="change"/>, in the caption.</summary>
+    private void ShowCount(int change)
+    {
+        if (CurrentPage is not { } page)
+        {
+            return;
+        }
+
+        CurrentPage = page with
+        {
+            Documents = Results.Values.Where(value => value.IsDocument).Select(value => value.AsDocument).ToList(),
+            Total = Math.Max(0, page.Total + change),
+        };
+        Results.Caption = CaptionFor(CurrentPage);
     }
 }

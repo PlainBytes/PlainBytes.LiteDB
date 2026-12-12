@@ -29,7 +29,7 @@ public sealed class CollectionBrowserViewModelTests : IDisposable
         browser.Results.Caption.Should().Be("Documents 1–100 of 300");
         browser.Results.Columns.Should().Equal("_id", "name", "age");
         browser.Results.ToolbarContent.Should().BeSameAs(browser);
-        browser.Results.IsReadOnly.Should().BeTrue();
+        browser.Results.IsReadOnly.Should().BeFalse();
         browser.PreviousCommand.CanExecute(null).Should().BeFalse();
         browser.NextCommand.CanExecute(null).Should().BeTrue();
     }
