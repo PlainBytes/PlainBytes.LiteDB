@@ -425,6 +425,8 @@ public sealed class FileStorageTransferTests : IDisposable
             Requests.Add(request);
             return Task.FromResult(Answer(request));
         }
+
+        public Task ShowMetadataEditorAsync(MetadataEditorViewModel viewModel) => Task.CompletedTask;
     }
 
     /// <summary>Picks the next queued uploads, none when the queue is empty, and the download target from <see cref="Download"/>.</summary>

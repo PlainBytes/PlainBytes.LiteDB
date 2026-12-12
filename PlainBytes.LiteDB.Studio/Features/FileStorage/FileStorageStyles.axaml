@@ -41,6 +41,28 @@
         <Setter Property="Padding" Value="{DynamicResource ToolbarPadding}" />
     </Style>
 
+    <!-- The preview pane: the file's name, then its text or image, with any note under it. -->
+    <Style Selector="TextBlock.preview-name">
+        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.preview-note">
+        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="SelectableTextBlock.preview-text">
+        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+    </Style>
+    <Style Selector="Image.preview-image">
+        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+
+    <!-- The metadata editor: a mono box tall enough for a small document. -->
+    <Style Selector="TextBox.metadata">
+        <Setter Property="Height" Value="240" />
+    </Style>
+
     <!-- The numbers of the progress: version mono type, as data values. -->
     <Style Selector="Run.mono">
         <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />

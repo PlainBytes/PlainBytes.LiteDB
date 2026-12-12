@@ -17,6 +17,12 @@ public interface IFileStorageDialogs
 
     /// <summary>Asks a yes-or-no question. Returns true if the user chose <see cref="ConfirmRequest.Confirm"/>.</summary>
     Task<bool> ConfirmAsync(ConfirmRequest request);
+
+    /// <summary>
+    /// Shows the edit metadata dialog and completes when it closes.
+    /// <see cref="MetadataEditorViewModel.Saved"/> then holds the saved metadata, if any.
+    /// </summary>
+    Task ShowMetadataEditorAsync(MetadataEditorViewModel viewModel);
 }
 
 /// <summary>A yes-or-no question, with the words of its two buttons.</summary>
@@ -43,6 +49,13 @@ public sealed class WindowFileStorageDialogs : IFileStorageDialogs
         var dialog = new ConfirmDialog { DataContext = request };
         await ShowAsync(dialog);
         return dialog.Confirmed;
+    }
+
+    public async Task ShowMetadataEditorAsync(MetadataEditorViewModel viewModel)
+    {
+        ArgumentNullException.ThrowIfNull(viewModel);
+
+        await ShowAsync(new MetadataEditorDialog { DataContext = viewModel });
     }
 
     private static async Task ShowAsync(Window dialog)

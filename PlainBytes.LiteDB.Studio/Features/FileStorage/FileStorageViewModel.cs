@@ -13,9 +13,13 @@ namespace PlainBytes.LiteDB.Studio.Features.FileStorage;
 /// A tab with the files of one file storage, titled with its files collection. It closes with its
 /// database. Its toolbar uploads files, one after another, and downloads the selected one; the
 /// copying runs off the UI thread and shows its progress in words. Closing the tab during a
-/// transfer asks first, and stopping it cleans up what it left.
+/// transfer asks first, and stopping it cleans up what it left. The selected file previews in a
+/// side pane. The toolbar also edits the selected file's metadata, as a double-click or F2 on its
+/// row does, and deletes the selected files with their chunks, after asking; both are disabled on
+/// a read-only database. A new transfer, edit or delete clears the error line of the last one.
+/// Disposing it, as closing the tab does, releases the preview's image.
 /// </summary>
-public sealed partial class FileStorageViewModel : ObservableObject, IDocument, IDatabaseDocument, ICloseGuard
+public sealed partial class FileStorageViewModel : ObservableObject, IDocument, IDatabaseDocument, ICloseGuard, IDisposable
 {
     private static readonly string[] SizeUnits = ["KB", "MB", "GB", "TB", "PB"];
 
@@ -60,9 +64,12 @@ public sealed partial class FileStorageViewModel : ObservableObject, IDocument, 
         _picker = picker;
         _dialogs = dialogs;
         _shell = shell;
-        Toolbar = new FileStorageToolbar(UploadFilesCommand, DownloadFileCommand);
+        Preview = new FilePreviewViewModel(Store.ReadHeadAsync);
+        Toolbar = new FileStorageToolbar(UploadFilesCommand, DownloadFileCommand, EditMetadataCommand, DeleteFilesCommand);
         Results.ToolbarContent = Toolbar;
+        Results.IsReadOnly = IsReadOnly;
         Results.PropertyChanged += OnResultsChanged;
+        Results.EditRequested += OnEditRequested;
     }
 
     /// <summary>The columns of the file list, in order.</summary>
@@ -99,10 +106,13 @@ public sealed partial class FileStorageViewModel : ObservableObject, IDocument, 
     /// <summary>Whether the file list shows: not loading and no error.</summary>
     public bool IsLoaded => !IsLoading && Error is null;
 
-    /// <summary>The Upload files and Download file buttons, shown in the <see cref="Results"/> toolbar.</summary>
+    /// <summary>The selected file's preview, in the side pane.</summary>
+    public FilePreviewViewModel Preview { get; }
+
+    /// <summary>The tab's buttons, shown in the <see cref="Results"/> toolbar.</summary>
     public FileStorageToolbar Toolbar { get; }
 
-    /// <summary>Whether the database is open read-only, so nothing can be uploaded.</summary>
+    /// <summary>Whether the database is open read-only, so nothing can be uploaded, edited or deleted.</summary>
     public bool IsReadOnly => Database.Options.ReadOnly;
 
     /// <summary>The one selected file, which Download file saves, or null.</summary>
@@ -134,8 +144,15 @@ public sealed partial class FileStorageViewModel : ObservableObject, IDocument, 
 
     public bool HasTransferError => TransferError is not null;
 
-    /// <summary>Whether the status line under the list shows: a transfer's progress or its error.</summary>
-    public bool HasStatus => HasProgress || HasTransferError;
+    /// <summary>Why the last delete failed, in words, one line per file, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasChangeError), nameof(HasStatus))]
+    public partial string? ChangeError { get; private set; }
+
+    public bool HasChangeError => ChangeError is not null;
+
+    /// <summary>Whether the status line under the list shows: a transfer's progress or an error.</summary>
+    public bool HasStatus => HasProgress || HasTransferError || HasChangeError;
 
     /// <summary>
     /// During a transfer, asks whether to stop it and close. Stopping waits until the transfer has
@@ -168,6 +185,14 @@ public sealed partial class FileStorageViewModel : ObservableObject, IDocument, 
 
         await transfer.Done.Task;
         return true;
+    }
+
+    /// <summary>Releases the preview's image and stops following the file list. The shell calls it when the tab closes.</summary>
+    public void Dispose()
+    {
+        Results.PropertyChanged -= OnResultsChanged;
+        Results.EditRequested -= OnEditRequested;
+        Preview.Dispose();
     }
 
     /// <summary>
@@ -298,6 +323,135 @@ public sealed partial class FileStorageViewModel : ObservableObject, IDocument, 
     private bool CanDownloadFile() => !IsTransferring && SelectedFile is not null;
 
     /// <summary>
+    /// Opens the edit metadata dialog for <paramref name="file"/>, or for the selected file when it
+    /// is null. The dialog saves, and refuses invalid JSON and a file being uploaded in words; once
+    /// it has saved, the file's row shows the new metadata.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanEditMetadata))]
+    private async Task EditMetadataAsync(LiteFileInfo<BsonValue>? file)
+    {
+        file ??= SelectedFile;
+        if (file is null || IsReadOnly)
+        {
+            return;
+        }
+
+        TransferError = null;
+        ChangeError = null;
+
+        var editor = new MetadataEditorViewModel(file.Filename, file.Metadata, metadata => Store.SetMetadataAsync(file.Id, metadata));
+        await _dialogs.ShowMetadataEditorAsync(editor);
+        if (editor.Saved is not { } saved)
+        {
+            return;
+        }
+
+        // The list may have reloaded while the dialog showed, so the row is found by its id.
+        var index = IndexOf(file.Id);
+        if (index < 0)
+        {
+            return;
+        }
+
+        Files[index].Metadata = saved;
+        Results.Replace(index, ToDocument(Files[index]));
+    }
+
+    private bool CanEditMetadata(LiteFileInfo<BsonValue>? file) => !IsReadOnly && (file ?? SelectedFile) is not null;
+
+    /// <summary>
+    /// Asks, then deletes the selected files with their chunks, one after another, and removes
+    /// their rows. A file that could not be deleted, such as one being uploaded, keeps its row and
+    /// says why in <see cref="ChangeError"/>; it is not thrown.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanDeleteFiles))]
+    private async Task DeleteFilesAsync()
+    {
+        var files = Results.SelectedIndexes.Where(index => index < Files.Count).Select(index => Files[index]).ToList();
+        if (files.Count == 0 || IsReadOnly)
+        {
+            return;
+        }
+
+        TransferError = null;
+        ChangeError = null;
+        if (!await _dialogs.ConfirmAsync(DeleteRequest(files)))
+        {
+            return;
+        }
+
+        var errors = new List<string>();
+        foreach (var file in files)
+        {
+            try
+            {
+                // False means it was already gone, so its row goes too.
+                await Store.DeleteAsync(file.Id);
+                RemoveRow(file.Id);
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"{file.Filename} could not be deleted. {ex.Message}");
+            }
+        }
+
+        ChangeError = errors.Count == 0 ? null : string.Join(Environment.NewLine, errors);
+    }
+
+    private bool CanDeleteFiles() => !IsReadOnly && Results.SelectedIndexes.Count > 0;
+
+    /// <summary>The question before Delete files deletes <paramref name="files"/>.</summary>
+    public ConfirmRequest DeleteRequest(IReadOnlyList<LiteFileInfo<BsonValue>> files)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+
+        return files.Count == 1
+            ? new ConfirmRequest(
+                "Delete file",
+                $"Delete {files[0].Filename} and its chunks from {Name.Files}? This cannot be undone.",
+                "Delete file",
+                "Keep the file")
+            : new ConfirmRequest(
+                "Delete files",
+                string.Create(CultureInfo.InvariantCulture, $"Delete {files.Count:N0} files and their chunks from {Name.Files}? This cannot be undone."),
+                "Delete files",
+                "Keep the files");
+    }
+
+    private void OnEditRequested(object? sender, DocumentEditRequestedEventArgs e)
+    {
+        if (e.Row.Index >= Files.Count)
+        {
+            return;
+        }
+
+        var file = Files[e.Row.Index];
+        if (EditMetadataCommand.CanExecute(file))
+        {
+            // The command catches what the dialog and the store throw, so nothing is lost here.
+            _ = EditMetadataCommand.ExecuteAsync(file);
+        }
+    }
+
+    private int IndexOf(BsonValue id) => Files.ToList().FindIndex(file => file.Id == id);
+
+    /// <summary>Removes the file's row, if it is still shown, and updates the count and size.</summary>
+    private void RemoveRow(BsonValue id)
+    {
+        var index = IndexOf(id);
+        if (index < 0)
+        {
+            return;
+        }
+
+        var files = Files.ToList();
+        files.RemoveAt(index);
+        Files = files;
+        Results.Remove(index);
+        Results.Caption = Caption(files);
+    }
+
+    /// <summary>
     /// Uploads one file, after asking whether to replace a file with its name. Returns false if it
     /// was skipped, and true once it was tried, even if it then failed or stopped.
     /// </summary>
@@ -386,6 +540,7 @@ public sealed partial class FileStorageViewModel : ObservableObject, IDocument, 
         var transfer = new Transfer(isUpload);
         _transfer = transfer;
         TransferError = null;
+        ChangeError = null;
         IsTransferring = true;
         return transfer;
     }
@@ -430,7 +585,7 @@ public sealed partial class FileStorageViewModel : ObservableObject, IDocument, 
         await LoadAsync();
         if (select is not null)
         {
-            var index = Files.ToList().FindIndex(file => file.Id == select);
+            var index = IndexOf(select);
             if (index >= 0)
             {
                 Results.Select([index]);
@@ -444,6 +599,11 @@ public sealed partial class FileStorageViewModel : ObservableObject, IDocument, 
         {
             OnPropertyChanged(nameof(SelectedFile));
             DownloadFileCommand.NotifyCanExecuteChanged();
+            EditMetadataCommand.NotifyCanExecuteChanged();
+            DeleteFilesCommand.NotifyCanExecuteChanged();
+
+            // The preview catches its own errors and drops a read the selection has moved past.
+            _ = Preview.ShowAsync(SelectedFile);
         }
     }
 

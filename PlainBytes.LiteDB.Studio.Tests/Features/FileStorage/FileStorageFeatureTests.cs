@@ -445,5 +445,7 @@ public sealed class FileStorageFeatureTests : IDisposable
         }
 
         public Task<bool> ConfirmAsync(ConfirmRequest request) => Task.FromResult(false);
+
+        public Task ShowMetadataEditorAsync(MetadataEditorViewModel viewModel) => Task.CompletedTask;
     }
 }
