@@ -1,0 +1,558 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using PlainBytes.LiteDB.Studio.Controls.DocumentResults;
+using PlainBytes.LiteDB.Studio.Services;
+using PlainBytes.LiteDB.Studio.Shell;
+
+namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
+
+/// <summary>
+/// A SQL editor tab on one open database. It runs the whole script, the selection or the statement
+/// at the caret on its own worker, one statement at a time, and keeps one result per statement.
+/// It closes with its database. On a direct connection BEGIN, COMMIT and ROLLBACK run as plain
+/// statements on the tab's own worker, so each tab has its own transaction, and closing the tab
+/// with one open asks first. A shared connection refuses them. Every statement of a run binds the
+/// parameters typed as JSON under the editor. A result shows as a grid, JSON, text or, for an
+/// EXPLAIN, a plan. Use it on the UI thread; only its worker touches the database.
+/// </summary>
+public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, IDatabaseDocument, ICloseGuard, IAsyncDisposable
+{
+    /// <summary>Shown when there is no statement to run.</summary>
+    public const string NothingToRunText = "Nothing to run";
+
+    /// <summary>The indicator of an open transaction.</summary>
+    public const string InTransactionText = "In transaction";
+
+    /// <summary>
+    /// Why a script with BEGIN, COMMIT or ROLLBACK, also as the first word of a <c>$query('…')</c>
+    /// string, does not run on a shared connection.
+    /// </summary>
+    public const string SharedTransactionsText =
+        "Shared mode: no explicit transactions. Remove BEGIN, COMMIT and ROLLBACK, or open the file with a direct connection.";
+
+    /// <summary>What the parameters box takes, shown while it is empty.</summary>
+    public const string ParametersHintText = "[1, \"x\"] binds @0, @1; {\"name\": \"x\"} binds @name";
+
+    private readonly Func<SqlEditorViewModel, Task<bool>> _confirmClose;
+    private string _savedText;
+    private Task? _run;
+    private CancellationTokenSource? _stopRun;
+    private Task<bool>? _asking;
+    private DatabaseWorker? _ownedWorker;
+    private SqlRunner? _runner;
+    private readonly CancellationTokenSource _closing = new();
+    private bool _disposed;
+    private ResultView _valueView = ResultView.Grid;
+
+    /// <param name="database">The open database the queries run on.</param>
+    /// <param name="number">The tab's number, shown in its title.</param>
+    /// <param name="initialText">The text the editor starts with, taken as saved.</param>
+    /// <param name="filePath">The file the text was opened from, if any.</param>
+    /// <param name="confirmClose">
+    /// Asks whether to roll back the open transaction and close the tab, true to close. Null shows
+    /// the <see cref="ConfirmCloseDialog"/>.
+    /// </param>
+    public SqlEditorViewModel(
+        DatabaseService database,
+        int number,
+        string? initialText = null,
+        string? filePath = null,
+        Func<SqlEditorViewModel, Task<bool>>? confirmClose = null)
+    {
+        ArgumentNullException.ThrowIfNull(database);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(number);
+
+        Database = database;
+        Number = number;
+        _savedText = initialText ?? string.Empty;
+        Text = _savedText;
+        FilePath = filePath;
+        _confirmClose = confirmClose ?? ConfirmCloseDialog.ShowAsync;
+
+        ParametersText = string.Empty;
+        Results.ToolbarContent = ResultViews;
+        Results.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(DocumentResultsViewModel.Mode))
+            {
+                OnResultsModeChanged();
+            }
+        };
+        ResultViews.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ResultViewSwitch.View))
+            {
+                OnResultViewChanged();
+            }
+        };
+    }
+
+    public DatabaseService Database { get; }
+
+    /// <summary>The tab's number, counted per feature.</summary>
+    public int Number { get; }
+
+    /// <summary>The database's file name, such as <c>orders.db</c>.</summary>
+    public string DatabaseName => Path.GetFileName(Database.Options.Filename);
+
+    public string Title => $"Query {Number} · {DatabaseName}";
+
+    /// <summary>The SQL in the editor.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsModified))]
+    public partial string Text { get; set; }
+
+    /// <summary>The file the text was opened from or saved to, or null.</summary>
+    [ObservableProperty]
+    public partial string? FilePath { get; set; }
+
+    /// <summary>Whether the text changed since it was opened or last saved.</summary>
+    public bool IsModified => !string.Equals(Text, _savedText, StringComparison.Ordinal);
+
+    /// <summary>The caret's offset in <see cref="Text"/>. The view keeps it in step with the editor.</summary>
+    public int CaretOffset { get; set; }
+
+    /// <summary>Where the selection starts in <see cref="Text"/>. The view keeps it in step with the editor.</summary>
+    public int SelectionStart { get; set; }
+
+    /// <summary>The selection's length, zero when nothing is selected. The view keeps it in step with the editor.</summary>
+    public int SelectionLength { get; set; }
+
+    /// <summary>
+    /// The worker the statements run on, or null before the first run. On a direct connection the
+    /// tab starts its own, so its transactions stay on one thread; on a shared connection it is the
+    /// database's <see cref="DatabaseService.Worker"/>. Null again once the tab is disposed.
+    /// </summary>
+    public DatabaseWorker? Worker { get; private set; }
+
+    /// <summary>Whether statements are running.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanRun))]
+    public partial bool IsRunning { get; private set; }
+
+    /// <summary>Whether a run can start: nothing runs and the tab is open.</summary>
+    public bool CanRun => !IsRunning && !_disposed;
+
+    /// <summary>The run's progress or outcome in words, such as "Running statement 2 of 5", or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    public partial string? Status { get; private set; }
+
+    public bool HasStatus => Status is not null;
+
+    /// <summary>Why the run could not start, in words, or null. A failing statement shows in its result instead.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRunError))]
+    public partial string? RunError { get; private set; }
+
+    public bool HasRunError => RunError is not null;
+
+    /// <summary>
+    /// Whether the tab's worker holds a transaction, read again after each statement that can
+    /// change it, as <see cref="SqlRunner"/> tells. Always <see cref="TransactionState.None"/> on a
+    /// shared connection.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsInTransaction))]
+    public partial TransactionState Transaction { get; private set; }
+
+    /// <summary>Whether a BEGIN has not yet been committed or rolled back. Shown as <see cref="InTransactionText"/>.</summary>
+    public bool IsInTransaction => Transaction == TransactionState.Open;
+
+    /// <summary>One result per statement of the last run, in order.</summary>
+    public ObservableCollection<StatementResult> StatementResults { get; } = [];
+
+    /// <summary>
+    /// The parameters as JSON, typed under the editor: an array binds <c>@0</c>, <c>@1</c>, an
+    /// object binds <c>@name</c>, and empty text binds none. See <see cref="SqlParameters"/>.
+    /// </summary>
+    [ObservableProperty]
+    public partial string ParametersText { get; set; }
+
+    /// <summary>The result shown below the editor. A run selects each result as it comes.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasValues), nameof(ShowsValues), nameof(ShowsText), nameof(ShowsPlan), nameof(ShowsAffected), nameof(ShowsError), nameof(SelectedAffectedText), nameof(SelectedError))]
+    public partial StatementResult? SelectedResult { get; set; }
+
+    /// <summary>The documents or values of the <see cref="SelectedResult"/>, in the Grid and JSON views.</summary>
+    public DocumentResultsViewModel Results { get; } = new();
+
+    /// <summary>
+    /// The view the selected result shows in, in the toolbar of <see cref="Results"/>. Grid and
+    /// JSON follow the results view's own mode. Selecting an EXPLAIN result picks Plan; selecting
+    /// another result after it goes back to the view used before.
+    /// </summary>
+    public ResultViewSwitch ResultViews { get; } = new();
+
+    /// <summary>The plan of the selected result when it is an EXPLAIN, otherwise null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPlan))]
+    public partial ExplainPlanViewModel? Plan { get; private set; }
+
+    /// <summary>Whether the Text view spreads each value over indented lines, rather than one line each.</summary>
+    [ObservableProperty]
+    public partial bool IsTextIndented { get; set; }
+
+    /// <summary>The selected result's values as JSON text, while the Text view shows, otherwise empty.</summary>
+    [ObservableProperty]
+    public partial string ResultText { get; private set; } = string.Empty;
+
+    /// <summary>Whether the selected result has documents or values, so its views apply.</summary>
+    public bool HasValues => SelectedResult is { Kind: StatementResultKind.Documents or StatementResultKind.Scalar };
+
+    /// <summary>Whether the selected result shows in <see cref="Results"/>, as a grid or JSON.</summary>
+    public bool ShowsValues => HasValues && ResultViews.View is ResultView.Grid or ResultView.Json;
+
+    /// <summary>Whether the selected result shows as <see cref="ResultText"/>.</summary>
+    public bool ShowsText => HasValues && ResultViews.View == ResultView.Text;
+
+    /// <summary>Whether the selected result shows as its <see cref="Plan"/>.</summary>
+    public bool ShowsPlan => HasValues && Plan is not null && ResultViews.View == ResultView.Plan;
+
+    public bool ShowsAffected => SelectedResult is { Kind: StatementResultKind.Affected };
+
+    public bool ShowsError => SelectedResult is { IsError: true };
+
+    public string? SelectedAffectedText => SelectedResult?.AffectedText;
+
+    public string? SelectedError => SelectedResult?.Error;
+
+    /// <summary>
+    /// Where the statement that stopped the last run failed, to underline in the editor, or null.
+    /// Editing the text clears it.
+    /// </summary>
+    [ObservableProperty]
+    public partial SqlErrorLocation? ErrorLocation { get; private set; }
+
+    /// <summary>Takes the current text as saved.</summary>
+    public void MarkSaved()
+    {
+        _savedText = Text;
+        OnPropertyChanged(nameof(IsModified));
+    }
+
+    /// <summary>
+    /// Runs the selection when there is one, otherwise the whole text. Does nothing while a run is
+    /// going. A failure shows in the results; it is not thrown.
+    /// </summary>
+    public Task RunAsync()
+    {
+        if (!CanRun)
+        {
+            return Task.CompletedTask;
+        }
+
+        var text = Text;
+        var start = Math.Clamp(SelectionStart, 0, text.Length);
+        var length = Math.Clamp(SelectionLength, 0, text.Length - start);
+        if (length == 0)
+        {
+            return Start(SqlScript.Split(text).Statements);
+        }
+
+        // The selection's statements keep their offsets in the whole text, for the error underline.
+        var statements = SqlScript.Split(text.Substring(start, length)).Statements
+            .Select(statement => statement with { Start = statement.Start + start })
+            .ToList();
+        return Start(statements);
+    }
+
+    /// <summary>Runs the statement at the caret, as <see cref="SqlScript.StatementAt"/> finds it.</summary>
+    public Task RunCurrentStatementAsync()
+    {
+        if (!CanRun)
+        {
+            return Task.CompletedTask;
+        }
+
+        var statement = SqlScript.Split(Text).StatementAt(CaretOffset);
+        return Start(statement is null ? [] : [statement]);
+    }
+
+    /// <summary>
+    /// Closes at once without an open transaction. With one, asks whether to roll it back; on yes
+    /// it stops a running run before its next statement, rolls back and closes. Cancel keeps the
+    /// tab and the transaction. Asks made while one is open share its answer.
+    /// </summary>
+    public Task<bool> CanCloseAsync()
+    {
+        if (_disposed || !IsInTransaction)
+        {
+            return Task.FromResult(true);
+        }
+
+        if (_asking is { } asking)
+        {
+            return asking;
+        }
+
+        // Kept only while it waits, so the next close asks again.
+        var ask = AskToCloseAsync();
+        if (!ask.IsCompleted)
+        {
+            _asking = ask;
+        }
+
+        return ask;
+    }
+
+    /// <summary>
+    /// Stops a running run before its next statement and waits for the statement in progress,
+    /// then ends the tab's own worker off the UI thread, which rolls back an open transaction.
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        OnPropertyChanged(nameof(CanRun));
+        try
+        {
+            await _closing.CancelAsync();
+
+            if (_run is { } run)
+            {
+                await run;
+            }
+
+            Worker = null;
+            _runner = null;
+            if (_ownedWorker is { } worker)
+            {
+                _ownedWorker = null;
+                await Task.Run(worker.Dispose);
+            }
+
+            Transaction = TransactionState.None;
+        }
+        finally
+        {
+            _closing.Dispose();
+        }
+    }
+
+    private async Task<bool> AskToCloseAsync()
+    {
+        try
+        {
+            if (!await _confirmClose(this))
+            {
+                return false;
+            }
+
+            if (_disposed)
+            {
+                return true;
+            }
+
+            if (_stopRun is { } stop)
+            {
+                await stop.CancelAsync();
+            }
+
+            if (_run is { } run)
+            {
+                await run;
+            }
+
+            if (_runner is { } runner && !_disposed)
+            {
+                await runner.RollbackAsync();
+                Transaction = runner.Transaction;
+            }
+
+            return true;
+        }
+        finally
+        {
+            _asking = null;
+        }
+    }
+
+    partial void OnTextChanged(string value) => ErrorLocation = null;
+
+    partial void OnSelectedResultChanged(StatementResult? value)
+    {
+        if (value is { Kind: StatementResultKind.Documents or StatementResultKind.Scalar })
+        {
+            Results.Show(value.Values, caption: value.Caption);
+        }
+        else
+        {
+            Results.Clear();
+        }
+
+        Plan = ExplainPlanViewModel.For(value);
+        ResultViews.HasPlan = Plan is not null;
+        if (Plan is not null)
+        {
+            ResultViews.View = ResultView.Plan;
+        }
+        else if (ResultViews.View == ResultView.Plan)
+        {
+            ResultViews.View = _valueView;
+        }
+
+        ShowResultText();
+    }
+
+    partial void OnIsTextIndentedChanged(bool value) => ShowResultText();
+
+    /// <summary>Keeps the results view's own mode with Grid and JSON, and remembers the last view that is not Plan.</summary>
+    private void OnResultViewChanged()
+    {
+        var view = ResultViews.View;
+        if (view != ResultView.Plan)
+        {
+            _valueView = view;
+        }
+
+        if (view is ResultView.Grid or ResultView.Json)
+        {
+            Results.Mode = view == ResultView.Grid ? DocumentResultsMode.Grid : DocumentResultsMode.Json;
+        }
+
+        OnPropertyChanged(nameof(ShowsValues));
+        OnPropertyChanged(nameof(ShowsText));
+        OnPropertyChanged(nameof(ShowsPlan));
+        ShowResultText();
+    }
+
+    /// <summary>The results view's own Grid and JSON switch, used while it shows, picks the view.</summary>
+    private void OnResultsModeChanged()
+    {
+        if (ResultViews.View is ResultView.Grid or ResultView.Json)
+        {
+            ResultViews.View = Results.Mode == DocumentResultsMode.Grid ? ResultView.Grid : ResultView.Json;
+        }
+    }
+
+    /// <summary>Writes the text only while the Text view shows, so other views don't pay for it.</summary>
+    private void ShowResultText() =>
+        ResultText = ShowsText && SelectedResult is { } result ? ResultTextFormatter.Format(result.Values, IsTextIndented) : string.Empty;
+
+    private Task Start(IReadOnlyList<SqlStatement> statements)
+    {
+        StatementResults.Clear();
+        SelectedResult = null;
+        ErrorLocation = null;
+        RunError = null;
+
+        if (statements.Count == 0)
+        {
+            Status = NothingToRunText;
+            return Task.CompletedTask;
+        }
+
+        var parameters = SqlParameters.Parse(ParametersText);
+        if (!parameters.IsValid)
+        {
+            Status = null;
+            RunError = parameters.Error;
+            return Task.CompletedTask;
+        }
+
+        // The shared engine holds a process-wide lock for a whole transaction, so none may start.
+        if (Database.Options.Connection == ConnectionType.Shared && statements.Any(SqlRunner.ControlsTransaction))
+        {
+            Status = null;
+            RunError = SharedTransactionsText;
+            return Task.CompletedTask;
+        }
+
+        // Set before the first await, so a second key press finds the run going.
+        IsRunning = true;
+        var run = RunCoreAsync(statements, parameters.Values);
+        _run = run;
+        return run;
+    }
+
+    private async Task RunCoreAsync(IReadOnlyList<SqlStatement> statements, BsonDocument? parameters)
+    {
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
+        _stopRun = stop;
+        try
+        {
+            SqlRunner runner;
+            try
+            {
+                runner = GetRunner();
+            }
+            catch (Exception ex)
+            {
+                Status = null;
+                RunError = $"The statements could not run. {ex.Message}";
+                return;
+            }
+
+            var total = statements.Count;
+            var results = await runner.RunAllAsync(
+                statements,
+                number => Status = $"Running statement {Format(number)} of {Format(total)}",
+                result =>
+                {
+                    Transaction = runner.Transaction;
+                    StatementResults.Add(result);
+                    SelectedResult = result;
+                    if (result.ErrorLocation is { } location)
+                    {
+                        ErrorLocation = location;
+                    }
+                },
+                stop.Token,
+                parameters);
+
+            Status = results switch
+            {
+                [.., { IsError: true } failed] => $"Stopped at statement {Format(failed.Number)} of {Format(total)}",
+                _ when results.Count < total => NotRunText(results.Count, total),
+                _ => total == 1 ? "Ran 1 statement" : $"Ran {Format(total)} statements",
+            };
+        }
+        finally
+        {
+            _stopRun = null;
+            IsRunning = false;
+        }
+    }
+
+    /// <summary>
+    /// The tab's runner, with its worker started on the first run. A shared connection runs
+    /// everything on the database's worker and has no transaction to track.
+    /// </summary>
+    private SqlRunner GetRunner()
+    {
+        if (_runner is { } runner)
+        {
+            return runner;
+        }
+
+        if (Database.Options.Connection == ConnectionType.Shared)
+        {
+            Worker = Database.Worker;
+            _runner = new SqlRunner(Worker);
+        }
+        else
+        {
+            _ownedWorker = Database.CreateWorker();
+            Worker = _ownedWorker;
+            _runner = new SqlRunner(Worker, tracksTransaction: true);
+        }
+
+        return _runner;
+    }
+
+    /// <summary>The status of a run stopped by closing the tab, such as "Stopped after statement 1 of 5. 4 statements did not run".</summary>
+    private static string NotRunText(int ran, int total)
+    {
+        var left = total - ran;
+        var notRun = left == 1 ? "1 statement did not run" : $"{Format(left)} statements did not run";
+        return ran == 0 ? $"Stopped before statement 1 of {Format(total)}. {notRun}" : $"Stopped after statement {Format(ran)} of {Format(total)}. {notRun}";
+    }
+
+    private static string Format(int number) => number.ToString("N0", CultureInfo.InvariantCulture);
+}

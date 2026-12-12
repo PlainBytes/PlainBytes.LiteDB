@@ -1,0 +1,31 @@
+<!--
+    The SQL editor: code in JetBrains Mono at the code size, on the sunken surface code sits on,
+    with muted line numbers and the indigo selection tint. The transaction indicator is the words
+    "In transaction" in indigo: magenta already marks strings in the editor. Colours are dynamic, so they follow the OS theme.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ae="using:AvaloniaEdit"
+        xmlns:editing="using:AvaloniaEdit.Editing">
+
+    <Style Selector="ae|TextEditor.sql">
+        <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
+        <Setter Property="FontSize" Value="{DynamicResource TypeCodeSize}" />
+        <Setter Property="FontWeight" Value="{DynamicResource TypeCodeWeight}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceSunkenBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="LineNumbersForeground" Value="{DynamicResource InkMutedBrush}" />
+        <Setter Property="ShowLineNumbers" Value="True" />
+        <Setter Property="Padding" Value="{DynamicResource ToolbarPadding}" />
+    </Style>
+
+    <Style Selector="ae|TextEditor.sql editing|TextArea">
+        <Setter Property="SelectionBrush" Value="{DynamicResource IndigoSelectedBrush}" />
+        <Setter Property="SelectionForeground" Value="{DynamicResource InkBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.transaction">
+        <Setter Property="Foreground" Value="{DynamicResource IndigoBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+</Styles>
