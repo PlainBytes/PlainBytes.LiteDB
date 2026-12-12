@@ -7,17 +7,47 @@
         <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/FileStorage/FileStorageStyles.axaml" />
     </UserControl.Styles>
 
-    <Panel>
-        <TextBlock x:Name="Loading"
-                   Classes="message muted"
-                   Text="{x:Static fs:FileStorageViewModel.LoadingText}"
-                   IsVisible="{Binding IsLoading}" />
-        <TextBlock x:Name="Error"
-                   Classes="message error"
-                   Text="{Binding Error}"
-                   IsVisible="{Binding HasError}" />
-        <ContentControl x:Name="Results"
-                        Content="{Binding Results}"
-                        IsVisible="{Binding IsLoaded}" />
-    </Panel>
+    <!-- The results toolbar's content: found here before the view locator, as the nearest template. -->
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="fs:FileStorageToolbar">
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}">
+                <Button x:Name="UploadButton"
+                        Content="{x:Static fs:FileStorageToolbar.UploadHeader}"
+                        Command="{Binding UploadCommand}" />
+                <Button x:Name="DownloadButton"
+                        Content="{x:Static fs:FileStorageToolbar.DownloadHeader}"
+                        Command="{Binding DownloadCommand}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <DockPanel>
+        <!-- The progress in words, with its numbers in mono, built in code; or why a transfer failed. -->
+        <Border x:Name="StatusBar"
+                Classes="status"
+                DockPanel.Dock="Bottom"
+                IsVisible="{Binding HasStatus}">
+            <StackPanel>
+                <TextBlock x:Name="ProgressText" IsVisible="{Binding HasProgress}" />
+                <TextBlock x:Name="TransferErrorText"
+                           Classes="error"
+                           Text="{Binding TransferError}"
+                           IsVisible="{Binding HasTransferError}" />
+            </StackPanel>
+        </Border>
+
+        <Panel>
+            <TextBlock x:Name="Loading"
+                       Classes="message muted"
+                       Text="{x:Static fs:FileStorageViewModel.LoadingText}"
+                       IsVisible="{Binding IsLoading}" />
+            <TextBlock x:Name="Error"
+                       Classes="message error"
+                       Text="{Binding Error}"
+                       IsVisible="{Binding HasError}" />
+            <ContentControl x:Name="Results"
+                            Content="{Binding Results}"
+                            IsVisible="{Binding IsLoaded}" />
+        </Panel>
+    </DockPanel>
 </UserControl>

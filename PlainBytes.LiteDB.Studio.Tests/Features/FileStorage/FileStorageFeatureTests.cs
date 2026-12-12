@@ -443,5 +443,7 @@ public sealed class FileStorageFeatureTests : IDisposable
                 await Answer(viewModel);
             }
         }
+
+        public Task<bool> ConfirmAsync(ConfirmRequest request) => Task.FromResult(false);
     }
 }

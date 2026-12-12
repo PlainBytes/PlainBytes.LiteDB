@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using PlainBytes.LiteDB.Studio.Services;
 using PlainBytes.LiteDB.Studio.Shell;
@@ -13,7 +14,17 @@ public interface IFileStorageDialogs
     /// <see cref="OpenFileStorageViewModel.Result"/> then holds the storage to open, if any.
     /// </summary>
     Task ShowOpenAsync(OpenFileStorageViewModel viewModel);
+
+    /// <summary>Asks a yes-or-no question. Returns true if the user chose <see cref="ConfirmRequest.Confirm"/>.</summary>
+    Task<bool> ConfirmAsync(ConfirmRequest request);
 }
+
+/// <summary>A yes-or-no question, with the words of its two buttons.</summary>
+/// <param name="Title">The window title, such as "Replace file".</param>
+/// <param name="Message">The question, in a sentence or two.</param>
+/// <param name="Confirm">The button that agrees, verb first, such as "Replace".</param>
+/// <param name="Cancel">The button that declines, such as "Keep the original".</param>
+public sealed record ConfirmRequest(string Title, string Message, string Confirm, string Cancel);
 
 /// <summary>Shows the file storage dialogs as windows over the main window.</summary>
 public sealed class WindowFileStorageDialogs : IFileStorageDialogs
@@ -22,7 +33,20 @@ public sealed class WindowFileStorageDialogs : IFileStorageDialogs
     {
         ArgumentNullException.ThrowIfNull(viewModel);
 
-        var dialog = new OpenFileStorageDialog { DataContext = viewModel };
+        await ShowAsync(new OpenFileStorageDialog { DataContext = viewModel });
+    }
+
+    public async Task<bool> ConfirmAsync(ConfirmRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var dialog = new ConfirmDialog { DataContext = request };
+        await ShowAsync(dialog);
+        return dialog.Confirmed;
+    }
+
+    private static async Task ShowAsync(Window dialog)
+    {
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } owner })
         {
             await dialog.ShowDialog(owner);
@@ -52,6 +76,7 @@ public sealed class FileStorageFeature : IStudioFeature
     public const string DatabaseClosedMessage = "The database was closed, so its file storage did not open.";
 
     private readonly IFileStorageDialogs _dialogs;
+    private readonly ITransferPicker _picker;
 
     public FileStorageFeature()
         : this(new WindowFileStorageDialogs())
@@ -59,10 +84,17 @@ public sealed class FileStorageFeature : IStudioFeature
     }
 
     public FileStorageFeature(IFileStorageDialogs dialogs)
+        : this(dialogs, new StorageTransferPicker())
+    {
+    }
+
+    public FileStorageFeature(IFileStorageDialogs dialogs, ITransferPicker picker)
     {
         ArgumentNullException.ThrowIfNull(dialogs);
+        ArgumentNullException.ThrowIfNull(picker);
 
         _dialogs = dialogs;
+        _picker = picker;
     }
 
     public void Register(IStudioRegistrar registrar)
@@ -75,10 +107,17 @@ public sealed class FileStorageFeature : IStudioFeature
 
     /// <summary>
     /// Activates the tab of this storage of the database if one is open; otherwise opens one and
-    /// loads it. Prefixes compare ignoring case, as the engine compares collection names.
+    /// loads it. Prefixes compare ignoring case, as the engine compares collection names. A new
+    /// tab picks its files with <paramref name="picker"/> and asks with <paramref name="dialogs"/>,
+    /// or with the platform's dialogs when they are null.
     /// </summary>
     /// <returns>The tab, or null if the shell refused to open it.</returns>
-    public static async Task<FileStorageViewModel?> OpenAsync(IStudioShell shell, DatabaseService database, FileStorageName name)
+    public static async Task<FileStorageViewModel?> OpenAsync(
+        IStudioShell shell,
+        DatabaseService database,
+        FileStorageName name,
+        ITransferPicker? picker = null,
+        IFileStorageDialogs? dialogs = null)
     {
         ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(database);
@@ -90,7 +129,7 @@ public sealed class FileStorageFeature : IStudioFeature
             return open;
         }
 
-        var tab = new FileStorageViewModel(database, name);
+        var tab = new FileStorageViewModel(database, name, picker ?? new StorageTransferPicker(), dialogs ?? new WindowFileStorageDialogs(), shell);
         shell.OpenDocument(tab);
         if (!shell.Documents.Contains(tab))
         {
@@ -109,7 +148,7 @@ public sealed class FileStorageFeature : IStudioFeature
         ReferenceEquals(document.Database, database)
         && string.Equals(document.Name.Prefix, name.Prefix, StringComparison.OrdinalIgnoreCase);
 
-    private static Task OpenCollectionAsync(StudioContext context)
+    private Task OpenCollectionAsync(StudioContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -119,7 +158,7 @@ public sealed class FileStorageFeature : IStudioFeature
             return Task.CompletedTask;
         }
 
-        return OpenAsync(context.Shell, node.Database, name);
+        return OpenAsync(context.Shell, node.Database, name, _picker, _dialogs);
     }
 
     private async Task OpenFromDialogAsync(StudioContext context)
@@ -148,6 +187,6 @@ public sealed class FileStorageFeature : IStudioFeature
             return;
         }
 
-        await OpenAsync(context.Shell, node.Database, name);
+        await OpenAsync(context.Shell, node.Database, name, _picker, _dialogs);
     }
 }

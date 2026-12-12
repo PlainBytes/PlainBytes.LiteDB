@@ -143,6 +143,14 @@ public sealed class FileStorageStore
         return WithClaimAsync(id, () => _database.Worker.RunAsync(database => Storage(database).SetMetadata(id, metadata)));
     }
 
+    /// <summary>Whether a file has the id, compared with the database's collation.</summary>
+    public Task<bool> ExistsAsync(BsonValue id)
+    {
+        ThrowIfInvalidId(id);
+
+        return _database.Worker.RunAsync(database => Storage(database).Exists(id));
+    }
+
     /// <summary>Reads up to <paramref name="maxBytes"/> bytes from the start of the file, for a preview.</summary>
     public Task<byte[]> ReadHeadAsync(BsonValue id, int maxBytes)
     {

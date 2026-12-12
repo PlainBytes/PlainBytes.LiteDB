@@ -143,6 +143,19 @@ public sealed class FileStorageViewModelTests : IDisposable
     [InlineData(1536, "1.5 KB")]
     [InlineData(13_002_342, "12.4 MB")]
     [InlineData(5L * 1024 * 1024 * 1024, "5.0 GB")]
+    // At each unit boundary the unit is chosen after rounding, so no size shows as 1024.0 of a unit.
+    [InlineData(1_048_524, "1023.9 KB")]
+    [InlineData(1_048_525, "1.0 MB")]
+    [InlineData(1_048_575, "1.0 MB")]
+    [InlineData(1_048_576, "1.0 MB")]
+    [InlineData(1_073_689_395, "1023.9 MB")]
+    [InlineData(1_073_689_396, "1.0 GB")]
+    [InlineData(1_073_741_823, "1.0 GB")]
+    [InlineData(1_099_457_940_684, "1023.9 GB")]
+    [InlineData(1_099_457_940_685, "1.0 TB")]
+    [InlineData(1_099_511_627_775, "1.0 TB")]
+    [InlineData(1_125_899_906_842_623, "1.0 PB")]
+    [InlineData(long.MaxValue, "8192.0 PB")]
     public void Sizes_show_in_units_of_1024(long bytes, string expected)
     {
         FileStorageViewModel.FormatSize(bytes).Should().Be(expected);

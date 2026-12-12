@@ -32,4 +32,19 @@
     <Style Selector="ListBox.storages > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource IndigoSelectedBrush}" />
     </Style>
+
+    <!-- The transfer status under the file list: a surface strip with a 1px line edge above. -->
+    <Style Selector="Border.status">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="{DynamicResource ToolbarPadding}" />
+    </Style>
+
+    <!-- The numbers of the progress: version mono type, as data values. -->
+    <Style Selector="Run.mono">
+        <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
+        <Setter Property="FontSize" Value="{DynamicResource TypeVersionSize}" />
+        <Setter Property="FontWeight" Value="{DynamicResource TypeVersionWeight}" />
+    </Style>
 </Styles>
