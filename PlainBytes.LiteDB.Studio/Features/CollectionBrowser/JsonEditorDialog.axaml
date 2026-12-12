@@ -1,0 +1,44 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:browser="using:PlainBytes.LiteDB.Studio.Features.CollectionBrowser"
+        x:Class="PlainBytes.LiteDB.Studio.Features.CollectionBrowser.JsonEditorDialog"
+        x:DataType="browser:JsonEditorViewModel"
+        Title="{Binding Title}"
+        Icon="/Assets/app-icon.png"
+        Width="640"
+        Height="520"
+        MinWidth="400"
+        MinHeight="320"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+    <!-- One document as JSON. Save keeps the dialog open with the reason when the text is refused. -->
+    <Window.Styles>
+        <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/CollectionBrowser/CollectionBrowserStyles.axaml" />
+    </Window.Styles>
+
+    <Border Classes="dialog">
+        <DockPanel>
+            <TextBlock x:Name="HintText"
+                       DockPanel.Dock="Top"
+                       Classes="browser-hint"
+                       Text="{Binding Hint}"
+                       IsVisible="{Binding HasHint}" />
+            <StackPanel DockPanel.Dock="Bottom" Classes="browser-dialog-footer">
+                <TextBlock x:Name="ErrorText"
+                           Classes="error"
+                           Text="{Binding Error}"
+                           IsVisible="{Binding HasError}" />
+                <StackPanel Classes="browser-dialog-buttons">
+                    <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+                    <Button x:Name="SaveButton"
+                            Classes="primary"
+                            Content="{Binding ActionText}"
+                            Command="{Binding SaveCommand}" />
+                </StackPanel>
+            </StackPanel>
+            <TextBox x:Name="JsonBox"
+                     Classes="code browser-json"
+                     Text="{Binding Text}" />
+        </DockPanel>
+    </Border>
+</Window>

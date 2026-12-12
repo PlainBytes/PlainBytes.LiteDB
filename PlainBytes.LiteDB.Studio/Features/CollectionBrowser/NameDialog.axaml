@@ -1,0 +1,38 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:browser="using:PlainBytes.LiteDB.Studio.Features.CollectionBrowser"
+        x:Class="PlainBytes.LiteDB.Studio.Features.CollectionBrowser.NameDialog"
+        x:DataType="browser:NameDialogViewModel"
+        Title="{Binding Title}"
+        Icon="/Assets/app-icon.png"
+        Width="440"
+        SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+    <!-- A collection name. Save keeps the dialog open with the reason when the name is refused. -->
+    <Window.Styles>
+        <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/CollectionBrowser/CollectionBrowserStyles.axaml" />
+    </Window.Styles>
+
+    <Border Classes="dialog">
+        <StackPanel Classes="browser-dialog-footer">
+            <StackPanel Classes="browser-field">
+                <TextBlock Text="Collection name" />
+                <TextBox x:Name="NameBox" Text="{Binding Name}" />
+            </StackPanel>
+            <TextBlock x:Name="ErrorText"
+                       Classes="error"
+                       Text="{Binding Error}"
+                       IsVisible="{Binding HasError}" />
+            <StackPanel Classes="browser-dialog-buttons">
+                <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+                <Button x:Name="SaveButton"
+                        Classes="primary"
+                        Content="{Binding ActionText}"
+                        Command="{Binding SaveCommand}"
+                        IsDefault="True" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>
