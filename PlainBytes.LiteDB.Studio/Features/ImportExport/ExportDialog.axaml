@@ -1,0 +1,102 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ie="using:PlainBytes.LiteDB.Studio.Features.ImportExport"
+        x:Class="PlainBytes.LiteDB.Studio.Features.ImportExport.ExportDialog"
+        x:DataType="ie:ExportViewModel"
+        Title="{Binding Title}"
+        Icon="/Assets/app-icon.png"
+        Width="560"
+        SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+    <!--
+        Exports a collection, or the result of a SELECT typed in it, to a JSON or CSV file. Modal:
+        it stays open, busy, while the export runs, then says what it wrote. Errors stay in the
+        dialog, in words.
+    -->
+    <Window.Styles>
+        <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/ImportExport/ImportExportStyles.axaml" />
+    </Window.Styles>
+
+    <Border Classes="dialog">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Classes="dialog-footer">
+                <TextBlock x:Name="ProgressText"
+                           Classes="hint"
+                           Text="{Binding ProgressText}"
+                           IsVisible="{Binding HasProgressText}" />
+                <TextBlock x:Name="ResultText"
+                           Classes="done"
+                           Text="{Binding ResultText}"
+                           IsVisible="{Binding HasResultText}" />
+                <TextBlock x:Name="ErrorText"
+                           Classes="error"
+                           Text="{Binding Error}"
+                           IsVisible="{Binding HasError}" />
+                <StackPanel Classes="dialog-buttons">
+                    <Button x:Name="CancelButton" Content="{Binding CloseText}" Command="{Binding CloseCommand}" IsCancel="True" />
+                    <Button x:Name="ExportButton"
+                            Classes="primary"
+                            Content="{x:Static ie:ExportViewModel.ActionText}"
+                            Command="{Binding ExportCommand}"
+                            IsDefault="True" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="{DynamicResource Space4}" Margin="{DynamicResource DialogSectionMargin}" IsEnabled="{Binding CanEdit}">
+                <StackPanel x:Name="QueryFields" Classes="field" IsVisible="{Binding IsQuery}">
+                    <TextBlock Classes="label" Text="Query" />
+                    <TextBox x:Name="SqlBox"
+                             Classes="code"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             MinHeight="96"
+                             PlaceholderText="SELECT $ FROM collection WHERE …"
+                             Text="{Binding Sql}" />
+                    <TextBlock Classes="hint" Text="One SELECT. Every document of the result is exported, with no row limit." />
+                </StackPanel>
+
+                <StackPanel Classes="field">
+                    <TextBlock Classes="label" Text="Format" />
+                    <StackPanel Classes="choices">
+                        <RadioButton x:Name="JsonRadio" GroupName="Format" Content="JSON" IsChecked="{Binding IsJson}" />
+                        <RadioButton x:Name="CsvRadio" GroupName="Format" Content="CSV" IsChecked="{Binding IsCsv}" />
+                    </StackPanel>
+                    <TextBlock x:Name="CsvLimitsText"
+                               Classes="hint"
+                               Text="{x:Static ie:ExportViewModel.CsvLimitsText}"
+                               IsVisible="{Binding IsCsv}" />
+                </StackPanel>
+
+                <StackPanel Classes="field">
+                    <TextBlock Classes="label" Text="File" />
+                    <DockPanel>
+                        <Button x:Name="BrowseButton"
+                                DockPanel.Dock="Right"
+                                Content="Choose file…"
+                                Margin="{DynamicResource InlineButtonMargin}"
+                                Command="{Binding BrowseCommand}" />
+                        <TextBlock x:Name="FileText" Classes="mono" VerticalAlignment="Center" Text="{Binding FileText}" />
+                    </DockPanel>
+                </StackPanel>
+
+                <StackPanel Classes="field">
+                    <TextBlock Classes="label" Text="Encoding" />
+                    <ComboBox x:Name="EncodingBox" ItemsSource="{Binding Encodings}" SelectedItem="{Binding Encoding}" MinWidth="200" />
+                </StackPanel>
+
+                <StackPanel x:Name="JsonFields" Classes="field" IsVisible="{Binding IsJson}">
+                    <CheckBox x:Name="PrettyCheck" Content="Indent the documents" IsChecked="{Binding Pretty}" />
+                </StackPanel>
+
+                <StackPanel x:Name="CsvFields" Classes="field" IsVisible="{Binding IsCsv}">
+                    <TextBlock Classes="label" Text="Delimiter" />
+                    <ComboBox x:Name="DelimiterBox" ItemsSource="{x:Static ie:ExportViewModel.Delimiters}" SelectedItem="{Binding Delimiter}" MinWidth="200" />
+                    <CheckBox x:Name="HeaderCheck" Content="Name the fields in the first line" IsChecked="{Binding Header}" />
+                    <TextBlock x:Name="HeaderHint" Classes="hint" Text="{x:Static ie:ExportViewModel.HeaderHintText}" />
+                </StackPanel>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+</Window>

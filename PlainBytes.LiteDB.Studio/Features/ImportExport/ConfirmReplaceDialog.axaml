@@ -1,0 +1,26 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ie="using:PlainBytes.LiteDB.Studio.Features.ImportExport"
+        x:Class="PlainBytes.LiteDB.Studio.Features.ImportExport.ConfirmReplaceDialog"
+        x:DataType="ie:ConfirmRequest"
+        Title="{Binding Title}"
+        Icon="/Assets/app-icon.png"
+        Width="420"
+        SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+    <Border Classes="dialog">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}">
+                <Button x:Name="CancelButton" Content="{Binding Cancel}" Click="OnCancel" IsCancel="True" />
+                <Button x:Name="ConfirmButton" Classes="primary" Content="{Binding Confirm}" Click="OnConfirm" IsDefault="True" />
+            </StackPanel>
+
+            <TextBlock x:Name="MessageText"
+                       Margin="{DynamicResource DialogSectionMargin}"
+                       TextWrapping="Wrap"
+                       Text="{Binding Message}" />
+        </DockPanel>
+    </Border>
+</Window>

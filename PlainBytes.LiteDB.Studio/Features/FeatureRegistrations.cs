@@ -1,6 +1,7 @@
 using PlainBytes.LiteDB.Studio.Features.CollectionBrowser;
 using PlainBytes.LiteDB.Studio.Features.DatabaseAdmin;
 using PlainBytes.LiteDB.Studio.Features.FileStorage;
+using PlainBytes.LiteDB.Studio.Features.ImportExport;
 using PlainBytes.LiteDB.Studio.Features.OpenDatabase;
 using PlainBytes.LiteDB.Studio.Features.SqlEditor;
 using PlainBytes.LiteDB.Studio.Features.SystemCollections;
@@ -22,5 +23,6 @@ public static class FeatureRegistrations
         new SqlEditorFeature(),
         new DatabaseAdminFeature(),
         new SystemCollectionsFeature(),
+        new ImportExportFeature(),
     ];
 }
