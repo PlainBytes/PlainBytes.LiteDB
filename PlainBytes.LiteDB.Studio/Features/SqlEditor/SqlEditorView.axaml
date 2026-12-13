@@ -178,6 +178,11 @@
                         </DockPanel.IsVisible>
                         <Border Classes="toolbar" DockPanel.Dock="Top">
                             <DockPanel>
+                                <!--
+                                    A second Grid and JSON switch: while Text or Plan shows, the results
+                                    view with its own switch is hidden, so this toolbar draws the same
+                                    choices to switch back. The view model keeps the two in step through ResultViews.
+                                -->
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                     <RadioButton x:Name="GridView"
                                                  Classes="segment"

@@ -91,28 +91,20 @@ public sealed class SqlParameters
     private static SqlParameters Failed(string error) => new(null, error);
 
     /// <summary>
-    /// The error of an unexpected token, at the token LiteDB names. LiteDB reports most positions
-    /// off by one (see <see cref="SqlTokenizer"/>), so the text is read again to find the token.
+    /// The error of an unexpected token, at the token LiteDB names, as
+    /// <see cref="SqlErrorLocation.UnexpectedToken"/> finds it; at the reported position when none.
     /// </summary>
     private static string UnexpectedText(string text, LiteException error)
     {
-        var candidates = SqlTokenizer.Read(text).Where(token => token.Reported == error.Position).ToList();
-        if (candidates.Count == 0)
+        if (SqlErrorLocation.UnexpectedToken(text, error) is not { } token)
         {
             var offset = (int)Math.Clamp(error.Position, 0, text.Length);
             return $"{InvalidText}: unexpected text at {Where(text, offset)}.";
         }
 
-        var token = candidates[Math.Max(candidates.FindIndex(candidate => Names(error, candidate)), 0)];
         return token.Kind == SqlTokenKind.EndOfText
             ? $"{InvalidText}: the text ends too soon, at {Where(text, token.Start)}."
             : $"{InvalidText}: unexpected {Quote(text[token.Start..token.End])} at {Where(text, token.Start)}.";
-    }
-
-    private static bool Names(LiteException error, SqlToken token)
-    {
-        var value = token.Kind == SqlTokenKind.EndOfText ? "[EOF]" : token.Value;
-        return error.Message.StartsWith($"Unexpected token `{value}`", StringComparison.Ordinal);
     }
 
     /// <summary>The token as typed, in backticks, cut short when long.</summary>

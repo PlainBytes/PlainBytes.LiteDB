@@ -39,11 +39,11 @@ public sealed class SqlHighlighting : IHighlightingDefinition
         inString.Spans.Add(Span(new Regex(@"\\"), new Regex("."), text));
         MainRuleSet.Spans.Add(Span(new Regex("'"), new Regex("'"), text, inString));
         MainRuleSet.Spans.Add(Span(new Regex("\""), new Regex("\""), text, inString));
-        MainRuleSet.Rules.Add(new HighlightingRule { Regex = new Regex(@"@[\p{L}\p{Nd}_$]*"), Color = parameter });
+        MainRuleSet.Rules.Add(new HighlightingRule { Regex = new Regex("@" + SqlLanguage.WordPartClass + "*"), Color = parameter });
         MainRuleSet.Rules.Add(new HighlightingRule { Regex = Words(SqlLanguage.Keywords), Color = keyword });
         MainRuleSet.Rules.Add(new HighlightingRule
         {
-            Regex = new Regex(@"(?<![\p{L}\p{Nd}_$.])\d+(\.\d+)?([eE][+-]?\d+)?(?![\p{L}\p{Nd}_$])"),
+            Regex = new Regex(@"(?<![" + SqlLanguage.WordPartChars + @".])\d+(\.\d+)?([eE][+-]?\d+)?(?!" + SqlLanguage.WordPartClass + ")"),
             Color = number,
         });
     }
@@ -67,7 +67,7 @@ public sealed class SqlHighlighting : IHighlightingDefinition
     /// <summary>Matches any of the words, in any case, but not inside a longer word or a path such as <c>$.from</c>.</summary>
     private static Regex Words(IEnumerable<string> words) =>
         new(
-            @"(?<![\p{L}\p{Nd}_$.])(?:" + string.Join('|', words.OrderByDescending(word => word.Length).Select(Regex.Escape)) + @")(?![\p{L}\p{Nd}_$])",
+            "(?<![" + SqlLanguage.WordPartChars + ".])(?:" + string.Join('|', words.OrderByDescending(word => word.Length).Select(Regex.Escape)) + ")(?!" + SqlLanguage.WordPartClass + ")",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static HighlightingColor Color(string name, string brushKey) =>

@@ -20,16 +20,27 @@ public readonly record struct SqlErrorLocation(int Offset, int Length, bool IsWh
         ArgumentNullException.ThrowIfNull(statement);
         ArgumentNullException.ThrowIfNull(error);
 
-        var whole = new SqlErrorLocation(statement.Start, statement.Length, IsWholeStatement: true);
-        if (error is not LiteException { ErrorCode: LiteException.UNEXPECTED_TOKEN } unexpected)
-        {
-            return whole;
-        }
+        return error is LiteException { ErrorCode: LiteException.UNEXPECTED_TOKEN } unexpected
+            && UnexpectedToken(statement.Text, unexpected) is { } token
+                ? new SqlErrorLocation(statement.Start + token.Start, token.End - token.Start, IsWholeStatement: false)
+                : new SqlErrorLocation(statement.Start, statement.Length, IsWholeStatement: true);
+    }
 
-        var candidates = SqlTokenizer.Read(statement.Text).Where(token => token.Reported == unexpected.Position).ToList();
+    /// <summary>
+    /// The token in <paramref name="text"/> that an unexpected-token error from reading it is
+    /// about, or null when none is. LiteDB reports the position off by one for most tokens, so
+    /// the text is read again with <see cref="SqlTokenizer"/>. Also used for the parameters' JSON,
+    /// which LiteDB reads with the same tokenizer.
+    /// </summary>
+    internal static SqlToken? UnexpectedToken(string text, LiteException unexpected)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(unexpected);
+
+        var candidates = SqlTokenizer.Read(text).Where(token => token.Reported == unexpected.Position).ToList();
         if (candidates.Count == 0)
         {
-            return whole;
+            return null;
         }
 
         // Two tokens can report the same position, such as a word and the bracket just after it:
@@ -39,11 +50,10 @@ public readonly record struct SqlErrorLocation(int Offset, int Length, bool IsWh
         var named = candidates.FindIndex(candidate => Names(unexpected, candidate));
         if (named < 0 && unexpected.Message.StartsWith(StandardMessage, StringComparison.Ordinal))
         {
-            return whole;
+            return null;
         }
 
-        var token = candidates[Math.Max(named, 0)];
-        return new SqlErrorLocation(statement.Start + token.Start, token.End - token.Start, IsWholeStatement: false);
+        return candidates[Math.Max(named, 0)];
     }
 
     private const string StandardMessage = "Unexpected token `";

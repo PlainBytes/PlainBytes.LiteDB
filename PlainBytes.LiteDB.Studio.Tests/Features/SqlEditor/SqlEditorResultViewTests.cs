@@ -46,6 +46,8 @@ public sealed class SqlEditorResultViewTests : IDisposable
             lines.Should().Contain(new ExplainPlanLine(0, "index", string.Empty));
             lines.Should().Contain(line => line.Depth == 1 && line.Name == "name", "the index's keys sit one level in");
             lines.Should().Contain(line => line.Depth == 0 && line.Name == "filters");
+            lines.Should().Contain(new ExplainPlanLine(0, "snapshot", "read"), "the engine's 'snaphost' shows spelt right");
+            lines.Should().NotContain(line => line.Name == "snaphost");
             var texts = plan.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).ToList();
             texts.Should().Contain(text => text.Text == "collection").Which.FontFamily.Name.Should().Be(Mono);
             texts.Should().Contain(text => text.Text == "orders").Which.FontFamily.Name.Should().Be(Mono);
@@ -171,6 +173,7 @@ public sealed class SqlEditorResultViewTests : IDisposable
             var box = Named<TextBox>(view, "ParametersBox");
             box.FontFamily.Name.Should().Be(Mono);
             box.PlaceholderText.Should().Be(SqlEditorViewModel.ParametersHintText);
+            box.PlaceholderText.Should().EndWith("(not in INSERT … VALUES)", "INSERT … VALUES reads JSON, not expressions");
 
             box.Text = "[1]";
             Dispatcher.UIThread.RunJobs();

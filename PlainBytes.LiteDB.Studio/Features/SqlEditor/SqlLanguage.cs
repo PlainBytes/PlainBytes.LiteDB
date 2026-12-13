@@ -55,23 +55,39 @@ public static class SqlLanguage
     ];
 
     /// <summary>
-    /// Whether LiteDB reads <paramref name="name"/> as one word: a letter, <c>_</c> or <c>$</c>,
-    /// then letters, digits, <c>_</c> or <c>$</c>. Collection names are always words.
+    /// Whether a character starts a word, as LiteDB's tokenizer reads words: a letter, <c>_</c>
+    /// or <c>$</c>. The one word rule of the editor: the tokenizer, the completion and the names
+    /// all use it.
+    /// </summary>
+    public static bool IsWordStart(char c) => char.IsLetter(c) || c is '_' or '$';
+
+    /// <summary>
+    /// <see cref="IsWordPart"/> as a regular expression character class, for the highlighting,
+    /// whose rules are regular expressions: <c>\p{L}</c> holds the letters <see cref="char.IsLetter(char)"/>
+    /// takes and <c>\p{Nd}</c> the digits <see cref="char.IsDigit(char)"/> takes.
+    /// </summary>
+    public const string WordPartClass = "[" + WordPartChars + "]";
+
+    /// <summary>The characters <see cref="WordPartClass"/> holds, without its brackets, to add others to.</summary>
+    public const string WordPartChars = @"\p{L}\p{Nd}_$";
+
+    /// <summary>Whether a character continues a word, as LiteDB's tokenizer reads words: a letter, a digit, <c>_</c> or <c>$</c>.</summary>
+    public static bool IsWordPart(char c) => char.IsLetterOrDigit(c) || c is '_' or '$';
+
+    /// <summary>
+    /// Whether LiteDB reads <paramref name="name"/> as one word: <see cref="IsWordStart"/>, then
+    /// <see cref="IsWordPart"/>. Collection names are always words.
     /// </summary>
     public static bool IsWord(string name)
     {
-        if (string.IsNullOrEmpty(name))
+        if (string.IsNullOrEmpty(name) || !IsWordStart(name[0]))
         {
             return false;
         }
 
-        for (var i = 0; i < name.Length; i++)
+        for (var i = 1; i < name.Length; i++)
         {
-            var c = name[i];
-            var valid = i == 0
-                ? char.IsLetter(c) || c is '_' or '$'
-                : char.IsLetterOrDigit(c) || c is '_' or '$';
-            if (!valid)
+            if (!IsWordPart(name[i]))
             {
                 return false;
             }

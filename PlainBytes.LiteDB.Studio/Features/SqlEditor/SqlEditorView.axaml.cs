@@ -271,7 +271,7 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
             return;
         }
 
-        if (_completion is not null && !string.IsNullOrEmpty(e.Text) && !e.Text.All(SqlCompletion.IsWordPart))
+        if (_completion is not null && !string.IsNullOrEmpty(e.Text) && !e.Text.All(SqlLanguage.IsWordPart))
         {
             CloseCompletion();
         }
@@ -311,13 +311,13 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
             return;
         }
 
-        if (e.Text.Length != 1 || !SqlCompletion.IsWordStart(e.Text[0]))
+        if (e.Text.Length != 1 || !SqlLanguage.IsWordStart(e.Text[0]))
         {
             return;
         }
 
         var caret = SqlText.CaretOffset;
-        if (caret >= 2 && SqlCompletion.IsWordPart(SqlText.Document.GetCharAt(caret - 2)))
+        if (caret >= 2 && SqlLanguage.IsWordPart(SqlText.Document.GetCharAt(caret - 2)))
         {
             return;
         }

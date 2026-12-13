@@ -297,7 +297,6 @@ public static class SqlScriptFile
     /// <summary>Why a binary file doesn't open.</summary>
     public const string BinaryText = "The file holds binary data, not text, so it doesn't open as a script.";
 
-    /// <summary>Opens the existing file for writing and closes it again, to tell whether it may be replaced.</summary>
     /// <summary>
     /// Opens the existing file for writing and closes it again, to tell whether it may be
     /// replaced, trying again a few times while another program holds it, as the move does.

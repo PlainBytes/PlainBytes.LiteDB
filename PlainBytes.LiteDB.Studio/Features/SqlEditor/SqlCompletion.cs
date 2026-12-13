@@ -44,12 +44,6 @@ public readonly record struct SqlCompletionContext(
 /// </summary>
 public static class SqlCompletion
 {
-    /// <summary>Whether a character starts a word, as LiteDB reads words.</summary>
-    public static bool IsWordStart(char c) => char.IsLetter(c) || c is '_' or '$';
-
-    /// <summary>Whether a character continues a word, as LiteDB reads words.</summary>
-    public static bool IsWordPart(char c) => char.IsLetterOrDigit(c) || c is '_' or '$';
-
     /// <summary>How far past the caret the caret's statement is read, at most, to find its collection.</summary>
     public const int LookAhead = 64 * 1024;
 
@@ -110,7 +104,7 @@ public static class SqlCompletion
         ArgumentNullException.ThrowIfNull(text);
 
         var start = Math.Clamp(offset, 0, text.Length);
-        while (start > 0 && IsWordPart(text[start - 1]))
+        while (start > 0 && SqlLanguage.IsWordPart(text[start - 1]))
         {
             start--;
         }

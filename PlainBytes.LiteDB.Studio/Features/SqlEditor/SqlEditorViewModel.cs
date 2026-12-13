@@ -51,7 +51,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         "Shared mode: no explicit transactions. Remove BEGIN, COMMIT and ROLLBACK, or open the file with a direct connection.";
 
     /// <summary>What the parameters box takes, shown while it is empty.</summary>
-    public const string ParametersHintText = "[1, \"x\"] binds @0, @1; {\"name\": \"x\"} binds @name";
+    public const string ParametersHintText = "[1, \"x\"] binds @0, @1; {\"name\": \"x\"} binds @name (not in INSERT … VALUES)";
 
     /// <summary>Ends the title while the text has changes that are not saved.</summary>
     public const string ModifiedMark = "•";
