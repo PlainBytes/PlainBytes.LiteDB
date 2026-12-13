@@ -6,6 +6,9 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 
@@ -13,17 +16,41 @@ namespace PlainBytes.LiteDB.Studio.Controls.DocumentResults;
 
 public partial class DocumentResultsView : UserControl
 {
-    /// <summary>The widest a column grows to fit its cells; the user can drag it wider.</summary>
+    /// <summary>The widest a column is sized to fit its cells; the user can drag it wider.</summary>
     public const double MaxColumnWidth = 400;
+
+    private const string CellPaddingKey = "GridCellPadding";
+
+    // The DataGrid theme keeps room for a sort icon in every header; the results don't sort.
+    private const string SortIconWidthKey = "DataGridSortIconMinWidth";
 
     private static readonly KeyGesture FallbackCopy = new(Key.C, KeyModifiers.Control);
 
+    // Hidden stand-ins for a cell and a header, styled as the grid's are, that columns are measured with.
+    private readonly DocumentCellText _cellProbe = new(0);
+    private readonly DataGridColumnHeader _headerProbe = new();
+
     private DocumentResultsViewModel? _model;
     private bool _syncing;
+    private bool _sizePending;
 
     public DocumentResultsView()
     {
         InitializeComponent();
+        ResultsGrid.Resources[SortIconWidthKey] = 0d;
+        _headerProbe.Resources[SortIconWidthKey] = 0d;
+        var probes = new Panel
+        {
+            IsVisible = false,
+            Children =
+            {
+                new DataGridCell { Content = _cellProbe },
+                _headerProbe,
+            },
+        };
+        AutomationProperties.SetAccessibilityView(probes, AccessibilityView.Raw);
+        ((Panel)ResultsGrid.Parent!).Children.Add(probes);
+        _cellProbe.AttachedToLogicalTree += (_, _) => SizeColumns();
         ResultsGrid.SelectionChanged += (_, _) =>
         {
             if (_model is { IsGridMode: true })
@@ -105,8 +132,19 @@ public partial class DocumentResultsView : UserControl
         }
     }
 
+    /// <summary>
+    /// Builds and sizes the grid's columns for the view model's. Columns the same as those shown,
+    /// such as the next page of a collection or a re-run query, keep their widths, including any
+    /// the user dragged, and cost nothing.
+    /// </summary>
     private void BuildColumns()
     {
+        if (_model is not null
+            && ResultsGrid.Columns.Select(column => column.Header as string).SequenceEqual(_model.Columns, StringComparer.Ordinal))
+        {
+            return;
+        }
+
         ResultsGrid.Columns.Clear();
         if (_model is null)
         {
@@ -120,10 +158,61 @@ public partial class DocumentResultsView : UserControl
             {
                 Header = _model.Columns[index],
                 IsReadOnly = true,
-                MaxWidth = MaxColumnWidth,
+                CanUserResize = true,
                 CellTemplate = new FuncDataTemplate<DocumentRow>((_, _) => new DocumentCellText(column), supportsRecycling: true),
             });
         }
+
+        _sizePending = true;
+        SizeColumns();
+    }
+
+    /// <summary>
+    /// Gives each column a fixed width from a sample of its cells (see <see cref="ColumnSizer"/>),
+    /// once per set of columns, so columns don't grow as rows scroll in. The probes take the
+    /// grid's fonts only once they are styled, so until the view is attached it waits.
+    /// </summary>
+    private void SizeColumns()
+    {
+        if (!_sizePending || _model is null || !((ILogical)_cellProbe).IsAttachedToLogicalTree)
+        {
+            return;
+        }
+
+        _sizePending = false;
+        var padding = this.TryFindResource(CellPaddingKey, out var value) && value is Thickness thickness
+            ? thickness.Left + thickness.Right
+            : 0;
+        var rows = _model.Rows;
+        for (var index = 0; index < ResultsGrid.Columns.Count && index < _model.Columns.Count; index++)
+        {
+            var width = ColumnSizer.Width(_model.Columns[index], rows, index, _model.Columns.Count, MeasureHeader, MeasureCell, padding, MaxColumnWidth);
+            ResultsGrid.Columns[index].Width = new DataGridLength(width);
+        }
+
+        _cellProbe.Show(DocumentCell.Missing);
+        _headerProbe.Content = null;
+    }
+
+    private double MeasureCell(DocumentCell cell)
+    {
+        _cellProbe.Show(cell);
+        return TextWidth(_cellProbe);
+    }
+
+    /// <summary>The header's width less its padding: its text, and the room it keeps for a sort icon.</summary>
+    private double MeasureHeader(string header)
+    {
+        _headerProbe.Content = header;
+        return Measured(_headerProbe, _headerProbe.Padding);
+    }
+
+    private static double TextWidth(TextBlock text) => Measured(text, text.Margin);
+
+    private static double Measured(Layoutable control, Thickness padding)
+    {
+        control.Measure(Size.Infinity);
+        return Math.Max(0, control.DesiredSize.Width - padding.Left - padding.Right);
     }
 
     /// <summary>
@@ -333,7 +422,8 @@ public partial class DocumentResultsView : UserControl
 
     /// <summary>
     /// A grid cell's text. It formats its row's cell when the row is shown or recycled, and draws
-    /// numbers, ids and dates in mono type, and null, MinValue and MaxValue muted.
+    /// numbers, ids and dates in mono type, and null, MinValue and MaxValue muted. Its margin is
+    /// the header's side padding.
     /// </summary>
     private sealed class DocumentCellText : TextBlock
     {
@@ -345,6 +435,7 @@ public partial class DocumentResultsView : UserControl
             VerticalAlignment = VerticalAlignment.Center;
             TextTrimming = TextTrimming.CharacterEllipsis;
             TextWrapping = TextWrapping.NoWrap;
+            Classes.Add("grid-cell");
         }
 
         /// <summary>The column the cell is in.</summary>
@@ -355,8 +446,12 @@ public partial class DocumentResultsView : UserControl
         protected override void OnDataContextChanged(EventArgs e)
         {
             base.OnDataContextChanged(e);
+            Show((DataContext as DocumentRow)?.Cell(_column) ?? DocumentCell.Missing);
+        }
 
-            var cell = (DataContext as DocumentRow)?.Cell(_column) ?? DocumentCell.Missing;
+        /// <summary>Shows <paramref name="cell"/>'s text, in its type.</summary>
+        internal void Show(DocumentCell cell)
+        {
             Text = cell.Text;
             Classes.Set("mono", cell.IsMono);
             Classes.Set("muted", cell.IsMuted);

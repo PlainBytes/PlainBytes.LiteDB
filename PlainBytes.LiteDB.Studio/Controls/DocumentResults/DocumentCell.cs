@@ -41,6 +41,9 @@ public sealed record DocumentCell(string Text, DocumentCellKind Kind)
 
     private const int BinaryPreviewBytes = 8;
 
+    /// <summary>The length of <c>{"$binary":""}</c>, which wraps a nested binary's base64.</summary>
+    private const int BinaryWrapperLength = 14;
+
     /// <summary>The cell of a key the document doesn't have.</summary>
     public static DocumentCell Missing { get; } = new(string.Empty, DocumentCellKind.Missing);
 
@@ -85,6 +88,129 @@ public sealed record DocumentCell(string Text, DocumentCellKind Kind)
             BsonType.Document or BsonType.Array => new(Shorten(JsonSerializer.Serialize(value)), DocumentCellKind.Nested),
             _ => new(JsonSerializer.Serialize(value), DocumentCellKind.Text),
         };
+    }
+
+    /// <summary>
+    /// About how many characters <see cref="From"/> gives <paramref name="value"/>, without
+    /// formatting it: exact for a value on its own, and never less for a nested document or array,
+    /// whose JSON it counts as <see cref="JsonSerializer"/> writes it. Counting stops past
+    /// <see cref="MaxLength"/>, so a large nested value costs no more than a short one.
+    /// </summary>
+    public static int LengthHint(BsonValue? value)
+    {
+        if (value is null)
+        {
+            return 0;
+        }
+
+        if (value.Type is not (BsonType.Document or BsonType.Array))
+        {
+            return value.Type == BsonType.String ? Math.Min(value.AsString.Length, MaxLength + 1) : From(value).Text.Length;
+        }
+
+        var budget = MaxLength + 1;
+        Count(value, ref budget);
+        return MaxLength + 1 - Math.Max(budget, 0);
+    }
+
+    /// <summary>
+    /// Takes from <paramref name="budget"/> at least the length of <paramref name="value"/>'s JSON,
+    /// stopping when none is left. Keys count a comma each, which the last one doesn't have.
+    /// </summary>
+    private static void Count(BsonValue value, ref int budget)
+    {
+        switch (value.Type)
+        {
+            case BsonType.String:
+                CountString(value.AsString, ref budget);
+                break;
+            case BsonType.Array:
+                budget -= 2;
+                foreach (var item in value.AsArray)
+                {
+                    if (budget <= 0)
+                    {
+                        return;
+                    }
+
+                    budget -= 1;
+                    Count(item, ref budget);
+                }
+
+                break;
+            case BsonType.Document:
+                budget -= 2;
+                foreach (var (key, item) in value.AsDocument)
+                {
+                    if (budget <= 0)
+                    {
+                        return;
+                    }
+
+                    // "key": and a comma; keys are written as they are.
+                    budget -= key.Length + 4;
+                    Count(item, ref budget);
+                }
+
+                break;
+            case BsonType.Binary:
+                // {"$binary":"<base64>"}, without encoding it.
+                budget -= BinaryWrapperLength + (4 * ((value.AsBinary.Length + 2) / 3));
+                break;
+            default:
+                // Numbers, ids and dates are short; their extended JSON, such as {"$date":"…"}, is drawn.
+                budget -= JsonSerializer.Serialize(value).Length;
+                break;
+        }
+    }
+
+    /// <summary>Takes a JSON string's length from <paramref name="budget"/>, escapes included, as LiteDB's JsonWriter writes them.</summary>
+    private static void CountString(string text, ref int budget)
+    {
+        budget -= 2;
+        foreach (var c in text)
+        {
+            if (budget <= 0)
+            {
+                return;
+            }
+
+            budget -= c switch
+            {
+                '"' or '\\' or '\b' or '\f' or '\n' or '\r' or '\t' => 2,
+                _ when IsVerbatim(c) => 1,
+                _ => 6,
+            };
+        }
+    }
+
+    /// <summary>Whether JsonWriter writes <paramref name="c"/> as it is; otherwise it escapes it, as <c>\uXXXX</c> unless it has a short escape.</summary>
+    private static bool IsVerbatim(char c)
+    {
+        if (c < 0x80)
+        {
+            return c >= 0x20 && c != 0x7f && c != '"' && c != '\\';
+        }
+
+        return CharUnicodeInfo.GetUnicodeCategory(c) is UnicodeCategory.UppercaseLetter
+            or UnicodeCategory.LowercaseLetter
+            or UnicodeCategory.TitlecaseLetter
+            or UnicodeCategory.OtherLetter
+            or UnicodeCategory.DecimalDigitNumber
+            or UnicodeCategory.LetterNumber
+            or UnicodeCategory.OtherNumber
+            or UnicodeCategory.SpaceSeparator
+            or UnicodeCategory.ConnectorPunctuation
+            or UnicodeCategory.DashPunctuation
+            or UnicodeCategory.OpenPunctuation
+            or UnicodeCategory.ClosePunctuation
+            or UnicodeCategory.InitialQuotePunctuation
+            or UnicodeCategory.FinalQuotePunctuation
+            or UnicodeCategory.OtherPunctuation
+            or UnicodeCategory.MathSymbol
+            or UnicodeCategory.CurrencySymbol
+            or UnicodeCategory.ModifierSymbol
+            or UnicodeCategory.OtherSymbol;
     }
 
     /// <summary>ISO 8601 in UTC, to the millisecond, such as <c>2026-12-12T09:30:00.000Z</c>.</summary>
