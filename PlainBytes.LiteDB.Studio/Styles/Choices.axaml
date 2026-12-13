@@ -1,9 +1,9 @@
 <!--
-    Check boxes and radio buttons as squares: a 20px box with a 1px line-strong edge on the
-    surface, and an accent edge under the pointer. A checked check box fills with the accent and
+    Check boxes and radio buttons as squares (Field's pb-check): a 16px box with RadiusXs corners
+    and a 1px line-strong edge on the surface, and an accent edge under the pointer. A checked check box fills with the accent and
     shows an on-accent check; an indeterminate one an on-accent bar. A checked radio button shows
     a 10px accent square in the middle of its box. Disabled ones are muted. No circles and no
-    transitions. The label sits Space2 to the right of the box, in Fluent's type.
+    transitions. The label sits Space2 to the right of the box, in app-body type.
 
     These replace Fluent's implicit themes. Segments, RadioButton.segment in Controls.axaml, set
     their own template from a style, which wins over this theme's template, and every state here
@@ -17,7 +17,7 @@
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="MinHeight" Value="32" />
-        <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
@@ -29,24 +29,25 @@
                       ColumnDefinitions="Auto,*"
                       ColumnSpacing="{StaticResource Space2}">
                     <Border x:Name="PART_Box"
-                            Width="20"
-                            Height="20"
+                            Width="16"
+                            Height="16"
+                            CornerRadius="{StaticResource RadiusXs}"
                             VerticalAlignment="Center"
                             Background="{DynamicResource SurfaceBrush}"
                             BorderBrush="{DynamicResource LineStrongBrush}"
                             BorderThickness="1">
                         <Panel>
                             <Path x:Name="CheckGlyph"
-                                  Width="18"
-                                  Height="18"
-                                  Data="M 4,9 L 7.5,12.5 L 14,6"
+                                  Width="14"
+                                  Height="14"
+                                  Data="M 3.5,7 L 6,9.5 L 10.5,5"
                                   Stroke="{DynamicResource OnAccentBrush}"
                                   StrokeThickness="2"
                                   StrokeJoin="Miter"
                                   StrokeLineCap="Square"
                                   IsVisible="False" />
                             <Rectangle x:Name="IndeterminateGlyph"
-                                       Width="10"
+                                       Width="8"
                                        Height="2"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"
@@ -108,7 +109,7 @@
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="MinHeight" Value="32" />
-        <Setter Property="FontSize" Value="{DynamicResource ControlContentThemeFontSize}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
@@ -120,8 +121,9 @@
                       ColumnDefinitions="Auto,*"
                       ColumnSpacing="{StaticResource Space2}">
                     <Border x:Name="PART_Box"
-                            Width="20"
-                            Height="20"
+                            Width="16"
+                            Height="16"
+                            CornerRadius="{StaticResource RadiusXs}"
                             VerticalAlignment="Center"
                             Background="{DynamicResource SurfaceBrush}"
                             BorderBrush="{DynamicResource LineStrongBrush}"

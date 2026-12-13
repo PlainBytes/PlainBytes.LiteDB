@@ -1,6 +1,7 @@
 <!--
-    Maps the PlainBytes style guide onto the Fluent controls: flat and square, hairlines instead
-    of shadows, type from the tokens and a 2px focus ring in the system accent. Colours come from the vendored
+    Maps the PlainBytes app guide (PlainBytes.Ui, rules/apps.md) onto the Fluent controls: 32px
+    controls with corners from the radius scale by role, hairlines, the app type scale and a 2px
+    focus ring in the system accent. Colours come from the vendored
     tokens.avalonia.axaml as dynamic resources, so they follow the OS theme. Paddings and margins
     use the Thickness resources that SpacingResources builds from the Space tokens.
 -->
@@ -20,25 +21,29 @@
                 <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Splitters.axaml" />
             </ResourceDictionary.MergedDictionaries>
             <!-- Fluent reads these for its control templates. -->
-            <CornerRadius x:Key="ControlCornerRadius">0</CornerRadius>
+            <!-- Inputs take RadiusS (Field); buttons and rows set their own. -->
+            <StaticResource x:Key="ControlCornerRadius" ResourceKey="RadiusS" />
             <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
-            <StaticResource x:Key="TabItemHeaderFontSize" ResourceKey="TypeLabelSize" />
-            <StaticResource x:Key="TabItemHeaderThemeFontWeight" ResourceKey="TypeLabelWeight" />
+            <StaticResource x:Key="TabItemHeaderFontSize" ResourceKey="TypeAppLabelSize" />
+            <StaticResource x:Key="TabItemHeaderThemeFontWeight" ResourceKey="TypeAppLabelWeight" />
             <!--
                 The Studio's accents follow the system accent colour; Indigo is kept for the logo
                 and the SQL syntax colours. Fills pair with text as Fluent pairs them: the Dark1 shade with white in light, the Light2 shade with black
-                in dark. The hover and selection tints keep ink text readable on them. Default also
-                covers an unknown OS theme.
+                in dark. A primary button under the pointer takes the next shade towards ink:
+                Dark2 in light, Light1 in dark. The hover and selection tints keep ink text
+                readable on them. Default also covers an unknown OS theme.
             -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Default">
                     <SolidColorBrush x:Key="AccentBrush" Color="{DynamicResource SystemAccentColorDark1}" />
+                    <SolidColorBrush x:Key="AccentPrimaryHoverBrush" Color="{DynamicResource SystemAccentColorDark2}" />
                     <SolidColorBrush x:Key="OnAccentBrush" Color="White" />
                     <SolidColorBrush x:Key="AccentHoverBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.06" />
                     <SolidColorBrush x:Key="AccentSelectedBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.14" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="AccentBrush" Color="{DynamicResource SystemAccentColorLight2}" />
+                    <SolidColorBrush x:Key="AccentPrimaryHoverBrush" Color="{DynamicResource SystemAccentColorLight1}" />
                     <SolidColorBrush x:Key="OnAccentBrush" Color="Black" />
                     <SolidColorBrush x:Key="AccentHoverBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.10" />
                     <SolidColorBrush x:Key="AccentSelectedBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.24" />
@@ -52,8 +57,8 @@
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="FontFamily" Value="{DynamicResource FontSans}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeBodySmallSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeBodySmallWeight}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppBodyWeight}" />
     </Style>
 
     <!-- Popups (menus, context menus, tooltips) are their own top levels. -->
@@ -75,80 +80,93 @@
         <Setter Property="ScrollViewer.AllowAutoHide" Value="False" />
     </Style>
 
-    <!-- Focus: a 2px accent outline, 2px out from the control, on every control. -->
+    <!-- Focus: a 2px accent outline, 2px out from the control, on every control. Its corners are
+         RadiusL, a button's RadiusM grown by the 2px it stands out. -->
     <Style Selector=":is(Control)">
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
                 <Border BorderBrush="{DynamicResource AccentBrush}"
                         BorderThickness="{DynamicResource FocusRingThickness}"
-                        CornerRadius="{StaticResource Radius0}"
+                        CornerRadius="{StaticResource RadiusL}"
                         Margin="{DynamicResource FocusRingMargin}" />
             </FocusAdornerTemplate>
         </Setter>
     </Style>
 
-    <!-- Text styles from the type tokens. -->
+    <!--
+        The app type scale: title (app-title) once per view, heading and subheading (app-heading)
+        for panels and dialogs, body (app-body), label (app-label) for field labels, caption
+        (app-caption) for meta under a name, and code and mono (app-mono) for paths, ids, numbers
+        and code. Nothing smaller than 12px.
+    -->
     <Style Selector="TextBlock.title">
-        <Setter Property="FontSize" Value="{StaticResource TypeTitleSize}" />
-        <Setter Property="LineHeight" Value="{StaticResource TypeTitleLineHeight}" />
-        <Setter Property="LetterSpacing" Value="{StaticResource TypeTitleLetterSpacing}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeTitleWeight}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppTitleSize}" />
+        <Setter Property="LineHeight" Value="{StaticResource TypeAppTitleLineHeight}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeAppTitleLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppTitleWeight}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
     <Style Selector="TextBlock.heading">
-        <Setter Property="FontSize" Value="{StaticResource TypeHeadingSize}" />
-        <Setter Property="LineHeight" Value="{StaticResource TypeHeadingLineHeight}" />
-        <Setter Property="LetterSpacing" Value="{StaticResource TypeHeadingLetterSpacing}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeHeadingWeight}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppHeadingSize}" />
+        <Setter Property="LineHeight" Value="{StaticResource TypeAppHeadingLineHeight}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeAppHeadingLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppHeadingWeight}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
     <Style Selector="TextBlock.subheading">
-        <Setter Property="FontSize" Value="{StaticResource TypeSubheadingSize}" />
-        <Setter Property="LineHeight" Value="{StaticResource TypeSubheadingLineHeight}" />
-        <Setter Property="LetterSpacing" Value="{StaticResource TypeSubheadingLetterSpacing}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeSubheadingWeight}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppHeadingSize}" />
+        <Setter Property="LineHeight" Value="{StaticResource TypeAppHeadingLineHeight}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeAppHeadingLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppHeadingWeight}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
     <Style Selector="TextBlock.body">
-        <Setter Property="FontSize" Value="{StaticResource TypeBodySize}" />
-        <Setter Property="LineHeight" Value="{StaticResource TypeBodyLineHeight}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeBodyWeight}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
+        <Setter Property="LineHeight" Value="{StaticResource TypeAppBodyLineHeight}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeAppBodyLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppBodyWeight}" />
     </Style>
     <Style Selector="TextBlock.label">
-        <Setter Property="FontSize" Value="{StaticResource TypeLabelSize}" />
-        <Setter Property="LineHeight" Value="{StaticResource TypeLabelLineHeight}" />
-        <Setter Property="LetterSpacing" Value="{StaticResource TypeLabelLetterSpacing}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeLabelWeight}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppLabelSize}" />
+        <Setter Property="LineHeight" Value="{StaticResource TypeAppLabelLineHeight}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeAppLabelLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppLabelWeight}" />
+    </Style>
+    <Style Selector="TextBlock.caption">
+        <Setter Property="FontSize" Value="{StaticResource TypeAppCaptionSize}" />
+        <Setter Property="LineHeight" Value="{StaticResource TypeAppCaptionLineHeight}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeAppCaptionLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppCaptionWeight}" />
     </Style>
     <Style Selector="TextBlock.muted">
         <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
     </Style>
     <Style Selector="TextBlock.code">
         <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeCodeSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeCodeWeight}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppMonoSize}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppMonoWeight}" />
     </Style>
     <Style Selector="SelectableTextBlock.code">
         <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeCodeSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeCodeWeight}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppMonoSize}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppMonoWeight}" />
     </Style>
     <Style Selector="TextBox.code">
         <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeCodeSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeCodeWeight}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppMonoSize}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppMonoWeight}" />
     </Style>
-    <!-- Data values in a table, such as numbers, ids and dates: version mono type. -->
+    <!-- Data values in a table, such as numbers, ids and dates. -->
     <Style Selector="TextBlock.mono">
         <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeVersionSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeVersionWeight}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppMonoSize}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppMonoWeight}" />
     </Style>
     <Style Selector="TextBlock.version">
         <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeVersionSize}" />
-        <Setter Property="LineHeight" Value="{StaticResource TypeVersionLineHeight}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeVersionWeight}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppMonoSize}" />
+        <Setter Property="LineHeight" Value="{StaticResource TypeAppMonoLineHeight}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppMonoWeight}" />
     </Style>
 
     <!-- Panel header: a label over a hairline, at the top of a sidebar panel. -->
@@ -167,66 +185,95 @@
     </Style>
 
     <!--
-        A segmented choice: radio buttons drawn as square buttons side by side, with no circles.
-        The checked one fills with the accent. Neighbours share their 1px edge: SegmentEdges sets
-        the margins, counting shown segments only. As tall as a button, in
-        its type.
+        A segmented switch (PaneHeader's pb-seg): radio buttons side by side on a sunken track with
+        a 1px line-strong edge and RadiusM outer corners, 2px between the track's edge and its
+        options and between options. Each option is ControlS (24px) tall with RadiusS corners and
+        12px/600 type: muted ink at rest, ink under the pointer, and the checked one SurfaceRaised
+        with a 1px line-strong edge and ink text. No circles.
+
+        Each segment draws its own piece of the track, so the views keep their plain panels of
+        segments: SegmentEdges marks the first and last shown segment of a panel, and those pieces
+        take the track's outer edges and corners. Inner pieces join with no edge between them.
     -->
     <Style Selector="RadioButton.segment">
-        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="MinHeight" Value="0" />
         <Setter Property="FontFamily" Value="{DynamicResource FontSans}" />
-        <Setter Property="FontSize" Value="14" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppCaptionSize}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppLabelWeight}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
-        <Setter Property="Padding" Value="{DynamicResource SegmentPadding}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusS}" />
+        <Setter Property="Padding" Value="{DynamicResource SegmentOptionPadding}" />
         <Setter Property="Template">
             <ControlTemplate>
-                <Border x:Name="PART_Segment"
-                        Background="{TemplateBinding Background}"
-                        BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="{TemplateBinding BorderThickness}"
-                        CornerRadius="{TemplateBinding CornerRadius}"
-                        Padding="{TemplateBinding Padding}">
-                    <ContentPresenter Content="{TemplateBinding Content}"
-                                      ContentTemplate="{TemplateBinding ContentTemplate}"
-                                      Foreground="{TemplateBinding Foreground}"
-                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                <Border x:Name="PART_Track"
+                        Background="{DynamicResource SurfaceSunkenBrush}"
+                        BorderBrush="{DynamicResource LineStrongBrush}"
+                        BorderThickness="0,1"
+                        Padding="1">
+                    <Border x:Name="PART_Segment"
+                            Height="{StaticResource ControlS}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
                 </Border>
             </ControlTemplate>
         </Setter>
     </Style>
+    <Style Selector="RadioButton.segment.segment-first /template/ Border#PART_Track">
+        <Setter Property="BorderThickness" Value="1,1,0,1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SegmentTrackFirstCorners}" />
+    </Style>
+    <Style Selector="RadioButton.segment.segment-last /template/ Border#PART_Track">
+        <Setter Property="BorderThickness" Value="0,1,1,1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource SegmentTrackLastCorners}" />
+    </Style>
+    <Style Selector="RadioButton.segment.segment-first.segment-last /template/ Border#PART_Track">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusM}" />
+    </Style>
     <Style Selector="RadioButton.segment:pointerover, RadioButton.segment:pressed">
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
     <Style Selector="RadioButton.segment:checked">
-        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
+    </Style>
+    <Style Selector="RadioButton.segment:disabled">
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
     </Style>
 
-    <!-- Inputs and selects: surface fill, 1px line-strong border, square, body type, as tall as a button. -->
+    <!-- Inputs and selects (Field): surface fill, 1px line-strong border, RadiusS corners,
+         app-body type, ControlM tall. Their colours in each state are in Inputs.axaml. -->
     <Style Selector="TextBox">
-        <Setter Property="MinHeight" Value="40" />
-        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlM}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusS}" />
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="FontSize" Value="{StaticResource TypeBodySize}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
     </Style>
     <Style Selector="ComboBox">
-        <Setter Property="MinHeight" Value="40" />
-        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlM}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusS}" />
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="FontSize" Value="{StaticResource TypeBodySize}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
     </Style>
 
     <!-- A disabled drop-down's text and glyph are muted, as disabled items' and buttons' are.
@@ -246,7 +293,9 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="AutoCompleteBox">
-        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlM}" />
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusS}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
     </Style>
 
     <!-- An error: signal-fail, always in words. -->
@@ -276,13 +325,14 @@
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
     </Style>
 
-    <!-- Document tabs: label type, an accent underline on the selected tab. -->
+    <!-- Document tabs (Tabs): ControlM tall, app-label type, muted until selected, then ink with a
+         2px accent underline. -->
     <Style Selector="TabStripItem">
-        <Setter Property="FontSize" Value="{StaticResource TypeLabelSize}" />
-        <Setter Property="LetterSpacing" Value="{StaticResource TypeLabelLetterSpacing}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeLabelWeight}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppLabelSize}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeAppLabelLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppLabelWeight}" />
         <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
-        <Setter Property="MinHeight" Value="{StaticResource Space8}" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlM}" />
         <Setter Property="Padding" Value="{DynamicResource TabPadding}" />
     </Style>
     <Style Selector="TabStripItem:selected">
@@ -291,9 +341,23 @@
     <Style Selector="TabStripItem:selected /template/ Border#PART_SelectedPipe">
         <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
     </Style>
+    <!-- The underline is square. The template gives it the control corner radius itself, which
+         outranks a plain style; a style with a pseudo-class outranks the template, so this names
+         both states of the tab. -->
+    <Style Selector="TabStripItem:selected /template/ Border#PART_SelectedPipe,
+                     TabStripItem:not(:selected) /template/ Border#PART_SelectedPipe">
+        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+    </Style>
     <!-- Under the pointer a tab's text is ink, selected or not, rather than Fluent's grey. -->
     <Style Selector="TabStripItem:pointerover /template/ Border#PART_LayoutRoot, TabStripItem:pressed /template/ Border#PART_LayoutRoot">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+
+    <!-- Icon buttons in the dense rows of a tab, list, tree or grid are ControlS squares. -->
+    <Style Selector=":is(ListBoxItem) Button.icon, TreeViewItem Button.icon, DataGridRow Button.icon,
+                     :is(ListBoxItem) ToggleButton.icon, TreeViewItem ToggleButton.icon, DataGridRow ToggleButton.icon">
+        <Setter Property="Width" Value="{StaticResource ControlS}" />
+        <Setter Property="Height" Value="{StaticResource ControlS}" />
     </Style>
 
     <!-- A toolbar over a document's content: a surface strip with a 1px line edge below. -->
@@ -330,12 +394,20 @@
     <Style Selector="DataGridRow">
         <Setter Property="Background" Value="Transparent" />
     </Style>
+    <!-- The rule between the heads and the rows. The template fills it itself, so a style with a
+         pseudo-class, naming both states of the grid, outranks it. -->
+    <Style Selector="DataGrid:disabled /template/ Rectangle#PART_ColumnHeadersAndRowsSeparator,
+                     DataGrid:not(:disabled) /template/ Rectangle#PART_ColumnHeadersAndRowsSeparator">
+        <Setter Property="Fill" Value="{DynamicResource LineStrongBrush}" />
+    </Style>
+    <!-- Heads (DataTable): app-label in muted ink over a line-strong rule. -->
     <Style Selector="DataGridColumnHeader">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeLabelSize}" />
-        <Setter Property="LetterSpacing" Value="{StaticResource TypeLabelLetterSpacing}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeLabelWeight}" />
+        <Setter Property="FontFamily" Value="{DynamicResource FontSans}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppLabelSize}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeAppLabelLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppLabelWeight}" />
         <Setter Property="Padding" Value="{DynamicResource GridCellPadding}" />
     </Style>
     <!-- A results grid cell's text: the header's side padding, so it never meets the next column's. -->

@@ -146,24 +146,25 @@ public class StyleRulesTests
         }
     }
 
-    // Neighbours share their 1px edge, and the last shown segment keeps its own, even when the
-    // last one is hidden, as Plan is beside Text.
+    // The first and last shown segments close the switch's track, even when the last one is
+    // hidden, as Plan is beside Text.
     [AvaloniaFact]
-    public void Only_the_last_shown_segment_keeps_its_right_edge()
+    public void The_first_and_last_shown_segments_close_the_track()
     {
         var text = new RadioButton { Content = "Text", Classes = { "segment" } };
         var plan = new RadioButton { Content = "Plan", Classes = { "segment" }, IsVisible = false };
         var window = Show(new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Children = { text, plan } });
         try
         {
-            text.Margin.Should().Be(default(Thickness), "Plan is hidden, so Text is last");
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            text.Classes.Should().Contain(["segment-first", "segment-last"], "Plan is hidden, so Text is first and last");
 
             plan.IsVisible = true;
-            text.Margin.Should().Be(new Thickness(0, 0, -1, 0));
-            plan.Margin.Should().Be(default(Thickness));
+            text.Classes.Should().Contain("segment-first").And.NotContain("segment-last");
+            plan.Classes.Should().Contain("segment-last").And.NotContain("segment-first");
 
             plan.IsVisible = false;
-            text.Margin.Should().Be(default(Thickness));
+            text.Classes.Should().Contain(["segment-first", "segment-last"]);
         }
         finally
         {

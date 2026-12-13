@@ -311,6 +311,8 @@ public sealed class ControlGallery
         Add("DisabledSecondary", new Button { Content = "Delete", IsEnabled = false });
         Add("DisabledPrimary", new Button { Content = "Save", Classes = { "primary" }, IsEnabled = false });
         Add("IconButton", new Button { Content = "x", Classes = { "icon" } });
+        Add("DisabledIconButton", new Button { Content = "x", Classes = { "icon" }, IsEnabled = false });
+        Add("PressedIconToggle", new ToggleButton { Content = "H", Classes = { "icon" }, IsChecked = true });
         Add("ToggleButton", new ToggleButton { Content = "Wrap" });
         Add("CheckedToggle", new ToggleButton { Content = "History", IsChecked = true });
         Add("Segments", Segments("buttons-segment"));
@@ -318,7 +320,8 @@ public sealed class ControlGallery
         Add("ComboBox", new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, SelectedIndex = 0, Width = 160 });
         Add("AutoCompleteBox", new AutoCompleteBox { ItemsSource = new[] { "en-US", "hu-HU" }, Width = 160 });
         Add("DisabledComboBox", new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, SelectedIndex = 0, Width = 160, IsEnabled = false });
-        AddPointerStages(() => Placed<Button>().Where(b => b is not CheckBox));
+        // Inputs hover too: their edge turns muted ink.
+        AddPointerStages(() => Placed<Control>().Where(c => c is Button and not CheckBox or TextBox or ComboBox or AutoCompleteBox));
     }
 
     private void AddChoices()

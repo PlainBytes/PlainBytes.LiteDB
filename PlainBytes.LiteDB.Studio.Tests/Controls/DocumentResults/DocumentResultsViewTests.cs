@@ -119,7 +119,7 @@ public class DocumentResultsViewTests
             grid.GridLinesVisibility.Should().Be(DataGridGridLinesVisibility.Horizontal);
             grid.RowBackground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.A.Should().Be(0);
             var header = grid.GetVisualDescendants().OfType<DataGridColumnHeader>().First(header => header.Content as string == "_id");
-            header.FontSize.Should().Be((double)Avalonia.Application.Current!.FindResource("TypeLabelSize")!);
+            header.FontSize.Should().Be((double)Avalonia.Application.Current!.FindResource("TypeAppLabelSize")!);
         }
         finally
         {

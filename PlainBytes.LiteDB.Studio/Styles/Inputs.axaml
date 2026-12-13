@@ -1,6 +1,7 @@
 <!--
-    Text boxes, drop-downs and auto-complete boxes stand on the surface in every state, with a 1px
-    line-strong edge at rest and under the pointer, rather than Fluent's translucent grey fills.
+    Text boxes, drop-downs and auto-complete boxes (Field) stand on the surface in every state,
+    with a 1px line-strong edge at rest and a muted-ink one under the pointer, rather than
+    Fluent's translucent grey fills.
     Their text is ink in every state, placeholders are muted ink, and disabled ones are sunken
     with a line edge and muted text, as disabled buttons are. Focused, the edge stays 1px and
     turns to AccentBrush, the system accent shade the focus ring outside it uses, so the two
@@ -24,7 +25,7 @@
                     <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{DynamicResource Surface}" />
                     <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{DynamicResource Surface}" />
                     <SolidColorBrush x:Key="TextControlBorderBrush" Color="{DynamicResource LineStrong}" />
-                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{DynamicResource LineStrong}" />
+                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{DynamicResource InkMuted}" />
                     <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="{DynamicResource SurfaceSunken}" />
                     <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="{DynamicResource Line}" />
                     <SolidColorBrush x:Key="TextControlForeground" Color="{DynamicResource Ink}" />
@@ -37,7 +38,7 @@
                     <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="{DynamicResource Surface}" />
                     <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="{DynamicResource Surface}" />
                     <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{DynamicResource LineStrong}" />
-                    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{DynamicResource LineStrong}" />
+                    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{DynamicResource InkMuted}" />
                     <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="{DynamicResource LineStrong}" />
                     <SolidColorBrush x:Key="ComboBoxBackgroundBorderBrushUnfocused" Color="{DynamicResource LineStrong}" />
                     <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="{DynamicResource SurfaceSunken}" />
@@ -56,7 +57,7 @@
                     <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{DynamicResource Surface}" />
                     <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{DynamicResource Surface}" />
                     <SolidColorBrush x:Key="TextControlBorderBrush" Color="{DynamicResource LineStrong}" />
-                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{DynamicResource LineStrong}" />
+                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{DynamicResource InkMuted}" />
                     <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="{DynamicResource SurfaceSunken}" />
                     <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="{DynamicResource Line}" />
                     <SolidColorBrush x:Key="TextControlForeground" Color="{DynamicResource Ink}" />
@@ -69,7 +70,7 @@
                     <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="{DynamicResource Surface}" />
                     <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="{DynamicResource Surface}" />
                     <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{DynamicResource LineStrong}" />
-                    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{DynamicResource LineStrong}" />
+                    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{DynamicResource InkMuted}" />
                     <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="{DynamicResource LineStrong}" />
                     <SolidColorBrush x:Key="ComboBoxBackgroundBorderBrushUnfocused" Color="{DynamicResource LineStrong}" />
                     <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="{DynamicResource SurfaceSunken}" />

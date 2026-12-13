@@ -31,46 +31,8 @@ public sealed record StyleViolation(RuleGroup Group, string Message)
 /// </summary>
 public static class StylePending
 {
-    // Step 12: buttons, inputs, choices, lists, tabs, type and focus.
-    private static readonly HashSet<string> Controls =
-    [
-        "family Buttons",
-        "family Choices",
-        "family Lists",
-        "screen main",
-        "screen browser-grid",
-        "screen browser-json",
-        "screen browser-indexes",
-        "screen sql",
-        "screen files",
-        "screen properties",
-        "screen open-database",
-        "screen create-database",
-        "screen rebuild",
-        "screen import",
-        "screen export",
-        "screen sql-plan",
-        "screen system-collection",
-        "screen files-image",
-        "screen browser-confirm",
-        "screen create-index",
-        "screen json-insert",
-        "screen json-edit",
-        "screen name",
-        "screen file-confirm",
-        "screen metadata",
-        "screen open-file-storage",
-        "screen confirm-replace",
-        "screen confirm-close",
-        "screen confirm-save",
-        "rule control corners",
-        "rule focus ring corners",
-        "rule type title",
-        "rule type heading",
-        "rule type subheading",
-        "rule type body",
-        "rule type code",
-    ];
+    // Step 12: buttons, inputs, choices, lists, tabs, type and focus. Every target meets them.
+    private static readonly HashSet<string> Controls = [];
 
     // Step 13: popups, menus, dialogs, shadows and splitters.
     private static readonly HashSet<string> Overlays =

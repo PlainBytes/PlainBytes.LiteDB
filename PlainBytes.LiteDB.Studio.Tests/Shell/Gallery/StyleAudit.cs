@@ -37,7 +37,7 @@ public sealed class StyleAudit
     ];
 
     /// <summary>The Studio's accent brushes, all from the system accent colour.</summary>
-    public static readonly string[] AccentBrushes = ["AccentBrush", "OnAccentBrush", "AccentHoverBrush", "AccentSelectedBrush"];
+    public static readonly string[] AccentBrushes = ["AccentBrush", "OnAccentBrush", "AccentPrimaryHoverBrush", "AccentHoverBrush", "AccentSelectedBrush"];
 
     // The lists whose selection the gallery shows.
     private static readonly (string Name, Func<Control, bool> Is)[] ListKinds =
@@ -267,6 +267,7 @@ public sealed class StyleAudit
         var expected = new (string Key, Color Color, double Opacity)[]
         {
             ("AccentBrush", Fluent(dark ? "SystemAccentColorLight2" : "SystemAccentColorDark1"), 1),
+            ("AccentPrimaryHoverBrush", Fluent(dark ? "SystemAccentColorLight1" : "SystemAccentColorDark2"), 1),
             ("OnAccentBrush", dark ? Colors.Black : Colors.White, 1),
             ("AccentHoverBrush", Fluent("SystemAccentColor"), dark ? 0.10 : 0.06),
             ("AccentSelectedBrush", Fluent("SystemAccentColor"), dark ? 0.24 : 0.14),
@@ -320,10 +321,11 @@ public sealed class StyleAudit
     // corners. Secondary: sunken with a strong edge, SurfaceHover under the pointer. Primary: the
     // accent, a step towards ink under the pointer. A checked toggle keeps the accent in every
     // state. Disabled: sunken with a Line edge and muted text, whatever the kind. Icon buttons
-    // (IconButton): square, no fill at rest, SurfaceHover under the pointer. Segments (the
-    // PaneHeader's segmented switch): ControlS tall, RadiusS, the checked one SurfaceRaised with a
-    // strong edge. Inputs (Field): ControlM tall, RadiusS, app-body type, the surface with a
-    // strong edge, and an accent edge when focused.
+    // (IconButton): square, RadiusM, no fill and muted ink at rest, SurfaceHover and ink under
+    // the pointer, the accent on its selection tint when a toggle is pressed, line-strong when
+    // disabled. Segmented switches (PaneHeader's pb-seg): see CheckSegments. Inputs (Field):
+    // ControlM tall, RadiusS, app-body type, the surface with a strong edge, a muted-ink edge
+    // under the pointer, and an accent edge when focused.
     private void CheckButtons()
     {
         var sunken = ThemeColor("SurfaceSunken");
@@ -346,9 +348,8 @@ public sealed class StyleAudit
 
             _group = RuleGroup.Controls;
             bool icon = button.Classes.Contains("icon");
-            if (button is RadioButton segment)
+            if (button is RadioButton)
             {
-                CheckSegment(segment);
                 continue;
             }
 
@@ -410,6 +411,8 @@ public sealed class StyleAudit
             }
         }
 
+        CheckSegments(Placed<RadioButton>().Where(r => !IsChoiceRadio(r)));
+
         foreach (var input in Placed<Control>().Where(c => c is TextBox or ComboBox or AutoCompleteBox))
         {
             // A box inside another input is its part.
@@ -467,6 +470,12 @@ public sealed class StyleAudit
             {
                 ExpectEdge(chrome, input, strong, "LineStrong");
             }
+            else if (_stage.State == GalleryState.Hover)
+            {
+                _group = RuleGroup.Controls;
+                ExpectEdge(chrome, input, inkMuted, "InkMuted");
+                _group = RuleGroup.Holds;
+            }
 
             // Text is ink in every state, placeholders muted ink at full strength.
             foreach (var text in Visible(input).OfType<TextBlock>())
@@ -494,25 +503,52 @@ public sealed class StyleAudit
         }
     }
 
-    // An icon button: no fill at rest, SurfaceHover under the pointer or pressed.
+    // An icon button: muted ink on no fill at rest, ink on SurfaceHover under the pointer or
+    // pressed; a pressed toggle, the accent on the accent selection tint in every state; disabled,
+    // line-strong on no fill.
     private void CheckIconButton(Button button)
     {
+        var fills = Visible(button).Where(v => v is Border or ContentPresenter or Panel && !IsTransparent(FillOf(v))).ToList();
         if (!button.IsEffectivelyEnabled)
         {
+            foreach (var fill in fills)
+            {
+                Report(fill, $"{StateLabel}disabled: fill {Describe(FillOf(fill))}, not none");
+            }
+
+            ExpectText(button, ThemeColor("LineStrong"), "disabled: LineStrong");
             return;
         }
 
-        var fills = Visible(button).Where(v => v is Border or ContentPresenter or Panel && !IsTransparent(FillOf(v))).ToList();
+        if (button is ToggleButton { IsChecked: true })
+        {
+            var tint = ThemeBrush("AccentSelectedBrush");
+            if (!fills.Any(v => SameEffectiveColor(v, button, tint)))
+            {
+                Report(button, $"{StateLabel}pressed toggle: no AccentSelectedBrush fill");
+            }
+
+            ExpectText(button, BrushColor("AccentBrush"), "pressed toggle: AccentBrush");
+            return;
+        }
+
         if (_stage.State == GalleryState.Rest)
         {
             foreach (var fill in fills)
             {
                 Report(fill, $"fill {Describe(FillOf(fill))}, not none");
             }
+
+            ExpectText(button, ThemeColor("InkMuted"), "InkMuted");
         }
-        else if (!fills.Any(v => IsColor(FillOf(v), ThemeColor("SurfaceHover"))))
+        else
         {
-            Report(button, $"{StateLabel}no SurfaceHover fill");
+            if (!fills.Any(v => IsColor(FillOf(v), ThemeColor("SurfaceHover"))))
+            {
+                Report(button, $"{StateLabel}no SurfaceHover fill");
+            }
+
+            ExpectText(button, ThemeColor("Ink"), "Ink");
         }
     }
 
@@ -533,31 +569,87 @@ public sealed class StyleAudit
             : throw new InvalidOperationException($"Fluent has no colour {key}.");
     }
 
-    // A segment of the segmented switch: ControlS tall, RadiusS, 12px labels in the label
-    // weight; checked, SurfaceRaised with a 1px LineStrong edge and ink text; unchecked, muted
-    // text at rest.
-    private void CheckSegment(RadioButton segment)
+    // A segmented switch (PaneHeader's pb-seg), one per panel of segments: a SurfaceSunken
+    // track with a 1px LineStrong edge and RadiusM outer corners, square where its segments meet,
+    // and its options 2px in from the track's edge and 2px apart. Each option: ControlS tall,
+    // RadiusS, 12px labels in the label weight; checked, SurfaceRaised with a 1px LineStrong edge
+    // and ink text; unchecked, no fill and muted text at rest. Each segment draws its own piece
+    // of the track, its chrome; the option is the visual inside that draws its own corners.
+    private void CheckSegments(IEnumerable<RadioButton> segments)
     {
-        CheckHeight(segment, height: "ControlS");
-        ExpectCorners(segment, "RadiusS", "segment");
-        CheckType(segment, size: "TypeAppCaptionSize", weight: "TypeAppLabelWeight");
-        if (segment.IsChecked == true)
+        _group = RuleGroup.Controls;
+        var sunken = ThemeColor("SurfaceSunken");
+        var strong = ThemeColor("LineStrong");
+        double m = Radius("RadiusM");
+        foreach (var group in segments.Where(s => s.IsEffectivelyVisible).GroupBy(s => s.GetVisualParent()))
         {
-            if (Chrome(segment) is not { } chrome)
+            var shown = group.ToList();
+            for (int i = 0; i < shown.Count; i++)
             {
-                Report(segment, $"{StateLabel}no visual draws its fill");
-            }
-            else
-            {
-                ExpectFill(chrome, ThemeColor("SurfaceRaised"), "SurfaceRaised");
-                ExpectEdge(chrome, segment, ThemeColor("LineStrong"), "LineStrong");
-            }
+                var segment = shown[i];
+                bool first = i == 0;
+                bool last = i == shown.Count - 1;
+                CheckType(segment, size: "TypeAppCaptionSize", weight: "TypeAppLabelWeight");
+                if (segment.CornerRadius != new CornerRadius(Radius("RadiusS")))
+                {
+                    Report(segment, $"segment: CornerRadius {segment.CornerRadius}, not RadiusS");
+                }
 
-            ExpectText(segment, ThemeColor("Ink"), "Ink");
-        }
-        else if (_stage.State == GalleryState.Rest)
-        {
-            ExpectText(segment, ThemeColor("InkMuted"), "InkMuted");
+                if (Chrome(segment) is not Border track || Math.Abs(track.Bounds.Height - segment.Bounds.Height) > 0.5)
+                {
+                    Report(segment, $"{StateLabel}no track drawn behind the segment");
+                    continue;
+                }
+
+                ExpectFill(track, sunken, "track: SurfaceSunken");
+                var edge = new Thickness(first ? 1 : 0, 1, last ? 1 : 0, 1);
+                if (track.BorderThickness != edge || !IsColor(track.BorderBrush, strong))
+                {
+                    Report(track, $"{StateLabel}track edge {track.BorderThickness} {Describe(track.BorderBrush)}, not {edge} LineStrong");
+                }
+
+                var corners = new CornerRadius(first ? m : 0, last ? m : 0, last ? m : 0, first ? m : 0);
+                if (track.CornerRadius != corners)
+                {
+                    Report(track, $"track corners {track.CornerRadius}, not {corners}");
+                }
+
+                var option = Visible(track).OfType<Border>().FirstOrDefault(b => b != track && b.CornerRadius == segment.CornerRadius);
+                if (option is null)
+                {
+                    Report(segment, $"{StateLabel}no option drawn on the track");
+                    continue;
+                }
+
+                CheckHeight(option, height: "ControlS");
+                var inner = BoundsIn(option, segment);
+                double left = inner.X, top = inner.Y, right = segment.Bounds.Width - inner.Right, bottom = segment.Bounds.Height - inner.Bottom;
+                if (Math.Abs(top - 2) > 0.01 || Math.Abs(bottom - 2) > 0.01 || Math.Abs(left - (first ? 2 : 1)) > 0.01 || Math.Abs(right - (last ? 2 : 1)) > 0.01)
+                {
+                    Report(option, $"option inset {left},{top},{right},{bottom}, not 2px from the track's edge and 2px from its neighbours");
+                }
+
+                if (!last && Math.Abs(BoundsIn(shown[i + 1], segment).X - segment.Bounds.Width) > 0.01)
+                {
+                    Report(segment, "the next segment doesn't meet it");
+                }
+
+                if (segment.IsChecked == true)
+                {
+                    ExpectFill(option, ThemeColor("SurfaceRaised"), "SurfaceRaised");
+                    ExpectEdge(option, segment, strong, "LineStrong");
+                    ExpectText(segment, ThemeColor("Ink"), "Ink");
+                }
+                else if (_stage.State == GalleryState.Rest)
+                {
+                    if (!IsTransparent(option.Background))
+                    {
+                        Report(option, $"unchecked fill {Describe(option.Background)}, not none");
+                    }
+
+                    ExpectText(segment, ThemeColor("InkMuted"), "InkMuted");
+                }
+            }
         }
     }
 
@@ -876,6 +968,18 @@ public sealed class StyleAudit
     {
         var surface = ThemeColor("Surface");
         var line = ThemeColor("Line");
+
+        // A 1px LineStrong rule under the heads, across the grid.
+        _group = RuleGroup.Controls;
+        foreach (var grid in subjects.SelectMany(Visible).OfType<DataGrid>().Where(g => g.HeadersVisibility.HasFlag(DataGridHeadersVisibility.Column)).Distinct())
+        {
+            var rule = Visible(grid).OfType<Rectangle>().FirstOrDefault(r => r.Name == "PART_ColumnHeadersAndRowsSeparator" && r.TemplatedParent == grid);
+            if (rule is null || !IsColor(rule.Fill, ThemeColor("LineStrong")) || Math.Abs(rule.Bounds.Height - 1) > 0.01)
+            {
+                Report(rule ?? (Visual)grid, $"the rule under the heads: {(rule is null ? "none" : $"{rule.Bounds.Height}px {Describe(rule.Fill)}")}, not 1px LineStrong");
+            }
+        }
+
         foreach (var header in subjects.SelectMany(Visible).OfType<DataGridColumnHeader>().Distinct())
         {
             bool hovered = header.Classes.Contains(":pointerover") || header.Classes.Contains(":pressed");
@@ -887,6 +991,14 @@ public sealed class StyleAudit
             if (hovered)
             {
                 _shown.Add("hovered column header");
+            }
+
+            // Heads (DataTable): app-label in muted ink.
+            _group = RuleGroup.Controls;
+            if (header.Name != "PART_TopLeftCornerHeader" && header.Content is not null)
+            {
+                CheckType(header, "TypeAppLabel");
+                ExpectText(header, ThemeColor("InkMuted"), "InkMuted");
             }
 
             // Glyphs, such as a sorted column's arrow, are not fills: only the header's panels and
@@ -932,7 +1044,7 @@ public sealed class StyleAudit
                 Report(tab, $"{StateLabel}text {Describe(TextColorOf(tab))}, not Ink");
             }
 
-            var fills = Visible(tab).Where(v => v != tab && !IsTransparent(FillOf(v))).ToList();
+            var fills = Visible(tab).Where(v => v != tab && !IsTransparent(FillOf(v)) && !IsInTabButton(v, tab)).ToList();
             bool IsPipe(Visual v) => IsColor(FillOf(v), accent) && Math.Min(v.Bounds.Width, v.Bounds.Height) <= 4;
             if (fills.FirstOrDefault(IsPipe) is not { } pipe)
             {
@@ -961,7 +1073,7 @@ public sealed class StyleAudit
 
         foreach (var tab in unselected)
         {
-            foreach (var fill in Visible(tab).Where(v => v != tab && !IsTransparent(FillOf(v))))
+            foreach (var fill in Visible(tab).Where(v => v != tab && !IsTransparent(FillOf(v)) && !IsInTabButton(v, tab)))
             {
                 Report(fill, $"{StateLabel}unselected tab fill {Describe(FillOf(fill))}, not none");
             }
@@ -975,6 +1087,10 @@ public sealed class StyleAudit
             }
         }
     }
+
+    // A part of a button in a tab, such as its close button, which the button rules judge.
+    private static bool IsInTabButton(Visual visual, TabStripItem tab) =>
+        visual.GetSelfAndVisualAncestors().TakeWhile(v => v != tab).Any(v => v is Button);
 
     // The fills an item draws behind itself: not its nested items', not hairline rules between
     // rows, and not glyphs such as a tree's chevron Path.

@@ -1,22 +1,27 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Layout;
 using Avalonia.VisualTree;
 
 namespace PlainBytes.LiteDB.Studio.Styles;
 
 /// <summary>
-/// Lets neighbouring segments share their 1px edge: each shown segment in a panel pulls the next
-/// one over its right edge, except the last shown one, which keeps its own width. It counts shown
-/// segments only, so hiding the last one, such as Plan beside Text, leaves no stray edge. A style
-/// can't do this: :nth-last-child counts hidden children too.
+/// Marks the ends of each segmented switch: in a panel of segments, the first shown segment takes
+/// the segment-first class and the last shown one segment-last, so their pieces of the track draw
+/// its outer edges and corners. It counts shown segments only, so hiding the last one, such as
+/// Plan beside Text, leaves the track closed. A style can't do this: :nth-child and
+/// :nth-last-child count hidden children too.
 /// </summary>
 public static class SegmentEdges
 {
-    private static readonly Thickness Shared = new(0, 0, -1, 0);
+    /// <summary>The class of the first shown segment of a panel.</summary>
+    public const string First = "segment-first";
+
+    /// <summary>The class of the last shown segment of a panel.</summary>
+    public const string Last = "segment-last";
+
     private static bool s_registered;
 
-    /// <summary>Starts keeping every segment's margin; once for the app.</summary>
+    /// <summary>Starts keeping every segment's classes; once for the app.</summary>
     public static void Register()
     {
         if (s_registered)
@@ -37,10 +42,27 @@ public static class SegmentEdges
         }
 
         var segments = panel.Children.OfType<RadioButton>().Where(child => child.Classes.Contains("segment")).ToList();
+        var first = segments.FirstOrDefault(segment => segment.IsVisible);
         var last = segments.LastOrDefault(segment => segment.IsVisible);
         foreach (var segment in segments)
         {
-            segment.SetCurrentValue(Layoutable.MarginProperty, segment == last ? default : Shared);
+            Mark(segment, First, segment == first);
+            Mark(segment, Last, segment == last);
+        }
+    }
+
+    private static void Mark(RadioButton segment, string name, bool on)
+    {
+        if (on)
+        {
+            if (!segment.Classes.Contains(name))
+            {
+                segment.Classes.Add(name);
+            }
+        }
+        else
+        {
+            segment.Classes.Remove(name);
         }
     }
 }
