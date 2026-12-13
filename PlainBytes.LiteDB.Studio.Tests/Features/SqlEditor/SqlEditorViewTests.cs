@@ -278,19 +278,93 @@ public sealed class SqlEditorViewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task The_history_toggle_shows_each_run_with_its_time_and_first_line()
+    {
+        var (shell, window) = await ShowAsync(new QueryHistoryStore(_folder.File("query-history.json")));
+        try
+        {
+            var query = (SqlEditorViewModel)shell.OpenDocument(SqlEditorFeature.DocumentKind, DatabaseNode(shell));
+            Dispatcher.UIThread.RunJobs();
+            var view = ShowView(shell, window, query);
+            var toggle = Named<CheckBox>(view, "HistoryToggle");
+            var panel = Named<DockPanel>(view, "HistoryPanel");
+            toggle.IsVisible.Should().BeTrue();
+            panel.IsVisible.Should().BeFalse("the panel is off until toggled");
+
+            query.Text = "\n  SELECT 1\n  + 1;";
+            await query.RunAsync();
+            query.Text = "SELECT $ FROM orders LIMIT ten;";
+            await query.RunAsync();
+            await query.History.Pending;
+
+            toggle.IsChecked = true;
+            Dispatcher.UIThread.RunJobs();
+            panel.IsVisible.Should().BeTrue();
+            query.History.IsOpen.Should().BeTrue();
+
+            var list = Named<ListBox>(view, "HistoryList");
+            list.ItemCount.Should().Be(2);
+            var texts = list.GetVisualDescendants().OfType<TextBlock>().ToList();
+            var time = query.History.Entries[0].Entry.RanAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+            texts.Should().Contain(text => text.Text == time && text.Classes.Contains("muted"));
+            texts.Should().Contain(text => text.Text == "SELECT $ FROM orders LIMIT ten;" && text.Classes.Contains("error"), "a failed run shows in signal-fail");
+            texts.Should().Contain(text => text.Text == "SELECT 1 …" && !text.Classes.Contains("error"));
+
+            var runAgain = Named<Button>(view, "RunAgainButton");
+            var insert = Named<Button>(view, "InsertButton");
+            runAgain.IsEffectivelyEnabled.Should().BeFalse("nothing is picked");
+            list.SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            query.History.Selected.Should().BeSameAs(query.History.Entries[1]);
+            runAgain.IsEffectivelyEnabled.Should().BeTrue();
+            insert.IsEffectivelyEnabled.Should().BeTrue();
+
+            toggle.IsChecked = false;
+            Dispatcher.UIThread.RunJobs();
+            panel.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Without_a_history_store_there_is_no_history_toggle()
+    {
+        var (shell, window) = await ShowAsync();
+        try
+        {
+            var query = (SqlEditorViewModel)shell.OpenDocument(SqlEditorFeature.DocumentKind, DatabaseNode(shell));
+            Dispatcher.UIThread.RunJobs();
+            var view = ShowView(shell, window, query);
+
+            Named<CheckBox>(view, "HistoryToggle").IsVisible.Should().BeFalse();
+            await query.RunAsync();
+            query.History.Entries.Should().BeEmpty();
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
     public void The_feature_registers_the_sql_editor_document()
     {
-        var registry = new StudioRegistry([new SqlEditorFeature()]);
+        var registry = new StudioRegistry([new SqlEditorFeature(null)]);
 
         registry.Documents.Should().ContainKey("sql-editor");
         registry.Menus.Should().ContainSingle(menu => menu.Menu == "File" && menu.Header == "New query" && menu.Gesture == null);
         registry.SidebarContexts.Should().ContainSingle(item => item.Header == "Open SQL editor");
     }
 
-    private async Task<(MainWindowViewModel Shell, MainWindow Window)> ShowAsync()
+    private async Task<(MainWindowViewModel Shell, MainWindow Window)> ShowAsync(QueryHistoryStore? history = null)
     {
         var file = _folder.CreateDatabase("orders.db", null, "orders");
-        var shell = new MainWindowViewModel([new WorkspaceFeature(), new SqlEditorFeature()]);
+        var shell = new MainWindowViewModel([new WorkspaceFeature(), new SqlEditorFeature(null, history)]);
         var window = new MainWindow { DataContext = shell, RequestedThemeVariant = ThemeVariant.Light };
         window.Show();
         try
@@ -306,6 +380,10 @@ public sealed class SqlEditorViewTests : IDisposable
             throw;
         }
     }
+
+    private static T Named<T>(SqlEditorView view, string name)
+        where T : Control =>
+        view.GetVisualDescendants().OfType<T>().Single(control => control.Name == name);
 
     private static SidebarNode DatabaseNode(MainWindowViewModel shell) => shell.Workspace.Databases[0].Node;
 

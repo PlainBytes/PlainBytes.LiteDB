@@ -25,20 +25,71 @@
     </UserControl.DataTemplates>
 
     <!--
-        The editor and its parameters over the results of the last run: a status line with the
+        The editor, with the history panel beside it when History is on, and its parameters over
+        the results of the last run: a status line with the
         transaction indicator, the list of statements with their command and count, and the
         selected statement's documents, affected count or error. Documents and values show in the
         results view as a grid or JSON, or here as text or, for an EXPLAIN, a plan, under a toolbar
         drawn like the results view's own.
     -->
     <Grid RowDefinitions="*,Auto,1,*">
-        <!-- The text syncs with SqlEditorViewModel.Text in the code-behind: TextEditor.Text is not bindable. -->
-        <ae:TextEditor x:Name="SqlText"
-                       Grid.Row="0"
-                       Classes="sql"
-                       AutomationProperties.Name="SQL" />
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto">
+            <!-- The text syncs with SqlEditorViewModel.Text in the code-behind: TextEditor.Text is not bindable. -->
+            <ae:TextEditor x:Name="SqlText"
+                           Grid.Column="0"
+                           Classes="sql"
+                           AutomationProperties.Name="SQL" />
+            <GridSplitter Grid.Column="1"
+                          ResizeDirection="Columns"
+                          IsVisible="{Binding History.IsOpen}" />
+            <!-- The queries run on this database, newest first: time and first line, failed ones in signal-fail. -->
+            <DockPanel x:Name="HistoryPanel"
+                       Grid.Column="2"
+                       Width="320"
+                       DataContext="{Binding History}"
+                       IsVisible="{Binding IsOpen}">
+                <Border Classes="panel-header" DockPanel.Dock="Top">
+                    <TextBlock Text="History" />
+                </Border>
+                <Border Classes="toolbar" DockPanel.Dock="Bottom">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="RunAgainButton"
+                                Classes="primary"
+                                Margin="{DynamicResource ToolbarItemMargin}"
+                                Content="Run again"
+                                Command="{Binding RunAgainCommand}" />
+                        <Button x:Name="InsertButton"
+                                Content="Insert"
+                                Command="{Binding InsertCommand}" />
+                    </StackPanel>
+                </Border>
+                <ListBox x:Name="HistoryList"
+                         AutomationProperties.Name="History"
+                         ItemsSource="{Binding Entries}"
+                         SelectedItem="{Binding Selected}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="sql:QueryHistoryItem">
+                            <StackPanel>
+                                <TextBlock Classes="mono muted" Text="{Binding TimeText}" />
+                                <TextBlock Classes="mono"
+                                           Classes.error="{Binding Failed}"
+                                           TextTrimming="CharacterEllipsis"
+                                           Text="{Binding FirstLine}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Grid>
         <Border Grid.Row="1" Classes="toolbar">
             <DockPanel>
+                <CheckBox x:Name="HistoryToggle"
+                          DockPanel.Dock="Right"
+                          Margin="{DynamicResource ToolbarItemMargin}"
+                          VerticalAlignment="Center"
+                          Content="History"
+                          IsChecked="{Binding History.IsOpen}"
+                          IsVisible="{Binding History.IsAvailable}" />
                 <TextBlock Classes="label muted"
                            DockPanel.Dock="Left"
                            VerticalAlignment="Center"

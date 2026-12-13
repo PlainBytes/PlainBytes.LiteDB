@@ -20,9 +20,11 @@ namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 /// statements on <see cref="SqlEditorFeature.RunGesture"/> and
 /// <see cref="SqlEditorFeature.RunCurrentStatementGesture"/> before the editor can take the keys.
 /// It offers the words of <see cref="SqlLanguage"/> in a completion window on
-/// <see cref="CompletionGesture"/> and when a word starts, outside strings and comments.
+/// <see cref="CompletionGesture"/> and when a word starts, outside strings and comments. While
+/// it shows its tab it is the tab's <see cref="SqlEditorViewModel.Editor"/>, so Run again and
+/// Insert from the history change the text as edits that can be undone.
 /// </summary>
-public partial class SqlEditorView : UserControl
+public partial class SqlEditorView : UserControl, ISqlTextEditor
 {
     private readonly ErrorUnderline _underline = new();
     private SqlEditorViewModel? _viewModel;
@@ -106,6 +108,7 @@ public partial class SqlEditorView : UserControl
         if (_viewModel is not null && !_subscribed)
         {
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _viewModel.Editor = this;
             _subscribed = true;
         }
     }
@@ -115,6 +118,10 @@ public partial class SqlEditorView : UserControl
         if (_viewModel is not null && _subscribed)
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            if (_viewModel.Editor == this)
+            {
+                _viewModel.Editor = null;
+            }
         }
 
         _subscribed = false;
@@ -348,6 +355,30 @@ public partial class SqlEditorView : UserControl
             _completion = null;
             completion.Close();
         }
+    }
+
+    /// <summary>Replaces the whole document in one change, which one undo takes back, and leaves the caret at its end.</summary>
+    public void ReplaceAll(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        CloseCompletion();
+        var document = SqlText.Document;
+        SqlText.TextArea.ClearSelection();
+        document.Replace(0, document.TextLength, text);
+        SqlText.CaretOffset = document.TextLength;
+        SqlText.TextArea.Focus();
+    }
+
+    /// <summary>Puts the text at the caret in one change, which one undo takes back.</summary>
+    public void InsertAtCaret(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        CloseCompletion();
+        SqlText.TextArea.ClearSelection();
+        SqlText.Document.Insert(SqlText.CaretOffset, text);
+        SqlText.TextArea.Focus();
     }
 
     /// <summary>

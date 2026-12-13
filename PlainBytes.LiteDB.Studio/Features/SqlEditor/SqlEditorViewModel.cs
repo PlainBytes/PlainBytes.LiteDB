@@ -7,6 +7,16 @@ using PlainBytes.LiteDB.Studio.Shell;
 
 namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 
+/// <summary>The editor of a SQL tab, which changes its text as edits the user can undo.</summary>
+public interface ISqlTextEditor
+{
+    /// <summary>Replaces the whole text in one edit, with nothing selected after it.</summary>
+    void ReplaceAll(string text);
+
+    /// <summary>Puts the text at the caret.</summary>
+    void InsertAtCaret(string text);
+}
+
 /// <summary>
 /// A SQL editor tab on one open database. It runs the whole script, the selection or the statement
 /// at the caret on its own worker, one statement at a time, and keeps one result per statement.
@@ -18,7 +28,9 @@ namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 /// on its worker when it opens and after a run that may change them, and the fields of a sample
 /// of a collection's documents, taken on its worker when first needed and dropped after such a run.
 /// A write from another tab or the sidebar doesn't drop them, so they can be stale until then. Use it on the UI thread; only its
-/// worker touches the database.
+/// worker touches the database. Each run that starts is recorded once in the
+/// <see cref="History"/>, as the text that ran: the selection, the current statement or the whole
+/// text; never the parameters.
 /// </summary>
 public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, IDatabaseDocument, ICloseGuard, IAsyncDisposable
 {
@@ -57,12 +69,14 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     /// Asks whether to roll back the open transaction and close the tab, true to close. Null shows
     /// the <see cref="ConfirmCloseDialog"/>.
     /// </param>
+    /// <param name="history">The query history every tab shares, or null to keep none.</param>
     public SqlEditorViewModel(
         DatabaseService database,
         int number,
         string? initialText = null,
         string? filePath = null,
-        Func<SqlEditorViewModel, Task<bool>>? confirmClose = null)
+        Func<SqlEditorViewModel, Task<bool>>? confirmClose = null,
+        QueryHistoryStore? history = null)
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(number);
@@ -92,7 +106,9 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
             }
         };
 
+        History = new QueryHistoryViewModel(history, database.Options.Filename, RunAgainAsync, InsertAtCaret);
         _ = LoadCollectionsAsync();
+        _ = History.LoadAsync();
     }
 
     public DatabaseService Database { get; }
@@ -250,6 +266,55 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         return load;
     }
 
+    /// <summary>The queries run on the database, newest first, for the history panel.</summary>
+    public QueryHistoryViewModel History { get; }
+
+    /// <summary>The view's editor, which makes edits undoable, or null while no view shows the tab.</summary>
+    public ISqlTextEditor? Editor { get; set; }
+
+    /// <summary>
+    /// Replaces the text with the SQL as one edit the user can undo, then runs it all. Does
+    /// nothing while a run is going.
+    /// </summary>
+    public Task RunAgainAsync(string sql)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+
+        if (!CanRun)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (Editor is { } editor)
+        {
+            editor.ReplaceAll(sql);
+        }
+        else
+        {
+            Text = sql;
+        }
+
+        // The whole new text runs, whatever was selected before.
+        SelectionStart = CaretOffset = Math.Min(CaretOffset, Text.Length);
+        SelectionLength = 0;
+        return RunAsync();
+    }
+
+    /// <summary>Puts the SQL at the caret, as an edit the user can undo.</summary>
+    public void InsertAtCaret(string sql)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+
+        if (Editor is { } editor)
+        {
+            editor.InsertAtCaret(sql);
+        }
+        else
+        {
+            Text = Text.Insert(Math.Clamp(CaretOffset, 0, Text.Length), sql);
+        }
+    }
+
     /// <summary>Takes the current text as saved.</summary>
     public void MarkSaved()
     {
@@ -273,14 +338,14 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         var length = Math.Clamp(SelectionLength, 0, text.Length - start);
         if (length == 0)
         {
-            return Start(SqlScript.Split(text).Statements);
+            return Start(SqlScript.Split(text).Statements, text);
         }
 
         // The selection's statements keep their offsets in the whole text, for the error underline.
         var statements = SqlScript.Split(text.Substring(start, length)).Statements
             .Select(statement => statement with { Start = statement.Start + start })
             .ToList();
-        return Start(statements);
+        return Start(statements, text.Substring(start, length));
     }
 
     /// <summary>Runs the statement at the caret, as <see cref="SqlScript.StatementAt"/> finds it.</summary>
@@ -292,7 +357,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         }
 
         var statement = SqlScript.Split(Text).StatementAt(CaretOffset);
-        return Start(statement is null ? [] : [statement]);
+        return statement is null ? Start([], string.Empty) : Start([statement], statement.Text);
     }
 
     /// <summary>
@@ -462,7 +527,8 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     private void ShowResultText() =>
         ResultText = ShowsText && SelectedResult is { } result ? ResultTextFormatter.Format(result.Values, IsTextIndented) : string.Empty;
 
-    private Task Start(IReadOnlyList<SqlStatement> statements)
+    /// <summary>Runs the statements; <paramref name="ranText"/> is what the history records of them.</summary>
+    private Task Start(IReadOnlyList<SqlStatement> statements, string ranText)
     {
         StatementResults.Clear();
         SelectedResult = null;
@@ -493,12 +559,12 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
 
         // Set before the first await, so a second key press finds the run going.
         IsRunning = true;
-        var run = RunCoreAsync(statements, parameters.Values);
+        var run = RunCoreAsync(statements, parameters.Values, ranText, DateTimeOffset.Now);
         _run = run;
         return run;
     }
 
-    private async Task RunCoreAsync(IReadOnlyList<SqlStatement> statements, BsonDocument? parameters)
+    private async Task RunCoreAsync(IReadOnlyList<SqlStatement> statements, BsonDocument? parameters, string ranText, DateTimeOffset ranAt)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
         _stopRun = stop;
@@ -552,6 +618,12 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
             {
                 Completions.ClearFields();
                 _ = LoadCollectionsAsync();
+            }
+
+            // Once per run, as it was typed, when a statement of it ran; never the parameters.
+            if (results.Count > 0)
+            {
+                _ = History.RecordAsync(ranText, results.Any(result => result.IsError), ranAt);
             }
         }
         finally

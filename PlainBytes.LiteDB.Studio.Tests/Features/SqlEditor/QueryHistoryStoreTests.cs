@@ -87,7 +87,7 @@ public sealed class QueryHistoryStoreTests : IDisposable
         var list = store.Add(database, again);
 
         list.Should().Equal(again, Entry("A", 0));
-        store.Add(database, Entry("A", 3)).Select(entry => entry.Sql).Should().Equal("A", "B", "A");
+        store.Add(database, Entry("A", 3))!.Select(entry => entry.Sql).Should().Equal("A", "B", "A");
     }
 
     [Fact]
@@ -186,10 +186,53 @@ public sealed class QueryHistoryStoreTests : IDisposable
         var database = _folder.File("a.db");
 
         store.Add(database, Entry("SELECT 1", 0));
-        store.Add(database, Entry(sql, 1)).Select(entry => entry.Sql).Should().Equal("SELECT 1");
-        store.Add(database, Entry(sql, 2, failed: true)).Select(entry => entry.Sql).Should().Equal("SELECT 1");
+        store.Add(database, Entry(sql, 1))!.Select(entry => entry.Sql).Should().Equal("SELECT 1");
+        store.Add(database, Entry(sql, 2, failed: true))!.Select(entry => entry.Sql).Should().Equal("SELECT 1");
 
         File.ReadAllText(path).Should().NotContainEquivalentOf("password").And.NotContain("hunter2").And.NotContainEquivalentOf("rebuild");
+    }
+
+    [Theory]
+    [InlineData("SELECT '<b> & </b>' AS html")]
+    [InlineData("SELECT 'café ünïcode 日本'")]
+    [InlineData("SELECT \"quoted\" , 'back\\slash' , '\t tab'")]
+    [InlineData("SELECT 'bell \u0001 nul \u0000 del \u007f'")]
+    [InlineData("SELECT 'lone \ud800 surrogate'")]
+    [InlineData("SELECT '\u2028 line separator \u2029'")]
+    public void Sql_is_kept_readable_and_the_file_stays_valid_json(string sql)
+    {
+        var path = _folder.File("query-history.json");
+        var database = _folder.File("a.db");
+
+        new QueryHistoryStore(path).Add(database, Entry(sql, 0));
+
+        using (JsonDocument.Parse(File.ReadAllText(path)))
+        {
+        }
+
+        var read = new QueryHistoryStore(path).Load(database).Should().ContainSingle().Subject.Sql;
+        if (!sql.Contains('\ud800', StringComparison.Ordinal))
+        {
+            read.Should().Be(sql);
+        }
+
+        if (sql.Contains("café", StringComparison.Ordinal) || sql.Contains("<b>", StringComparison.Ordinal))
+        {
+            File.ReadAllText(path).Should().Contain(sql.Split('\'')[1], "the SQL stays readable in the file");
+        }
+    }
+
+    [Fact]
+    public async Task Async_adds_run_off_the_calling_thread_in_the_order_they_were_called()
+    {
+        var store = new QueryHistoryStore(_folder.File("query-history.json"));
+        var database = _folder.File("a.db");
+
+        var adds = Enumerable.Range(0, 30).Select(i => store.AddAsync(database, Entry($"SELECT {i}", i))).ToList();
+        await Task.WhenAll(adds);
+
+        (await store.LoadAsync(database)).Select(entry => entry.Sql)
+            .Should().Equal(Enumerable.Range(0, 30).Reverse().Select(i => $"SELECT {i}"));
     }
 
     [Fact]
@@ -241,7 +284,7 @@ public sealed class QueryHistoryStoreTests : IDisposable
         var store = new QueryHistoryStore(path);
 
         store.Load(_folder.File("a.db")).Should().BeEmpty();
-        store.Add(_folder.File("a.db"), Entry("SELECT 1", 0)).Should().BeEmpty();
+        store.Add(_folder.File("a.db"), Entry("SELECT 1", 0)).Should().BeNull();
 
         File.ReadAllText(path).Should().Be(content);
         File.Exists(store.BackupPath).Should().BeFalse();
@@ -313,7 +356,7 @@ public sealed class QueryHistoryStoreTests : IDisposable
 
         using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            store.Add(database, Entry("SELECT 2", 1)).Should().BeEmpty();
+            store.Add(database, Entry("SELECT 2", 1)).Should().BeNull("the history isn't known");
         }
 
         File.ReadAllText(path).Should().Be(content);

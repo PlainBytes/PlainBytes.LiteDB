@@ -9,7 +9,8 @@ namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 /// the context menu of a database, a collection or a $system collection. On a collection the tab
 /// starts with a query for its first documents. Every action opens a new tab. Query &gt; Run and
 /// Run current statement run the active tab's SQL; the editor handles their shortcuts itself too,
-/// so they work while it has focus. Closing a tab with an open transaction asks first.
+/// so they work while it has focus. Closing a tab with an open transaction asks first. Every tab
+/// records its runs in one <see cref="QueryHistoryStore"/>, which the feature holds.
 /// </summary>
 public sealed class SqlEditorFeature : IStudioFeature
 {
@@ -26,10 +27,15 @@ public sealed class SqlEditorFeature : IStudioFeature
     private static KeyGesture? _runCurrentStatementGesture;
 
     private readonly Func<SqlEditorViewModel, Task<bool>>? _confirmClose;
+    private readonly QueryHistoryStore? _history;
     private int _count;
 
-    /// <summary>Asks with the <see cref="ConfirmCloseDialog"/> before a tab with an open transaction closes.</summary>
+    /// <summary>
+    /// Asks with the <see cref="ConfirmCloseDialog"/> before a tab with an open transaction closes,
+    /// and keeps the query history in <see cref="QueryHistoryStore.DefaultPath"/>.
+    /// </summary>
     public SqlEditorFeature()
+        : this(null, new QueryHistoryStore())
     {
     }
 
@@ -37,7 +43,15 @@ public sealed class SqlEditorFeature : IStudioFeature
     /// Asks whether to roll back a tab's open transaction and close it, true to close; null shows
     /// the <see cref="ConfirmCloseDialog"/>.
     /// </param>
-    public SqlEditorFeature(Func<SqlEditorViewModel, Task<bool>>? confirmClose) => _confirmClose = confirmClose;
+    /// <param name="history">The query history every tab shares; null keeps none.</param>
+    public SqlEditorFeature(Func<SqlEditorViewModel, Task<bool>>? confirmClose, QueryHistoryStore? history = null)
+    {
+        _confirmClose = confirmClose;
+        _history = history;
+    }
+
+    /// <summary>The query history every tab of the feature shares, or null.</summary>
+    public QueryHistoryStore? History => _history;
 
     /// <summary>Runs the selection, or everything when nothing is selected.</summary>
     public static KeyGesture RunGesture { get; } = new(Key.F5);
@@ -97,7 +111,7 @@ public sealed class SqlEditorFeature : IStudioFeature
         var text = node.Kind is SidebarNodeKind.Collection or SidebarNodeKind.SystemCollection && node.Collection is { } collection
             ? SqlLanguage.SelectFirst(collection)
             : null;
-        var query = new SqlEditorViewModel(node.Database, Interlocked.Increment(ref _count), text, confirmClose: _confirmClose);
+        var query = new SqlEditorViewModel(node.Database, Interlocked.Increment(ref _count), text, confirmClose: _confirmClose, history: _history);
         var shell = context.Shell;
         query.PropertyChanged += (_, e) => OnQueryPropertyChanged(shell, e);
         return query;

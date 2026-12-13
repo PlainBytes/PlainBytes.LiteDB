@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using PlainBytes.LiteDB.Studio.Services;
 
@@ -15,14 +16,19 @@ public sealed record QueryHistoryEntry(string Sql, DateTimeOffset RanAt, bool Fa
 /// to <see cref="RecentFilesStore.DefaultPath"/>. The file is keyed by the database's path as
 /// <see cref="FilePaths.Normalize"/> gives it, so one file is one key however it is spelled. It
 /// holds only the SQL, when it ran and whether it failed: never connection options or parameters,
-/// and never SQL that may carry a password, which is left out whole. A missing or damaged file
-/// reads as empty, and a file that can't be written is skipped, so the history never stops a query
-/// from running.
+/// and never SQL that may carry the database's password, which is left out whole: a
+/// <c>REBUILD</c>, or a word or string <c>password</c> such as a document key. Only that is
+/// filtered: other secrets typed into a query, such as a token in a string, are kept as typed.
+/// A missing or damaged file reads as empty, and a file that can't be written is skipped, so the
+/// history never stops a query from running.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Its methods are synchronous and block on the file and its lock, so callers run them on the
-/// thread pool, not the UI thread, and keep a database's Adds in the order the queries ran.
+/// <see cref="Load"/> and <see cref="Add"/> are synchronous and block on the file and its lock,
+/// so callers run them on the thread pool, not the UI thread, and keep a database's Adds in the
+/// order the queries ran. <see cref="LoadAsync"/> and <see cref="AddAsync"/> do both: they run on
+/// the thread pool, one after another in the order they were called, for every tab that shares
+/// the store.
 /// </para>
 /// <para>
 /// Each change reads the file, changes it and writes it to a temporary file that is then moved
@@ -55,7 +61,11 @@ public sealed class QueryHistoryStore
     /// <summary>The most SQL a database keeps, in UTF-8 bytes; its oldest entries go first.</summary>
     public const int MaxDatabaseBytes = 1024 * 1024;
 
-    /// <summary>The largest file the store writes, in bytes; the least recently used databases go first.</summary>
+    /// <summary>
+    /// The largest file the store aims to write, in bytes; the least recently used databases go
+    /// first. The budget is soft: it is reckoned per database before the file is written, and the
+    /// database just used always stays, so the file can come out a little larger.
+    /// </summary>
     public const int MaxFileBytes = 8 * 1024 * 1024;
 
     /// <summary>How long a change waits by default for another process's lock file before it writes anyway.</summary>
@@ -67,7 +77,14 @@ public sealed class QueryHistoryStore
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+
+        // The SQL stays readable: quotes, backslashes and control characters are still escaped,
+        // so the JSON stays valid; only HTML-sensitive and non-ASCII characters are kept as they are.
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
+
+    private readonly Lock _queueGate = new();
+    private Task _queue = Task.CompletedTask;
 
     private readonly Lock _gate = new();
     private readonly TimeSpan _lockTimeout;
@@ -125,15 +142,18 @@ public sealed class QueryHistoryStore
     /// SQL that may carry a password and a path that can't be resolved leave the history as it is.
     /// Blocks on the file: call it off the UI thread.
     /// </summary>
-    /// <returns>The database's history as it is now.</returns>
-    public IReadOnlyList<QueryHistoryEntry> Add(string databasePath, QueryHistoryEntry entry)
+    /// <returns>
+    /// The database's history as it is now, or null when it isn't known: the path can't be
+    /// resolved, or the file is there but can't be read now, so nothing was written.
+    /// </returns>
+    public IReadOnlyList<QueryHistoryEntry>? Add(string databasePath, QueryHistoryEntry entry)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
         ArgumentNullException.ThrowIfNull(entry);
 
         if (TryNormalize(databasePath) is not { } key)
         {
-            return [];
+            return null;
         }
 
         lock (_gate)
@@ -141,9 +161,14 @@ public sealed class QueryHistoryStore
             using var fileLock = AcquireFileLock();
             var (databases, state) = Read();
             var entries = databases.TryGetValue(key, out var known) ? known.Entries : [];
-            if (!IsKept(entry) || state == FileState.Unreadable)
+            if (state == FileState.Unreadable)
             {
                 // A file that is there but can't be read now is not replaced with less than it holds.
+                return null;
+            }
+
+            if (!IsKept(entry))
+            {
                 return entries;
             }
 
@@ -164,6 +189,22 @@ public sealed class QueryHistoryStore
 
             Write(kept, state == FileState.Damaged);
             return updated;
+        }
+    }
+
+    /// <summary>As <see cref="Load"/>, on the thread pool, after the store's earlier calls of <see cref="LoadAsync"/> and <see cref="AddAsync"/>.</summary>
+    public Task<IReadOnlyList<QueryHistoryEntry>> LoadAsync(string databasePath) => Enqueue(() => Load(databasePath));
+
+    /// <summary>As <see cref="Add"/>, on the thread pool, after the store's earlier calls of <see cref="LoadAsync"/> and <see cref="AddAsync"/>, so a database's runs are added in order.</summary>
+    public Task<IReadOnlyList<QueryHistoryEntry>?> AddAsync(string databasePath, QueryHistoryEntry entry) => Enqueue(() => Add(databasePath, entry));
+
+    private Task<T> Enqueue<T>(Func<T> work)
+    {
+        lock (_queueGate)
+        {
+            var next = _queue.ContinueWith(_ => work(), CancellationToken.None, TaskContinuationOptions.DenyChildAttach, TaskScheduler.Default);
+            _queue = next;
+            return next;
         }
     }
 
@@ -316,7 +357,10 @@ public sealed class QueryHistoryStore
         }
     }
 
-    /// <summary>Moves the temporary file into place, trying again a few times while a reader on Windows holds it.</summary>
+    /// <summary>
+    /// Moves the temporary file into place, trying again a few times while a reader on Windows
+    /// holds it, which shows as a sharing violation or as access denied.
+    /// </summary>
     private void Move(string temporary)
     {
         for (var attempt = 1; ; attempt++)
@@ -326,7 +370,7 @@ public sealed class QueryHistoryStore
                 File.Move(temporary, Path, overwrite: true);
                 return;
             }
-            catch (IOException) when (attempt < MoveAttempts)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < MoveAttempts)
             {
                 Thread.Sleep(10 << attempt);
             }
