@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 
@@ -5,7 +6,8 @@ namespace PlainBytes.LiteDB.Studio.Controls.DocumentResults;
 
 /// <summary>
 /// Lays out the results toolbar. It takes exactly three children, in this order: the count, the
-/// owner's content and the Grid/JSON switch; any other number throws when it is measured. A hidden
+/// owner's content and the Grid/JSON switch. Any other number fails a debug assertion; in a release
+/// build the missing ones are treated as hidden, and any past the third take no room. A hidden
 /// child takes no room and no spacing. When all three fit, they share one row: the count on the left,
 /// the content and the switch on the right. When they don't, the count and the switch keep the
 /// first row and the content takes a second row of its own, across the full width, where it can
@@ -51,11 +53,9 @@ public sealed class ResultsToolbarPanel : Panel
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        if (Children.Count != 3)
-        {
-            throw new InvalidOperationException(
-                $"The results toolbar panel takes exactly three children, the count, the owner's content and the switch, but has {Children.Count}.");
-        }
+        Debug.Assert(
+            Children.Count == 3,
+            $"The results toolbar panel takes exactly three children, the count, the owner's content and the switch, but has {Children.Count}.");
 
         var count = CountItem;
         var content = ContentItem;
@@ -85,6 +85,11 @@ public sealed class ResultsToolbarPanel : Panel
 
     protected override Size ArrangeOverride(Size finalSize)
     {
+        for (var index = 3; index < Children.Count; index++)
+        {
+            Children[index].Arrange(default);
+        }
+
         var count = CountItem;
         var content = ContentItem;
         var modes = SwitchItem;
@@ -129,7 +134,7 @@ public sealed class ResultsToolbarPanel : Panel
     /// <summary>The spacing between the shown ones of <paramref name="items"/>: one less than there are.</summary>
     private double Gaps(params Control?[] items) => Math.Max(0, items.Count(item => item is not null) - 1) * Spacing;
 
-    private Control? Shown(int index) => Children[index].IsVisible ? Children[index] : null;
+    private Control? Shown(int index) => index < Children.Count && Children[index].IsVisible ? Children[index] : null;
 
     private static Size Desired(Control? control) => control?.DesiredSize ?? default;
 }

@@ -232,12 +232,30 @@ public sealed class ResultsToolbarTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void The_panel_takes_exactly_three_children()
+    public void A_wrapped_row_gap_follows_a_shown_first_row()
     {
-        var panel = new ResultsToolbarPanel { Children = { new Border(), new Border() } };
+        Border Item(double width, double height) => new() { Width = width, Height = height };
+        var count = Item(100, 20);
+        var content = Item(300, 30);
+        var modes = Item(40, 24);
+        var panel = new ResultsToolbarPanel { Spacing = 12, RowSpacing = 8, Children = { count, content, modes } };
 
-        panel.Invoking(it => it.Measure(new Size(100, 100)))
-            .Should().Throw<InvalidOperationException>().WithMessage("*exactly three children*has 2*");
+        // The count hidden: the switch still makes a first row, and the gap stays.
+        count.IsVisible = false;
+        panel.Measure(new Size(200, 100));
+        panel.IsWrapped.Should().BeTrue();
+        panel.DesiredSize.Height.Should().Be(24 + 8 + 30);
+        panel.Arrange(new Rect(0, 0, 200, 62));
+        content.Bounds.Y.Should().Be(24 + 8);
+        modes.Bounds.Right.Should().Be(200);
+
+        // The count and the switch hidden: there is no first row, so no gap either.
+        modes.IsVisible = false;
+        panel.Measure(new Size(200, 100));
+        panel.IsWrapped.Should().BeTrue();
+        panel.DesiredSize.Height.Should().Be(30);
+        panel.Arrange(new Rect(0, 0, 200, 30));
+        content.Bounds.Y.Should().Be(0);
     }
 
     private static void Layout(Window window)

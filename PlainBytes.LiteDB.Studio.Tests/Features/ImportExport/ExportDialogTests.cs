@@ -76,6 +76,7 @@ public sealed class ExportDialogTests : IAsyncLifetime
             Find<RadioButton>(dialog, "JsonRadio").IsChecked.Should().BeTrue();
             Find<RadioButton>(dialog, "CsvRadio").IsChecked.Should().BeFalse();
             Find<TextBlock>(dialog, "FileText").Text.Should().Be("No file chosen");
+            ToolTip.GetTip(Find<TextBlock>(dialog, "FileText")).Should().BeNull("there is no path to show yet");
             Find<Button>(dialog, "BrowseButton").Content.Should().Be("Choose file…");
             Find<ComboBox>(dialog, "EncodingBox").SelectedItem.Should().Be("utf-8");
             Find<CheckBox>(dialog, "PrettyCheck").IsEffectivelyVisible.Should().BeTrue();
@@ -128,14 +129,18 @@ public sealed class ExportDialogTests : IAsyncLifetime
     }
 
     [AvaloniaFact]
-    public async Task Choose_file_uses_the_picker_and_shows_the_path()
+    public async Task Choose_file_uses_the_picker_and_shows_the_name_with_the_path_on_hover()
     {
         _picker.Answer = _folder.File("orders.json");
         var (dialog, _) = Show();
         try
         {
             Find<Button>(dialog, "BrowseButton").Command!.Execute(null);
-            await UiWait.UntilAsync(() => Find<TextBlock>(dialog, "FileText").Text == _folder.File("orders.json"));
+            await UiWait.UntilAsync(() => Find<TextBlock>(dialog, "FileText").Text == "orders.json");
+
+            var text = Find<TextBlock>(dialog, "FileText");
+            ToolTip.GetTip(text).Should().Be(_folder.File("orders.json"));
+            text.TextTrimming.Should().Be(TextTrimming.CharacterEllipsis);
 
             _picker.Asked.Should().Equal(("orders.json", TransferFormat.Json));
         }

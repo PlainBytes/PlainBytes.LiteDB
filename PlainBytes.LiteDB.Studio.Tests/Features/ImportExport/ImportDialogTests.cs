@@ -116,6 +116,7 @@ public sealed class ImportDialogTests : IAsyncLifetime
         {
             dialog.Title.Should().Be("Import file");
             Find<TextBlock>(dialog, "FileText").Text.Should().Be("No file chosen");
+            ToolTip.GetTip(Find<TextBlock>(dialog, "FileText")).Should().BeNull("there is no path to show yet");
             Find<Button>(dialog, "BrowseButton").Content.Should().Be("Choose file…");
             Find<RadioButton>(dialog, "JsonRadio").IsChecked.Should().BeTrue();
             Find<TextBlock>(dialog, "CsvLimitsText").IsVisible.Should().BeFalse();
@@ -183,6 +184,13 @@ public sealed class ImportDialogTests : IAsyncLifetime
             var json = _folder.File("people.json");
             await File.WriteAllTextAsync(json, """[{"_id": 1, "name": "Ann"}, {"_id": 2, "name": "Bob"}]""", TestContext.Current.CancellationToken);
             viewModel.Filename = json;
+            Dispatcher.UIThread.RunJobs();
+
+            // The name shows, cut with an ellipsis if need be, and the full path on hover.
+            var file = Find<TextBlock>(dialog, "FileText");
+            file.Text.Should().Be("people.json");
+            ToolTip.GetTip(file).Should().Be(json);
+            file.TextTrimming.Should().Be(TextTrimming.CharacterEllipsis);
 
             Find<Button>(dialog, "PreviewButton").Command!.Execute(null);
             await UiWait.UntilAsync(() => viewModel.HasPreview);

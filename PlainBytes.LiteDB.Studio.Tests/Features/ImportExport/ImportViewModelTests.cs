@@ -73,6 +73,17 @@ public sealed class ImportViewModelTests : IAsyncLifetime
     }
 
     [Fact]
+    public void The_file_shows_by_its_name()
+    {
+        var viewModel = Create();
+
+        viewModel.Filename = _folder.File("suppliers.csv");
+
+        viewModel.FileText.Should().Be("suppliers.csv");
+        viewModel.Filename.Should().Be(_folder.File("suppliers.csv"), "the full path is still the one read");
+    }
+
+    [Fact]
     public void Another_extension_keeps_the_format_chosen()
     {
         var viewModel = Create();

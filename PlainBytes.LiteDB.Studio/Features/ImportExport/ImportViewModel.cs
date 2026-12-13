@@ -72,7 +72,8 @@ public sealed partial class ImportViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(FileText))]
     public partial string? Filename { get; set; }
 
-    public string FileText => Filename ?? "No file chosen";
+    /// <summary>The chosen file's name, without its folder, or "No file chosen". The full path shows on hover.</summary>
+    public string FileText => Filename is { } filename ? Path.GetFileName(filename) : "No file chosen";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsJson), nameof(IsCsv))]
