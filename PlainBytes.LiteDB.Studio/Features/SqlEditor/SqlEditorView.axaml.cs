@@ -194,9 +194,9 @@ public partial class SqlEditorView : UserControl
     }
 
     /// <summary>
-    /// Opens the completion window when a typed character starts a word, or when a space follows
-    /// a word after which a collection comes, and closes it when nothing in it matches the word
-    /// any more.
+    /// Opens the completion window when a typed character starts a word, when a space follows
+    /// a word after which a collection comes, or when a dot ends a field path such as <c>$.</c>,
+    /// and closes it when nothing in it matches the word any more.
     /// </summary>
     private void OnTextEntered(object? sender, TextInputEventArgs e)
     {
@@ -218,6 +218,12 @@ public partial class SqlEditorView : UserControl
         if (e.Text[^1] == ' ')
         {
             ShowCompletion(SqlCompletionPlace.Collections);
+            return;
+        }
+
+        if (e.Text[^1] == '.')
+        {
+            ShowCompletion(SqlCompletionPlace.Fields);
             return;
         }
 
@@ -243,14 +249,23 @@ public partial class SqlEditorView : UserControl
     private void ShowCompletion(SqlCompletionPlace? only = null)
     {
         var caret = SqlText.CaretOffset;
-        if (SqlCompletion.At(SqlText.Document.GetText(0, caret), caret) is not { } context
+        // The whole text: the statement's FROM may come after the caret, and At bounds how far it reads.
+        if (SqlCompletion.At(SqlText.Document.Text, caret) is not { } context
             || (only is { } place && context.Place != place))
         {
             return;
         }
 
         var (start, prefix) = (context.Start, context.Prefix);
-        var items = (_viewModel?.Completions ?? Fallback).For(context.Place, prefix);
+        var source = _viewModel?.Completions ?? Fallback;
+        var items = source.For(context);
+        if (items is null)
+        {
+            // The fields are still being sampled on the tab's worker: typing goes on meanwhile.
+            _ = ShowWhenSampledAsync(source.FieldsAsync(context.Collection ?? string.Empty));
+            return;
+        }
+
         if (items.Count == 0)
         {
             return;
@@ -301,6 +316,28 @@ public partial class SqlEditorView : UserControl
         else
         {
             completion.CompletionList.SelectedItem = items[0];
+        }
+    }
+
+    /// <summary>
+    /// Opens the field completion once the sample is there, if the caret still ends a field path
+    /// and no window opened meanwhile.
+    /// </summary>
+    private async Task ShowWhenSampledAsync(Task<SqlFieldSample> sample)
+    {
+        try
+        {
+            await sample;
+        }
+        catch (Exception)
+        {
+            // Completion only helps typing: a sample that fails opens nothing.
+            return;
+        }
+
+        if (_attached && _completion is null && SqlText.TextArea.IsKeyboardFocusWithin)
+        {
+            ShowCompletion(SqlCompletionPlace.Fields);
         }
     }
 

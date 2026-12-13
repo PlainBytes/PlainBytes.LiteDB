@@ -93,6 +93,58 @@ public sealed class SqlCompletionTests
     public void Nothing_is_offered_after_a_parameter_sign_a_dot_or_in_comments(string text) =>
         SqlCompletion.At(text, text.Length).Should().BeNull();
 
+    [Theory]
+    [InlineData("SELECT $. FROM orders", 9, "orders", null, "")]
+    [InlineData("SELECT $ FROM orders WHERE $.na", -1, "orders", null, "na")]
+    [InlineData("SELECT $ FROM orders WHERE @.", -1, "orders", null, "")]
+    [InlineData("SELECT $ FROM orders WHERE $.address.ci", -1, "orders", "address", "ci")]
+    [InlineData("SELECT $ FROM orders WHERE @.address.", -1, "orders", "address", "")]
+    [InlineData("SELECT $ FROM orders WHERE $.['my key'].", -1, "orders", "my key", "")]
+    [InlineData("SELECT $.x INTO archive FROM orders WHERE $.", -1, "orders", null, "")]
+    [InlineData("INSERT INTO archive SELECT $ FROM orders WHERE $.", -1, "orders", null, "")]
+    [InlineData("UPDATE orders SET a = $.", -1, "orders", null, "")]
+    [InlineData("DELETE orders WHERE $.", -1, "orders", null, "")]
+    [InlineData("CREATE INDEX i ON orders($.", -1, "orders", null, "")]
+    [InlineData("SELECT $ FROM a; SELECT $. FROM b;", 26, "b", null, "")]
+    public void A_dollar_or_at_dot_offers_the_fields_of_the_clauses_collection(string text, int caret, string collection, string? parent, string prefix)
+    {
+        caret = caret < 0 ? text.Length : caret;
+
+        SqlCompletion.At(text, caret).Should().Be(
+            new SqlCompletionContext(caret - prefix.Length, prefix, SqlCompletionPlace.Fields, collection, parent));
+    }
+
+    [Theory]
+    [InlineData("SELECT $.na")]
+    [InlineData("SELECT $ FROM orders WHERE a.b")]
+    [InlineData("SELECT $ FROM orders WHERE a.")]
+    [InlineData("SELECT $ FROM orders WHERE $.a.b.")]
+    [InlineData("SELECT $ FROM orders WHERE $ .")]
+    [InlineData("SELECT $ FROM orders WHERE 'x'.")]
+    public void Other_dots_offer_nothing(string text) =>
+        SqlCompletion.At(text, text.Length).Should().BeNull();
+
+    [Fact]
+    public void The_statement_is_read_ahead_only_so_far()
+    {
+        var near = "SELECT $." + new string(' ', SqlCompletion.LookAhead - 100) + "FROM orders";
+        var far = "SELECT $." + new string(' ', SqlCompletion.LookAhead + 100) + "FROM orders";
+
+        SqlCompletion.At(near, 9)!.Value.Collection.Should().Be("orders");
+        SqlCompletion.At(far, 9).Should().BeNull("the FROM is past the look-ahead");
+        SqlCompletion.At("SELECT $. FROM a; SELECT $ FROM b", 9)!.Value.Collection.Should().Be("a");
+    }
+
+    [Fact]
+    public void Words_know_the_statements_collection_even_when_it_comes_after_the_caret()
+    {
+        const string text = "SELECT na FROM orders";
+
+        SqlCompletion.At(text, "SELECT na".Length).Should().Be(
+            new SqlCompletionContext("SELECT ".Length, "na", SqlCompletionPlace.Words, "orders"));
+        SqlCompletion.At("SELECT ", 7).Should().Be(new SqlCompletionContext(7, string.Empty, SqlCompletionPlace.Words));
+    }
+
     [Fact]
     public void Only_the_text_before_the_caret_counts()
     {

@@ -12,12 +12,14 @@ public enum SqlCompletionKind
     Function,
     Collection,
     SystemCollection,
+    Field,
 }
 
 /// <summary>A word the SQL editor's completion list offers, which replaces the word being typed.</summary>
 /// <param name="text">The word, as it is written into the editor.</param>
 /// <param name="kind">What the word is, shown beside it.</param>
-public sealed class SqlCompletionData(string text, SqlCompletionKind kind) : ICompletionData
+/// <param name="name">The name it stands for, which a prefix matches, when the text writes it otherwise, such as <c>['a b']</c> for <c>a b</c>.</param>
+public sealed class SqlCompletionData(string text, SqlCompletionKind kind, string? name = null) : ICompletionData
 {
     /// <summary>What the word is.</summary>
     public SqlCompletionKind Kind { get; } = kind;
@@ -26,6 +28,9 @@ public sealed class SqlCompletionData(string text, SqlCompletionKind kind) : ICo
 
     public string Text { get; } = text;
 
+    /// <summary>The name a prefix matches: the text, unless the text writes the name otherwise.</summary>
+    public string Name { get; } = name ?? text;
+
     public object Content => Text;
 
     public object Description => Kind switch
@@ -33,6 +38,7 @@ public sealed class SqlCompletionData(string text, SqlCompletionKind kind) : ICo
         SqlCompletionKind.Function => "Function",
         SqlCompletionKind.Collection => "Collection",
         SqlCompletionKind.SystemCollection => "System collection",
+        SqlCompletionKind.Field => "Field",
         _ => "Keyword",
     };
 

@@ -15,7 +15,9 @@ namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 /// with one open asks first. A shared connection refuses them. Every statement of a run binds the
 /// parameters typed as JSON under the editor. A result shows as a grid, JSON, text or, for an
 /// EXPLAIN, a plan. Its completion offers the database's committed collections, which it loads
-/// on its worker when it opens and after a run that may change them. Use it on the UI thread; only its
+/// on its worker when it opens and after a run that may change them, and the fields of a sample
+/// of a collection's documents, taken on its worker when first needed and dropped after such a run.
+/// A write from another tab or the sidebar doesn't drop them, so they can be stale until then. Use it on the UI thread; only its
 /// worker touches the database.
 /// </summary>
 public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, IDatabaseDocument, ICloseGuard, IAsyncDisposable
@@ -71,6 +73,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         Text = _savedText;
         FilePath = filePath;
         _confirmClose = confirmClose ?? ConfirmCloseDialog.ShowAsync;
+        Completions = new SqlCompletionSource(SampleFieldsAsync);
 
         ParametersText = string.Empty;
         Results.ToolbarContent = ResultViews;
@@ -231,7 +234,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     public partial SqlErrorLocation? ErrorLocation { get; private set; }
 
     /// <summary>The words the editor's completion offers, with the database's collections.</summary>
-    public SqlCompletionSource Completions { get; } = new();
+    public SqlCompletionSource Completions { get; }
 
     /// <summary>The last load of the collections, done when it has finished.</summary>
     public Task LoadingCollections { get; private set; } = Task.CompletedTask;
@@ -547,6 +550,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
 
             if (results.Any(result => SqlCompletionSource.MayChangeCollections(result.Statement)))
             {
+                Completions.ClearFields();
                 _ = LoadCollectionsAsync();
             }
         }
@@ -615,6 +619,24 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         catch (Exception)
         {
             // Completion only helps typing: without a fresh list it offers the last one.
+        }
+    }
+
+    /// <summary>Samples a collection's fields on the tab's worker; with no worker, or when that fails, it has none.</summary>
+    private async Task<SqlFieldSample> SampleFieldsAsync(string collection)
+    {
+        if (_disposed || Worker is not { } worker)
+        {
+            return SqlFieldSample.Empty;
+        }
+
+        try
+        {
+            return await SqlCompletionSource.SampleAsync(worker, collection);
+        }
+        catch (Exception)
+        {
+            return SqlFieldSample.Empty;
         }
     }
 

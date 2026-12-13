@@ -173,16 +173,16 @@ public sealed class SqlCompletionViewTests : IDisposable
             Press(window, Key.Enter);
             view.Editor.Text.Should().Be("SELECT $ FROM orders WHERE $.name = @in\n");
 
-            window.KeyTextInput("$");
+            window.KeyTextInput("a");
             window.KeyTextInput(".");
             window.KeyTextInput("c");
             Dispatcher.UIThread.RunJobs();
-            view.Completion.Should().BeNull("a field follows the dot");
+            view.Completion.Should().BeNull("a dot that ends no field path offers nothing");
             Press(window, Key.Space, RawInputModifiers.Control);
             view.Completion.Should().BeNull();
             window.KeyTextInput("o");
             Press(window, Key.Enter);
-            view.Editor.Text.Should().Be("SELECT $ FROM orders WHERE $.name = @in\n$.co\n");
+            view.Editor.Text.Should().Be("SELECT $ FROM orders WHERE $.name = @in\na.co\n");
         }
         finally
         {
@@ -359,14 +359,191 @@ public sealed class SqlCompletionViewTests : IDisposable
             await query.LoadingCollections;
             Names(query).Should().Contain("fresh");
 
-            query.Text = "BEGIN;\nINSERT INTO other VALUES {a: 1};\nROLLBACK;";
+            // The committed INSERT proves that the run reloaded the list.
+            query.Text = "INSERT INTO kept VALUES {a: 1};\nBEGIN;\nINSERT INTO other VALUES {a: 1};\nROLLBACK;";
+            var before = query.LoadingCollections;
             await query.RunAsync();
+            query.LoadingCollections.Should().NotBeSameAs(before, "the run loads the collections again");
             await query.LoadingCollections;
             query.IsInTransaction.Should().BeFalse();
-            Names(query).Should().NotContain("other");
+            Names(query).Should().Contain("kept").And.NotContain("other");
+
+            query.Text = "BEGIN;\nDROP COLLECTION orders;";
+            before = query.LoadingCollections;
+            await query.RunAsync();
+            query.LoadingCollections.Should().NotBeSameAs(before);
+            await query.LoadingCollections;
+            query.IsInTransaction.Should().BeTrue();
+            Names(query).Should().Contain("orders", "the drop reaches the header on commit");
+
+            query.Text = "ROLLBACK;";
+            await query.RunAsync();
+            await query.LoadingCollections;
+            Names(query).Should().Contain("orders");
         }
         finally
         {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_dollar_dot_offers_the_fields_once_sampled_and_a_slow_sample_never_blocks_typing()
+    {
+        var (shell, window) = await ShowAsync();
+        var gate = new ManualResetEventSlim();
+        try
+        {
+            var (query, view) = OpenQuery(shell, window, "SELECT $ FROM orders WHERE ");
+            await query.LoadingCollections;
+            view.TextArea.Focus();
+            view.Editor.CaretOffset = view.Editor.Document.TextLength;
+
+            // The tab's worker is busy, so the sample waits while the typing goes on.
+            _ = query.Worker!.RunAsync(gate.Wait);
+            window.KeyTextInput("$");
+            window.KeyTextInput(".");
+            window.KeyTextInput("n");
+            Dispatcher.UIThread.RunJobs();
+            view.Editor.Text.Should().Be("SELECT $ FROM orders WHERE $.n");
+            view.Completion.Should().BeNull("the sample has not come yet");
+
+            gate.Set();
+            await query.Completions.FieldsAsync("orders");
+            await UiWait.UntilAsync(() => view.Completion is not null);
+
+            var completion = view.Completion!;
+            completion.StartOffset.Should().Be("SELECT $ FROM orders WHERE $.".Length);
+            Words(completion).Should().Equal("name");
+            Press(window, Key.Enter);
+            view.Editor.Text.Should().Be("SELECT $ FROM orders WHERE $.name");
+
+            window.KeyTextInput(" ");
+            window.KeyTextInput("=");
+            window.KeyTextInput(" ");
+            window.KeyTextInput("$");
+            window.KeyTextInput(".");
+            Dispatcher.UIThread.RunJobs();
+            Words(view.Completion.Should().NotBeNull().And.Subject.As<CompletionWindow>()).Should().Equal("_id", "name");
+        }
+        finally
+        {
+            gate.Set();
+            _view?.Completion?.Close();
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Fields_come_from_a_FROM_after_the_caret_both_after_a_dollar_dot_and_bare()
+    {
+        var (shell, window) = await ShowAsync();
+        try
+        {
+            var (query, view) = OpenQuery(shell, window, "SELECT  FROM orders");
+            await query.LoadingCollections;
+            view.TextArea.Focus();
+            view.Editor.CaretOffset = "SELECT ".Length;
+
+            window.KeyTextInput("$");
+            window.KeyTextInput(".");
+            Dispatcher.UIThread.RunJobs();
+            await query.Completions.FieldsAsync("orders");
+            await UiWait.UntilAsync(() => view.Completion is not null);
+            Words(view.Completion!).Should().Equal("_id", "name");
+            window.KeyTextInput("n");
+            Dispatcher.UIThread.RunJobs();
+            Press(window, Key.Enter);
+            view.Editor.Text.Should().Be("SELECT $.name FROM orders");
+
+            query.Text = "SELECT  FROM orders";
+            Dispatcher.UIThread.RunJobs();
+            view.Editor.CaretOffset = "SELECT ".Length;
+            window.KeyTextInput("n");
+            Dispatcher.UIThread.RunJobs();
+
+            var completion = view.Completion.Should().NotBeNull().And.Subject.As<CompletionWindow>();
+            var first = completion.CompletionList.CompletionData.OfType<SqlCompletionData>().First();
+            (first.Text, first.Kind).Should().Be(("name", SqlCompletionKind.Field));
+            Words(completion).Should().Contain("NOW", "the functions come after the fields");
+            Press(window, Key.Enter);
+            view.Editor.Text.Should().Be("SELECT name FROM orders");
+
+            await query.RunAsync();
+            query.StatementResults.Should().ContainSingle().Which.IsError.Should().BeFalse();
+        }
+        finally
+        {
+            _view?.Completion?.Close();
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_FROM_name_across_the_look_ahead_limit_is_read_whole()
+    {
+        var (shell, window) = await ShowAsync();
+        try
+        {
+            // After $. the caret is at 9; the name starts 5 before caret + LookAhead and ends past it.
+            const int caret = 9;
+            var padding = new string('\n', caret + SqlCompletion.LookAhead - 5 - caret - "FROM ".Length);
+            var (query, view) = OpenQuery(shell, window, "SELECT " + padding + "FROM orders_archive");
+            await query.Database.Worker.RunAsync(database => database.GetCollection("orders_archive").Insert(new BsonDocument { ["archived"] = true }));
+            await query.LoadCollectionsAsync();
+            view.TextArea.Focus();
+            view.Editor.CaretOffset = "SELECT ".Length;
+
+            window.KeyTextInput("$");
+            window.KeyTextInput(".");
+            Dispatcher.UIThread.RunJobs();
+            view.Editor.Text.IndexOf("orders_archive", StringComparison.Ordinal).Should().BeInRange(caret + SqlCompletion.LookAhead - 13, caret + SqlCompletion.LookAhead);
+            SqlCompletion.At(view.Editor.Text, caret)!.Value.Collection.Should().Be("orders_archive");
+
+            await query.Completions.FieldsAsync("orders_archive");
+            await UiWait.UntilAsync(() => view.Completion is not null);
+            Words(view.Completion!).Should().Equal("_id", "archived");
+        }
+        finally
+        {
+            _view?.Completion?.Close();
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_field_sample_is_taken_once_on_the_tabs_worker_and_dropped_after_a_write()
+    {
+        var (shell, window) = await ShowAsync();
+        var gate = new ManualResetEventSlim();
+        try
+        {
+            var (query, _) = OpenQuery(shell, window, "INSERT INTO orders VALUES {fresh: 1};");
+            await query.LoadingCollections;
+
+            _ = query.Worker!.RunAsync(gate.Wait);
+            var sample = query.Completions.FieldsAsync("orders");
+            Dispatcher.UIThread.RunJobs();
+            sample.IsCompleted.Should().BeFalse("the sample waits for the tab's worker");
+            gate.Set();
+            (await sample).Fields.Should().Equal("_id", "name");
+            query.Completions.FieldsAsync("ORDERS").Should().BeSameAs(sample, "the sample is kept per tab");
+
+            await query.RunAsync();
+            await query.LoadingCollections;
+            var after = query.Completions.FieldsAsync("orders");
+            after.Should().NotBeSameAs(sample, "the write dropped the sample");
+            (await after).Fields.Should().Contain("fresh");
+
+            (await query.Completions.FieldsAsync("$cols")).Should().BeSameAs(SqlFieldSample.Empty, "system collections are never sampled");
+        }
+        finally
+        {
+            gate.Set();
             window.Close();
             await shell.ShutdownAsync();
         }
