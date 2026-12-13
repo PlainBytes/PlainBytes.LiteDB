@@ -96,6 +96,13 @@ public sealed class GalleryStage(string name, GalleryState state = GalleryState.
     }
 
     internal void Shows(string name, Func<Control?> root) => _popups.Add(new GalleryPopup(name, root));
+
+    /// <summary>Names popups the caller opened itself, for the stage to check.</summary>
+    public GalleryStage AddPopups(IEnumerable<GalleryPopup> popups)
+    {
+        _popups.AddRange(popups);
+        return this;
+    }
 }
 
 /// <summary>A row of the gallery's data grid.</summary>
@@ -115,14 +122,26 @@ public sealed class ControlGallery
     private readonly List<GalleryScroller> _scrollers = [];
     private readonly WrapPanel _panel = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(16) };
 
+    private readonly Control? _screen;
+
     private ControlGallery(GalleryFamily family)
     {
         Family = family;
     }
 
-    public GalleryFamily Family { get; }
+    private ControlGallery(Control screen)
+    {
+        _screen = screen;
+        _subjects.Add(screen);
+    }
 
-    public Control Content => _panel;
+    /// <summary>The family the gallery shows, or none for a real screen, which every family's rules apply to.</summary>
+    public GalleryFamily? Family { get; }
+
+    /// <summary>Whether this is a real screen rather than a panel of the gallery's own.</summary>
+    public bool IsScreen => _screen is not null;
+
+    public Control Content => _screen ?? _panel;
 
     /// <summary>The gallery's states, in order. There is always at least one.</summary>
     public IReadOnlyList<GalleryStage> Stages => _stages;
@@ -130,8 +149,18 @@ public sealed class ControlGallery
     /// <summary>Every popup the stages open.</summary>
     public IEnumerable<GalleryPopup> Popups => _stages.SelectMany(stage => stage.Popups);
 
-    /// <summary>The scrollers of the scroll bar family, with the bars each should show.</summary>
-    public IReadOnlyList<GalleryScroller> Scrollers => _scrollers;
+    /// <summary>
+    /// The scrollers of the scroll bar family, with the bars each should show. A screen's are the
+    /// controls that own the bars on show, which must show none in particular.
+    /// </summary>
+    public IReadOnlyList<GalleryScroller> Scrollers => _screen is null
+        ? _scrollers
+        : _screen.GetVisualDescendants().OfType<ScrollBar>()
+            .Where(bar => bar.IsEffectivelyVisible && bar.TemplatedParent is Control)
+            .Select(bar => (Control)bar.TemplatedParent!)
+            .Distinct()
+            .Select(owner => new GalleryScroller(owner))
+            .ToList();
 
     /// <summary>
     /// The controls the family's rules are about in a stage: the ones it placed as subjects, and
@@ -143,6 +172,9 @@ public sealed class ControlGallery
     /// <summary>The visuals the generic checks walk in a stage, hidden ones included.</summary>
     public IEnumerable<Visual> GenericScope(GalleryStage stage) => Family switch
     {
+        // A screen is restyled throughout, so all of it.
+        null => _screen!.GetSelfAndVisualDescendants(),
+
         // A list's own parts belong to Lists: only its scroll bars belong here.
         GalleryFamily.ScrollBars => _scrollers.SelectMany(s => s.Scroller.GetVisualDescendants().OfType<ScrollBar>())
             .SelectMany(bar => bar.GetSelfAndVisualDescendants()),
@@ -151,6 +183,16 @@ public sealed class ControlGallery
         _ => Subjects(stage).SelectMany(subject => subject.GetSelfAndVisualDescendants()
             .Where(v => !v.GetSelfAndVisualAncestors().TakeWhile(a => a != subject).Any(a => a is ScrollBar))),
     };
+
+    /// <summary>
+    /// A real screen, such as the main window or a dialog, audited by every family's rules. Its
+    /// stages are the caller's, added with <see cref="AddStage"/>.
+    /// </summary>
+    public static ControlGallery ForScreen(Control screen) => new(screen);
+
+    /// <summary>Adds a stage to a screen: its popups and pointer states are the caller's to set up.</summary>
+    public GalleryStage AddStage(string name, GalleryState state = GalleryState.Rest, int settleFrames = 5) =>
+        Stage(name, state, settleFrames);
 
     public static ControlGallery For(GalleryFamily family)
     {
@@ -214,7 +256,7 @@ public sealed class ControlGallery
 
     // Sets the pseudo-class on each control and on the parts of its template, but not on the
     // items it holds, as a pointer over the control, rather than over one of its items, would.
-    private static void Force(IEnumerable<Control> controls, string pseudoClass, bool on)
+    internal static void Force(IEnumerable<Control> controls, string pseudoClass, bool on)
     {
         foreach (var control in controls.ToList())
         {

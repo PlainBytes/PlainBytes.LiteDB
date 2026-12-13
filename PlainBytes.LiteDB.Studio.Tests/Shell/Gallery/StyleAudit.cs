@@ -113,6 +113,15 @@ public sealed class StyleAudit
             case GalleryFamily.Splitters:
                 CheckSplitters();
                 break;
+            case null:
+                CheckButtons();
+                CheckChoices();
+                CheckLists();
+                CheckPopups();
+                CheckScrollBars();
+                CheckSplitters();
+                CheckNoIndigo(_window, nested: true);
+                break;
         }
     }
 
@@ -125,7 +134,7 @@ public sealed class StyleAudit
         var expected = _gallery.Family switch
         {
             GalleryFamily.Lists => ListKinds.Select(kind => kind.Name).Concat(ListStates),
-            GalleryFamily.Popups => _gallery.Popups.Select(popup => popup.Name),
+            GalleryFamily.Popups or null => _gallery.Popups.Select(popup => popup.Name),
             _ => [],
         };
         foreach (var name in expected.Where(name => !_shown.Contains(name)))
@@ -232,7 +241,7 @@ public sealed class StyleAudit
         // ToggleButton, RadioButton and CheckBox are Buttons too. An unchecked ToggleButton is a
         // secondary button; check boxes are choices. Icon buttons and the editor search panel's
         // toggles are exempt from size and type, but not from the generic checks.
-        foreach (var button in Placed<Button>().Where(c => c is not CheckBox && !IsExemptButton(c)))
+        foreach (var button in Placed<Button>().Where(c => c is not CheckBox && !IsChoiceRadio(c) && !IsExemptButton(c)))
         {
             CheckHeight(button);
             CheckType(button);
@@ -261,7 +270,7 @@ public sealed class StyleAudit
             {
                 // Disabled, primary or not and in every state: the secondary fill and edge, with
                 // muted text, and no grey Fluent fill.
-                case var _ when !button.IsEnabled:
+                case var _ when !button.IsEffectivelyEnabled:
                     ExpectFill(chrome, sunken, "SurfaceSunken");
                     ExpectEdge(chrome, button, strong, "LineStrong");
                     ExpectText(button, inkMuted, "InkMuted");
@@ -291,11 +300,66 @@ public sealed class StyleAudit
 
         foreach (var input in Placed<Control>().Where(c => c is TextBox or ComboBox or AutoCompleteBox))
         {
-            CheckHeight(input);
+            // A one-line input is as tall as a button; a multi-line editor, such as a JSON box,
+            // as tall as its dialog gives it.
+            if (input is not TextBox { AcceptsReturn: true })
+            {
+                CheckHeight(input);
+            }
+
+            // An enabled input stands on the surface in every state, with no grey Fluent fill, and
+            // shows a 1px line-strong edge at rest. A box inside another input is its part.
+            if (!input.IsEffectivelyEnabled || input.FindAncestorOfType<AutoCompleteBox>() is not null || input.FindAncestorOfType<ComboBox>() is not null)
+            {
+                continue;
+            }
+
+            var chrome = Chrome(input);
+            if (chrome is null)
+            {
+                Report(input, $"{StateLabel}no visual draws its fill");
+                continue;
+            }
+
+            ExpectFill(chrome, surface, "Surface");
+
+            // Focused, the 1px edge is the accent, the shade the focus ring around it takes.
+            // A drop-down draws it on a highlight border over its fill, the same size.
+            if (input.IsKeyboardFocusWithin)
+            {
+                bool edged = Visible(input).Any(v => EdgeOf(v) is { Brush: var brush, Thickness: var thickness }
+                    && thickness == new Thickness(1) && IsColor(brush, accent)
+                    && Math.Abs(v.Bounds.Width - chrome.Bounds.Width) < 0.5 && Math.Abs(v.Bounds.Height - chrome.Bounds.Height) < 0.5);
+                if (!edged)
+                {
+                    Report(chrome, $"{StateLabel}focused, but no 1px AccentBrush edge");
+                }
+            }
+            else if (_stage.State == GalleryState.Rest)
+            {
+                ExpectEdge(chrome, input, strong, "LineStrong");
+            }
+
+            // Text is ink in every state, placeholders muted ink at full strength.
+            foreach (var text in Visible(input).OfType<TextBlock>())
+            {
+                bool placeholder = text.Name is "PART_Placeholder" or "PlaceholderTextBlock" or "PART_Watermark";
+                var want = placeholder ? inkMuted : ink;
+                if (!IsColor(text.Foreground, want) || OpacityOf(text, input) < 0.99)
+                {
+                    Report(text, $"{StateLabel}{(placeholder ? "placeholder" : "text")} {Describe(text.Foreground)} at {OpacityOf(text, input):0.##}, not {(placeholder ? "InkMuted" : "Ink")}");
+                }
+            }
+
+            // Selected text: the accent selection tint with ink text, as in the SQL editor.
+            if (input is TextBox box && (!SameBrush(box.SelectionBrush, ThemeBrush("AccentSelectedBrush")) || !IsColor(box.SelectionForegroundBrush, ink)))
+            {
+                Report(box, $"selection {Describe(box.SelectionBrush)} with {Describe(box.SelectionForegroundBrush)} text, not AccentSelectedBrush with Ink");
+            }
         }
 
         // A disabled drop-down's text is muted, as disabled items' and buttons' is.
-        foreach (var combo in Placed<ComboBox>().Where(c => !c.IsEnabled))
+        foreach (var combo in Placed<ComboBox>().Where(c => !c.IsEffectivelyEnabled))
         {
             ExpectText(combo, inkMuted, "InkMuted");
         }
@@ -341,7 +405,7 @@ public sealed class StyleAudit
     {
         var accent = BrushColor("AccentBrush");
         var onAccent = BrushColor("OnAccentBrush");
-        foreach (var choice in Placed<ToggleButton>().Where(c => c is CheckBox or RadioButton))
+        foreach (var choice in Placed<ToggleButton>().Where(c => c is CheckBox || IsChoiceRadio(c)))
         {
             CheckNoIndigo(choice);
 
@@ -360,7 +424,7 @@ public sealed class StyleAudit
                 Report(box, "the box is not square");
             }
 
-            if (!choice.IsEnabled)
+            if (!choice.IsEffectivelyEnabled)
             {
                 CheckDisabledChoice(choice, box, marks);
                 continue;
@@ -518,13 +582,13 @@ public sealed class StyleAudit
             if (item is MenuItem menuItem)
             {
                 _shown.Add(menuItem.Parent is Menu ? (menuItem.IsSubMenuOpen ? "open menu bar item" : hovered ? "hovered menu bar item" : "menu bar item")
-                    : !menuItem.IsEnabled ? "disabled menu item" : hovered ? "hovered menu item" : "menu item");
+                    : !menuItem.IsEffectivelyEnabled ? "disabled menu item" : hovered ? "hovered menu item" : "menu item");
 
                 // Menu text is ink, or muted when disabled.
-                var text = menuItem.IsEnabled ? ink : ThemeColor("InkMuted");
+                var text = menuItem.IsEffectivelyEnabled ? ink : ThemeColor("InkMuted");
                 if (!IsColor(TextColorOf(menuItem), text))
                 {
-                    Report(item, $"{StateLabel}menu text {Describe(TextColorOf(menuItem))}, not {(menuItem.IsEnabled ? "Ink" : "InkMuted")}");
+                    Report(item, $"{StateLabel}menu text {Describe(TextColorOf(menuItem))}, not {(menuItem.IsEffectivelyEnabled ? "Ink" : "InkMuted")}");
                 }
 
                 // An open menu bar item shows the hover tint.
@@ -540,9 +604,14 @@ public sealed class StyleAudit
 
             // Items keep ink text in every state, so it doesn't shift on hover or selection. Menu
             // items keep Fluent's.
-            if (item is TemplatedControl textual and not MenuItem && (isSelected || item is not DataGridRow) && !IsColor(TextColorOf(textual), ink))
+            if (item is TemplatedControl textual and not MenuItem && (isSelected || item is not DataGridRow))
             {
-                Report(item, $"{StateLabel}{(isSelected ? "selected " : string.Empty)}text {Describe(TextColorOf(textual))}, not Ink");
+                if (!IsColor(ItemTextColor(textual), ink))
+                {
+                    Report(item, $"{StateLabel}{(isSelected ? "selected " : string.Empty)}text {Describe(ItemTextColor(textual))}, not Ink");
+                }
+
+                CheckItemText(item);
             }
 
             var fills = SelectionFills(item);
@@ -648,7 +717,7 @@ public sealed class StyleAudit
 
         // A tab that isn't selected draws nothing behind its text: no fill and no pipe.
         var unselected = subjects.SelectMany(Visible).OfType<TabStripItem>().Where(t => !t.IsSelected).Distinct().ToList();
-        if (unselected.Count == 0 && subjects.SelectMany(Visible).OfType<TabStrip>().Any())
+        if (!_gallery.IsScreen && unselected.Count == 0 && subjects.SelectMany(Visible).OfType<TabStrip>().Any())
         {
             Note("TabStrip: no unselected tab shown");
         }
@@ -817,7 +886,7 @@ public sealed class StyleAudit
         foreach (var scroller in _gallery.Scrollers)
         {
             var bars = scroller.Scroller.GetVisualDescendants().OfType<ScrollBar>()
-                .Where(bar => bar.FindAncestorOfType<ScrollBar>() is null)
+                .Where(bar => bar.FindAncestorOfType<ScrollBar>() is null && Owns(scroller.Scroller, bar))
                 .ToList();
             foreach (var orientation in scroller.Bars)
             {
@@ -835,7 +904,8 @@ public sealed class StyleAudit
             // The content stops at the bars rather than running under them.
             var visibleBars = bars.Where(bar => bar.IsEffectivelyVisible).ToList();
             foreach (var content in scroller.Scroller.GetVisualDescendants()
-                .Where(v => v is ScrollContentPresenter or DataGridRowsPresenter && v.IsEffectivelyVisible && v.FindAncestorOfType<ScrollBar>() is null))
+                .Where(v => v is ScrollContentPresenter or DataGridRowsPresenter && v.IsEffectivelyVisible && v.FindAncestorOfType<ScrollBar>() is null
+                    && Owns(scroller.Scroller, v)))
             {
                 var area = BoundsIn(content, scroller.Scroller);
                 foreach (var bar in visibleBars.Where(bar => area.Intersects(BoundsIn(bar, scroller.Scroller))))
@@ -892,6 +962,14 @@ public sealed class StyleAudit
                 }
             }
         }
+    }
+
+    // A scroll bar or content area belongs to the scroller whose template it is in: the scroller
+    // itself, or the scroll viewer its template holds, not a scroller nested in its content.
+    private static bool Owns(Control scroller, Visual part)
+    {
+        var owner = part.GetVisualAncestors().FirstOrDefault(a => a is ScrollViewer or DataGrid);
+        return owner == scroller || (owner is StyledElement { TemplatedParent: var parent } && parent == scroller);
     }
 
     private static Rect BoundsIn(Visual visual, Visual root) =>
@@ -979,7 +1057,7 @@ public sealed class StyleAudit
         bool hot = _stage.State != GalleryState.Rest;
         var expected = hot ? BrushColor("AccentBrush") : ThemeColor("Line");
         var name = hot ? "AccentBrush" : "Line";
-        var splitters = _gallery.Subjects(_stage).OfType<GridSplitter>().ToList();
+        var splitters = Placed<GridSplitter>().ToList();
         foreach (var splitter in splitters)
         {
             bool columns = splitter.ResizeDirection == GridResizeDirection.Columns
@@ -1249,6 +1327,35 @@ public sealed class StyleAudit
     private static IBrush? TextColorOf(TemplatedControl control) =>
         Visible(control).OfType<TextBlock>().FirstOrDefault()?.Foreground ?? control.Foreground;
 
+    // Every text in an item's own content is ink, inherited or set; or, where one of the
+    // Studio's text classes marks it, such as muted, label, error or mono, the muted ink, a
+    // signal colour or the accent. Any other colour, such as a Fluent brush, is reported.
+    private void CheckItemText(Control item)
+    {
+        var ink = ThemeColor("Ink");
+        var classed = new[] { ThemeColor("InkMuted"), ThemeColor("SignalFail"), ThemeColor("SignalOk"), BrushColor("AccentBrush") };
+        foreach (var text in Visible(item).OfType<TextBlock>().Where(t => !IsInNestedContainer(t, item)))
+        {
+            if (IsColor(text.Foreground, ink))
+            {
+                continue;
+            }
+
+            bool studioClass = text.Classes.Any(c => !c.StartsWith(':'));
+            if (!(studioClass && classed.Any(color => IsColor(text.Foreground, color))))
+            {
+                Report(text, $"{StateLabel}text {Describe(text.Foreground)}{(studioClass ? string.Empty : " with no Studio text class")}, not Ink, or a Studio text class's colour");
+            }
+        }
+    }
+
+    // The text colour an item gives its content: its content or header presenter's, which the
+    // content's text inherits unless the view marks it, such as a muted second line; or its own.
+    private static IBrush? ItemTextColor(TemplatedControl item) =>
+        Visible(item).OfType<ContentPresenter>()
+            .FirstOrDefault(p => p.TemplatedParent == item && p.Name is "PART_ContentPresenter" or "PART_HeaderPresenter")?.Foreground
+            ?? TextColorOf(item);
+
     private static bool IsInContent(Visual visual, TemplatedControl owner) =>
         visual.GetSelfAndVisualAncestors().TakeWhile(v => v != owner)
             .Any(v => v is ContentPresenter { Name: "ContentPresenter" or "PART_ContentPresenter" } presenter && presenter.Content is not null);
@@ -1260,6 +1367,9 @@ public sealed class StyleAudit
     private static bool IsExemptButton(Control button) =>
         button.Classes.Contains("icon") || button.FindAncestorOfType<AvaloniaEdit.Search.SearchPanel>() is not null;
 
+    // A radio button drawn as a choice, with a box and a mark, rather than as a segment.
+    private static bool IsChoiceRadio(Control control) => control is RadioButton && !control.Classes.Contains("segment");
+
     private static bool IsCompletionItem(Control control) =>
         control is ListBoxItem && control.FindAncestorOfType<AvaloniaEdit.CodeCompletion.CompletionList>() is not null;
 
@@ -1270,6 +1380,9 @@ public sealed class StyleAudit
 
     private static bool IsTransparent(IBrush? brush) =>
         brush is null || brush.Opacity == 0 || brush is ISolidColorBrush { Color.A: 0 };
+
+    private static bool SameBrush(IBrush? brush, IBrush expected) =>
+        brush is ISolidColorBrush a && expected is ISolidColorBrush b && a.Color == b.Color && Math.Abs(a.Opacity - b.Opacity) < 0.001;
 
     private static bool IsColor(IBrush? brush, Color color) =>
         brush is ISolidColorBrush solid && solid.Color == color && solid.Opacity >= 0.999;

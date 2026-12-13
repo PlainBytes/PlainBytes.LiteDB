@@ -65,12 +65,12 @@
                 </StackPanel>
                 <TextBox x:Name="FilterBox"
                          Classes="code browser-expression"
-                         PlaceholderText="Filter, such as $.age &gt; 30"
+                         PlaceholderText="Filter: $.age &gt; 30"
                          Text="{Binding FilterText}"
                          IsVisible="{Binding IsDocumentsShown}" />
                 <TextBox x:Name="SortBox"
                          Classes="code browser-expression"
-                         PlaceholderText="Sort by, such as $.name"
+                         PlaceholderText="Sort: $.name"
                          Text="{Binding SortText}"
                          IsVisible="{Binding IsDocumentsShown}" />
                 <StackPanel x:Name="OrderButtons"

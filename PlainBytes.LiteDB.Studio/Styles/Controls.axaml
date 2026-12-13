@@ -291,6 +291,10 @@
     <Style Selector="TabStripItem:selected /template/ Border#PART_SelectedPipe">
         <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
     </Style>
+    <!-- Under the pointer a tab's text is ink, selected or not, rather than Fluent's grey. -->
+    <Style Selector="TabStripItem:pointerover /template/ Border#PART_LayoutRoot, TabStripItem:pressed /template/ Border#PART_LayoutRoot">
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
 
     <!-- A toolbar over a document's content: a surface strip with a 1px line edge below. -->
     <Style Selector="Border.toolbar">
@@ -355,6 +359,9 @@
     <Style Selector="TextBlock.message">
         <Setter Property="Margin" Value="{DynamicResource MessagePadding}" />
     </Style>
+
+    <!-- Inputs on the surface in every state, with no grey Fluent fill. -->
+    <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Inputs.axaml" />
 
     <!-- Menus, tooltips and drop-downs as flat hairline panels with no shadow. -->
     <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Popups.axaml" />

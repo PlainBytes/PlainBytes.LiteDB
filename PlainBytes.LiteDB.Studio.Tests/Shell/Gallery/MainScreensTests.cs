@@ -1,0 +1,512 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Media.Imaging;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using AwesomeAssertions;
+using PlainBytes.LiteDB.Studio.Controls.DocumentResults;
+using PlainBytes.LiteDB.Studio.Features;
+using PlainBytes.LiteDB.Studio.Features.CollectionBrowser;
+using PlainBytes.LiteDB.Studio.Features.DatabaseAdmin;
+using PlainBytes.LiteDB.Studio.Features.FileStorage;
+using PlainBytes.LiteDB.Studio.Features.ImportExport;
+using PlainBytes.LiteDB.Studio.Features.OpenDatabase;
+using PlainBytes.LiteDB.Studio.Features.SqlEditor;
+using PlainBytes.LiteDB.Studio.Features.SystemCollections;
+using PlainBytes.LiteDB.Studio.Features.Workspace;
+using PlainBytes.LiteDB.Studio.Services;
+using PlainBytes.LiteDB.Studio.Shell;
+using PlainBytes.LiteDB.Studio.Shell.Sidebar;
+using PlainBytes.LiteDB.Studio.Tests.Features;
+using PlainBytes.LiteDB.Studio.Tests.Features.DatabaseAdmin;
+using PlainBytes.LiteDB.Studio.Tests.Features.ImportExport;
+using PlainBytes.LiteDB.Studio.Tests.Features.OpenDatabase;
+using PlainBytes.LiteDB.Studio.Tests.Features.SqlEditor;
+using PlainBytes.LiteDB.Studio.Tests.Services;
+using Xunit;
+
+namespace PlainBytes.LiteDB.Studio.Tests.Shell.Gallery;
+
+/// <summary>
+/// Shows the Studio's real screens, the main window with each kind of document and every dialog,
+/// in light and dark, and audits each against all the style rules the gallery's families check,
+/// at rest and with its controls hovered and pressed. Set STUDIO_GALLERY_DIR to a folder to keep
+/// each frame as a PNG there.
+/// </summary>
+public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
+{
+    private const int MainWidth = 1100;
+    private const int MainHeight = 800;
+
+    private readonly TempFolder _folder = new();
+    private readonly List<Func<Task>> _cleanup = [];
+
+    // Opens a screen's popups once the audit has resolved its theme brushes in a probe window of
+    // its own, which would take the focus and close them.
+    private Action? _openPopups;
+
+    public static TheoryData<string, string> Screens()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var screen in new[]
+        {
+            "main", "browser-grid", "browser-json", "browser-indexes", "sql", "files", "properties",
+            "open-database", "create-database", "rebuild", "import", "export",
+            "sql-plan", "system-collection", "files-image",
+            "browser-confirm", "create-index", "json-insert", "json-edit", "name", "file-confirm", "metadata", "open-file-storage",
+            "confirm-replace", "confirm-close", "confirm-save",
+        })
+        {
+            data.Add(screen, "Light");
+            data.Add(screen, "Dark");
+        }
+
+        return data;
+    }
+
+    public void Dispose() => _folder.Dispose();
+
+    [AvaloniaTheory]
+    [MemberData(nameof(Screens))]
+    public async Task Each_screen_follows_the_style_rules(string screen, string theme)
+    {
+        var variant = theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
+        Window? window = null;
+        GalleryStage? open = null;
+        try
+        {
+            (window, var popups) = await ShowAsync(screen, variant);
+            Settle();
+            var gallery = ControlGallery.ForScreen(window);
+            gallery.AddStage("rest").AddPopups(popups);
+            foreach (var (name, state, pseudoClass) in new[] { ("hover", GalleryState.Hover, ":pointerover"), ("pressed", GalleryState.Pressed, ":pressed") })
+            {
+                var stage = gallery.AddStage(name, state).AddPopups(popups);
+                var targets = Pointable(window);
+                stage.Opens(() => ControlGallery.Force(targets, pseudoClass, true), () => ControlGallery.Force(targets, pseudoClass, false));
+            }
+
+            // The first text box focused from the keyboard with its text selected, then the first
+            // drop-down, so their focused edges, text and selection show.
+            if (Focusable<TextBox>(window) is { } box)
+            {
+                gallery.AddStage("focus-textbox").Opens(
+                    () =>
+                    {
+                        box.Focus(NavigationMethod.Tab);
+                        box.SelectAll();
+                    },
+                    () => box.ClearSelection());
+            }
+
+            if (Focusable<ComboBox>(window) is { } combo)
+            {
+                gallery.AddStage("focus-combobox").Opens(() => combo.Focus(NavigationMethod.Tab), () => { });
+            }
+
+            var audit = new StyleAudit(gallery, window);
+            _openPopups?.Invoke();
+            Settle();
+            foreach (var stage in gallery.Stages)
+            {
+                open = stage;
+                stage.Open();
+                Settle(stage.SettleFrames);
+                Save(window.CaptureRenderedFrame(), screen, theme, stage == gallery.Stages[0] ? null : stage.Name);
+                audit.Check(stage);
+                stage.Close();
+                open = null;
+                Settle();
+            }
+
+            var violations = audit.Finish();
+            output.WriteLine($"{screen} {theme}: {violations.Count} violations");
+            foreach (var violation in violations)
+            {
+                output.WriteLine(violation);
+            }
+
+            violations.Should().BeEmpty();
+        }
+        finally
+        {
+            open?.Close();
+            window?.Close();
+            foreach (var cleanup in Enumerable.Reverse(_cleanup))
+            {
+                await cleanup();
+            }
+        }
+    }
+
+    // The controls a pointer can rest on or press, as the gallery forces them: buttons, items,
+    // column headers, menu bar items and splitters. Scroll bars are template parts of their
+    // scrollers, so they take the state with them.
+    private static List<Control> Pointable(Window window) =>
+        window.GetVisualDescendants().OfType<Control>()
+            .Where(c => c.IsEffectivelyVisible
+                && (c is ScrollBar or ListBoxItem or TreeViewItem or DataGridRow or DataGridColumnHeader
+                    || (c.TemplatedParent is null && c is Button or GridSplitter or TextBox or ComboBox or AutoCompleteBox or MenuItem { Parent: Menu })))
+            .ToList();
+
+    private static T? Focusable<T>(Window window) where T : Control =>
+        window.GetVisualDescendants().OfType<T>().FirstOrDefault(c => c.IsEffectivelyVisible && c.IsEffectivelyEnabled && c.TemplatedParent is null);
+
+    private Task<(Window Window, IReadOnlyList<GalleryPopup> Popups)> ShowAsync(string screen, ThemeVariant variant) => screen switch
+    {
+        "main" => MainAsync(variant),
+        "browser-grid" => BrowserAsync(variant, DocumentResultsMode.Grid, indexes: false),
+        "browser-json" => BrowserAsync(variant, DocumentResultsMode.Json, indexes: false),
+        "browser-indexes" => BrowserAsync(variant, DocumentResultsMode.Grid, indexes: true),
+        "sql" => SqlAsync(variant),
+        "files" => FilesAsync(variant),
+        "properties" => PropertiesAsync(variant),
+        "open-database" => OpenDatabaseAsync(variant, OpenDatabaseMode.OpenExisting),
+        "create-database" => OpenDatabaseAsync(variant, OpenDatabaseMode.CreateNew),
+        "rebuild" => RebuildAsync(variant),
+        "import" => ImportAsync(variant),
+        "export" => ExportAsync(variant),
+        "sql-plan" => SqlPlanAsync(variant),
+        "system-collection" => SystemCollectionAsync(variant),
+        "files-image" => FilesAsync(variant, image: true),
+        "browser-confirm" => DialogAsync(new Studio.Features.CollectionBrowser.ConfirmDialog(), new Studio.Features.CollectionBrowser.ConfirmRequest("Delete documents", "Delete 3 documents from customers? This can't be undone.", "Delete documents"), variant),
+        "create-index" => DialogAsync(new CreateIndexDialog(), new CreateIndexViewModel("customers", (_, _, _) => Task.FromResult<string?>(null)), variant),
+        "json-insert" => DialogAsync(new JsonEditorDialog(), new JsonEditorViewModel("Insert document into customers", "Insert document", string.Empty, _ => Task.FromResult<string?>(null)), variant),
+        "json-edit" => DialogAsync(
+            new JsonEditorDialog(),
+            new JsonEditorViewModel("Edit document in customers", "Save document", "{\n  \"_id\": 2,\n  \"name\": \"Customer 2\",\n  \"city\": \"Prague\"\n}", _ => Task.FromResult<string?>(null)),
+            variant),
+        "name" => DialogAsync(new NameDialog(), new NameDialogViewModel("Rename collection customers", "Rename collection", "customers", _ => Task.FromResult<string?>(null)), variant),
+        "file-confirm" => DialogAsync(
+            new Studio.Features.FileStorage.ConfirmDialog(),
+            new Studio.Features.FileStorage.ConfirmRequest("Delete files", "Delete notes.txt from _files? This can't be undone.", "Delete files", "Cancel"),
+            variant),
+        "metadata" => DialogAsync(new MetadataEditorDialog(), new MetadataEditorViewModel("notes.txt", new BsonDocument { ["author"] = "Ada", ["tags"] = new BsonArray { "shopping" } }, _ => Task.FromResult(true)), variant),
+        "open-file-storage" => OpenFileStorageAsync(variant),
+        "confirm-replace" => DialogAsync(
+            new ConfirmReplaceDialog(),
+            new Studio.Features.ImportExport.ConfirmRequest("Replace file", "customers.json already exists. Replace it?", "Replace", "Cancel"),
+            variant),
+        "confirm-close" => DialogAsync(new ConfirmCloseDialog("Query 1 · shop.db"), null, variant),
+        "confirm-save" => DialogAsync(new ConfirmSaveDialog("Query 1"), null, variant),
+        _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, null),
+    };
+
+    // The main window with every feature's menus, a database open, its tree expanded and a
+    // collection selected.
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> MainAsync(ThemeVariant variant)
+    {
+        var (_, window) = await MainWindowAsync(
+            variant,
+            new OpenDatabaseFeature(new RecentFilesStore(_folder.File("recent-files.json")), _ => Task.CompletedTask, context => context.Shell as IDatabaseOpener),
+            new WorkspaceFeature(),
+            new CollectionBrowserFeature(),
+            new FileStorageFeature(new NoFileDialogs()),
+            new SqlEditorFeature(null, confirmSave: SqlEditorPrompts.DontSave),
+            new DatabaseAdminFeature(new FakeAdminDialogs(_ => Task.CompletedTask), null),
+            new SystemCollectionsFeature());
+        ExpandTree(window);
+        var tree = window.GetVisualDescendants().OfType<TreeView>().Single();
+        tree.SelectedItem = window.GetVisualDescendants().OfType<TreeViewItem>()
+            .Select(item => item.DataContext)
+            .OfType<CollectionNodeViewModel>()
+            .First(node => node.Name == "customers");
+        Settle();
+        return (window, []);
+    }
+
+    // The collection browser on a collection of documents, in grid or JSON mode with a row
+    // selected, or on its indexes.
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> BrowserAsync(ThemeVariant variant, DocumentResultsMode mode, bool indexes)
+    {
+        var (shell, window) = await MainWindowAsync(variant, new WorkspaceFeature(), new CollectionBrowserFeature());
+        var node = new SidebarNode(SidebarNodeKind.Collection, shell.Workspace.Databases[0].Database, "customers");
+        await shell.Sidebar.RunDefaultAsync(node);
+        var browser = shell.Documents.OfType<CollectionBrowserViewModel>().Single();
+        await UiWait.UntilAsync(() => browser.CurrentPage is not null);
+        if (indexes)
+        {
+            browser.IsIndexesShown = true;
+            await UiWait.UntilAsync(() => window.GetVisualDescendants().OfType<IndexListView>().Any(v => v.IsEffectivelyVisible));
+        }
+        else
+        {
+            browser.Results.Mode = mode;
+            Settle();
+            browser.Results.Select([1]);
+        }
+
+        ExpandTree(window);
+        return (window, []);
+    }
+
+    // The SQL editor after a run of two statements, its results on show, the history panel open,
+    // and the completion list open on a word.
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> SqlAsync(ThemeVariant variant)
+    {
+        var (shell, window) = await MainWindowAsync(variant, new WorkspaceFeature(), new SqlEditorFeature(null, confirmSave: SqlEditorPrompts.DontSave));
+        var query = (SqlEditorViewModel)shell.OpenDocument(SqlEditorFeature.DocumentKind, shell.Workspace.Databases[0].Node);
+        query.Text = "SELECT COUNT(*) FROM customers;\nSELECT $ FROM customers;\n";
+        Settle();
+        await query.RunAsync();
+        await UiWait.UntilAsync(() => query.StatementResults.Count == 2);
+        query.SelectedResult = query.StatementResults[^1];
+        query.History.IsOpen = true;
+        Settle();
+
+        var view = window.GetVisualDescendants().OfType<SqlEditorView>().Single();
+        _openPopups = () =>
+        {
+            window.Activate();
+            view.TextArea.Focus();
+            view.Editor.CaretOffset = view.Editor.Document.TextLength;
+            window.KeyTextInput("SEL");
+            window.KeyPress(Key.Space, RawInputModifiers.Control, PhysicalKey.None, null);
+            window.KeyRelease(Key.Space, RawInputModifiers.Control, PhysicalKey.None, null);
+            Settle();
+            view.Completion.Should().NotBeNull("Ctrl+Space opens the completion list");
+        };
+        return (window, [new GalleryPopup("Completion", () => view.Completion?.Child as Control)]);
+    }
+
+    // File storage with a few files stored and a text file's preview on show.
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> FilesAsync(ThemeVariant variant, bool image = false)
+    {
+        var (shell, window) = await MainWindowAsync(variant, new WorkspaceFeature(), new FileStorageFeature(new NoFileDialogs()));
+        var tab = await FileStorageFeature.OpenAsync(shell, shell.Workspace.Databases[0].Database, FileStorageName.Default, dialogs: new NoFileDialogs());
+        tab.Should().NotBeNull();
+        foreach (var (name, text) in new[] { ("notes.txt", "Remember the milk.\nAnd the bread."), ("orders.json", "{ \"orders\": 3 }"), ("readme.md", "# Studio") })
+        {
+            await tab!.Store.UploadAsync(name, name, new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text)), stop: TestContext.Current.CancellationToken);
+        }
+
+        if (image)
+        {
+            await tab!.Store.UploadAsync("swatch.png", "swatch.png", new MemoryStream(Png(160, 96)), stop: TestContext.Current.CancellationToken);
+        }
+
+        await tab!.LoadAsync();
+        var index = image ? tab.Files.ToList().FindIndex(f => f.Id.AsString == "swatch.png") : 0;
+        tab.Results.Select([index]);
+        await UiWait.UntilAsync(() => image ? tab.Preview.IsImage : tab.Preview.IsText);
+        return (window, []);
+    }
+
+    // The database properties panel.
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> PropertiesAsync(ThemeVariant variant)
+    {
+        var (shell, window) = await MainWindowAsync(variant, new WorkspaceFeature(), new DatabaseAdminFeature(new FakeAdminDialogs(_ => Task.CompletedTask), null));
+        var node = shell.Workspace.Databases[0].Node;
+        var command = (CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)shell.GetSidebarContext(node)
+            .Single(item => item.Header == DatabaseAdminFeature.PropertiesHeader).Command!;
+        await command.ExecuteAsync(null);
+        var properties = shell.ActiveDocument.Should().BeOfType<DatabasePropertiesViewModel>().Subject;
+        await UiWait.UntilAsync(() => window.GetVisualDescendants().OfType<DatabasePropertiesView>().Any(v => v.IsEffectivelyVisible));
+        _ = properties;
+        return (window, []);
+    }
+
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> OpenDatabaseAsync(ThemeVariant variant, OpenDatabaseMode mode)
+    {
+        var recent = new RecentFilesStore(_folder.File("recent-files.json"));
+        recent.Add(new ConnectionOptions(Database()));
+        var viewModel = new OpenDatabaseViewModel(new FakeOpener(), recent, mode);
+        var dialog = new OpenDatabaseDialog { DataContext = viewModel, RequestedThemeVariant = variant };
+        dialog.Show();
+        await Task.Yield();
+        return (dialog, []);
+    }
+
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> RebuildAsync(ThemeVariant variant)
+    {
+        var database = await ServiceAsync();
+        var viewModel = new RebuildViewModel(database, _ => Task.FromResult(new RebuildResult(RebuildOutcome.Rebuilt)));
+        var dialog = new RebuildDialog { DataContext = viewModel, RequestedThemeVariant = variant };
+        dialog.Show();
+        await viewModel.LoadAsync();
+        return (dialog, []);
+    }
+
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> ImportAsync(ThemeVariant variant)
+    {
+        var database = await ServiceAsync();
+        var viewModel = new ImportViewModel(database, new ExportViewModelTests.FakePicker());
+        var dialog = new ImportDialog { DataContext = viewModel, RequestedThemeVariant = variant };
+        dialog.Show();
+        await viewModel.LoadAsync();
+        return (dialog, []);
+    }
+
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> ExportAsync(ThemeVariant variant)
+    {
+        var database = await ServiceAsync();
+        var viewModel = new ExportViewModel(database, ExportSource.FromCollection("customers"), "customers", new ExportViewModelTests.FakePicker(), _ => Task.FromResult(false));
+        var dialog = new ExportDialog { DataContext = viewModel, RequestedThemeVariant = variant };
+        dialog.Show();
+        await Task.Yield();
+        return (dialog, []);
+    }
+
+    // A dialog of its own, at its natural size, on a view model built for it.
+    private static async Task<(Window, IReadOnlyList<GalleryPopup>)> DialogAsync(Window dialog, object? viewModel, ThemeVariant variant)
+    {
+        if (viewModel is not null)
+        {
+            dialog.DataContext = viewModel;
+        }
+
+        dialog.RequestedThemeVariant = variant;
+        dialog.Show();
+        await Task.Yield();
+        return (dialog, []);
+    }
+
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> OpenFileStorageAsync(ThemeVariant variant)
+    {
+        var database = await ServiceAsync();
+        var viewModel = new OpenFileStorageViewModel(database);
+        await viewModel.LoadAsync();
+        return await DialogAsync(new OpenFileStorageDialog(), viewModel, variant);
+    }
+
+    // The SQL editor showing a query plan.
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> SqlPlanAsync(ThemeVariant variant)
+    {
+        var (shell, window) = await MainWindowAsync(variant, new WorkspaceFeature(), new SqlEditorFeature(null, confirmSave: SqlEditorPrompts.DontSave));
+        var query = (SqlEditorViewModel)shell.OpenDocument(SqlEditorFeature.DocumentKind, shell.Workspace.Databases[0].Node);
+        query.Text = "EXPLAIN SELECT $ FROM customers WHERE city = 'Prague';";
+        Settle();
+        await query.RunAsync();
+        await UiWait.UntilAsync(() => window.GetVisualDescendants().OfType<ExplainPlanView>().Any(v => v.IsEffectivelyVisible));
+        return (window, []);
+    }
+
+    // A system collection's tab, on $cols.
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> SystemCollectionAsync(ThemeVariant variant)
+    {
+        var (shell, window) = await MainWindowAsync(variant, new WorkspaceFeature(), new SystemCollectionsFeature());
+        var command = shell.GetSidebarDefault(new SidebarNode(SidebarNodeKind.SystemCollection, shell.Workspace.Databases[0].Database, "$cols"));
+        await command!.ExecuteAsync(null);
+        await UiWait.UntilAsync(() => window.GetVisualDescendants().OfType<SystemCollectionView>().Any(v => v.IsEffectivelyVisible)
+            && window.GetVisualDescendants().OfType<DataGrid>().Any(g => g.IsEffectivelyVisible));
+        return (window, []);
+    }
+
+    private async Task<(MainWindowViewModel Shell, MainWindow Window)> MainWindowAsync(ThemeVariant variant, params PlainBytes.LiteDB.Studio.Features.IStudioFeature[] features)
+    {
+        var shell = new MainWindowViewModel(features);
+        var window = new MainWindow { DataContext = shell, Width = MainWidth, Height = MainHeight, RequestedThemeVariant = variant };
+        _cleanup.Add(shell.ShutdownAsync);
+        window.Show();
+        await shell.OpenAsync(new ConnectionOptions(Database()));
+        Settle();
+        return (shell, window);
+    }
+
+    private async Task<DatabaseService> ServiceAsync()
+    {
+        var database = new DatabaseService(new ConnectionOptions(Database()));
+        await database.OpenAsync();
+        _cleanup.Add(async () => await database.DisposeAsync());
+        return database;
+    }
+
+    // A database of a few collections: customers with a page of documents, and two small ones.
+    private string Database()
+    {
+        var file = _folder.File("shop.db");
+        if (File.Exists(file))
+        {
+            return file;
+        }
+
+        using var database = new LiteDatabase(file);
+        var customers = database.GetCollection("customers");
+        customers.Insert(Enumerable.Range(1, 40).Select(i => new BsonDocument
+        {
+            ["_id"] = i,
+            ["name"] = $"Customer {i}",
+            ["city"] = i % 3 == 0 ? "Budapest" : i % 3 == 1 ? "Vienna" : "Prague",
+            ["orders"] = i * 2,
+            ["active"] = i % 4 != 0,
+        }));
+        customers.EnsureIndex("city");
+        database.GetCollection("orders").Insert(new BsonDocument { ["customer"] = 1, ["total"] = 12.5 });
+        database.GetCollection("products").Insert(new BsonDocument { ["name"] = "Tea", ["price"] = 3.2 });
+        return file;
+    }
+
+    // A PNG of a few accent-free colour bands, for the image preview.
+    private static byte[] Png(int width, int height)
+    {
+        using var bitmap = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Premul);
+        using (var buffer = bitmap.Lock())
+        {
+            var pixels = new int[width * height];
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    pixels[(y * width) + x] = (x * 3 / width) switch { 0 => unchecked((int)0xFFE0C080), 1 => unchecked((int)0xFF80B060), _ => unchecked((int)0xFF607090) };
+                }
+            }
+
+            System.Runtime.InteropServices.Marshal.Copy(pixels, 0, buffer.Address, pixels.Length);
+        }
+
+        using var stream = new MemoryStream();
+        bitmap.Save(stream, new PngBitmapEncoderOptions());
+        return stream.ToArray();
+    }
+
+    private static void ExpandTree(Window window)
+    {
+        for (int pass = 0; pass < 3; pass++)
+        {
+            foreach (var item in window.GetVisualDescendants().OfType<TreeViewItem>().ToList())
+            {
+                item.IsExpanded = true;
+            }
+
+            Settle();
+        }
+    }
+
+    // Keeps the frame as a PNG when STUDIO_GALLERY_DIR names a folder.
+    private static void Save(Bitmap? frame, string screen, string theme, string? stage)
+    {
+        if (Environment.GetEnvironmentVariable("STUDIO_GALLERY_DIR") is not { Length: > 0 } folder || frame is null)
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(folder);
+        var name = $"screen-{screen}-{theme.ToLowerInvariant()}{(stage is null ? string.Empty : "-" + stage)}.png";
+        frame.Save(Path.Combine(folder, name), new PngBitmapEncoderOptions());
+    }
+
+    private static void Settle(int frames = 5)
+    {
+        for (int i = 0; i < frames; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private sealed class NoFileDialogs : IFileStorageDialogs
+    {
+        public Task ShowOpenAsync(OpenFileStorageViewModel viewModel) => Task.CompletedTask;
+
+        public Task<bool> ConfirmAsync(PlainBytes.LiteDB.Studio.Features.FileStorage.ConfirmRequest request) => Task.FromResult(false);
+
+        public Task ShowMetadataEditorAsync(MetadataEditorViewModel viewModel) => Task.CompletedTask;
+    }
+}
