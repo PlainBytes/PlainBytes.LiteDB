@@ -24,7 +24,6 @@ public class ControlGalleryTests(ITestOutputHelper output)
     /// </summary>
     private static readonly HashSet<GalleryFamily> Pending =
     [
-        GalleryFamily.Accent,
         GalleryFamily.Buttons,
         GalleryFamily.Choices,
         GalleryFamily.Lists,
@@ -63,6 +62,9 @@ public class ControlGalleryTests(ITestOutputHelper output)
             RequestedThemeVariant = theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light,
             Content = gallery.Content,
         };
+        // Subpixel text draws cyan and orange fringes on every glyph, and the cyan ones fall near
+        // the Fluent blues. Greyscale text keeps the frame to the colours the controls draw.
+        TextOptions.SetTextRenderingMode(window, TextRenderingMode.Antialias);
         GalleryStage? open = null;
         try
         {
