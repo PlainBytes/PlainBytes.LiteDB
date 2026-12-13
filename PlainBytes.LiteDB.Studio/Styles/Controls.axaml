@@ -14,6 +14,8 @@
                 <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Buttons.axaml" />
                 <!-- The CheckBox and RadioButton themes. Segments keep their own template, below. -->
                 <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Choices.axaml" />
+                <!-- The ScrollBar theme: flat, square and always shown. -->
+                <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/ScrollBars.axaml" />
             </ResourceDictionary.MergedDictionaries>
             <!-- Fluent reads these for its control templates. -->
             <CornerRadius x:Key="ControlCornerRadius">0</CornerRadius>
@@ -60,6 +62,15 @@
     <Style Selector="OverlayPopupHost">
         <Setter Property="FontFamily" Value="{DynamicResource FontSans}" />
         <Setter Property="FontSize" Value="{StaticResource TypeBodySmallSize}" />
+    </Style>
+
+    <!--
+        Scroll bars always show, so a scroll viewer gives them their own row and column rather
+        than laying them over its content. Controls hand their own value to the scroll viewers
+        and scroll bars in their templates, so every control sets it.
+    -->
+    <Style Selector=":is(Control)">
+        <Setter Property="ScrollViewer.AllowAutoHide" Value="False" />
     </Style>
 
     <!-- Focus: a 2px accent outline, 2px out from the control, on every control. -->
@@ -297,6 +308,18 @@
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
         <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource LineBrush}" />
         <Setter Property="RowBackground" Value="Transparent" />
+    </Style>
+    <!-- The grid's rows and headers stop at its scroll bars, which Fluent lays over them. The
+         headers presenter's width sizes star columns and the rows presenter's width lays out the
+         cells, so both stop at the vertical bar's column, or headers and cells drift apart. The
+         headers' span is set in the template, so it takes a triggered style to change it. -->
+    <Style Selector="DataGrid /template/ DataGridRowsPresenter#PART_RowsPresenter">
+        <Setter Property="Grid.RowSpan" Value="1" />
+        <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="DataGrid:disabled /template/ DataGridColumnHeadersPresenter#PART_ColumnHeadersPresenter,
+                     DataGrid:not(:disabled) /template/ DataGridColumnHeadersPresenter#PART_ColumnHeadersPresenter">
+        <Setter Property="Grid.ColumnSpan" Value="1" />
     </Style>
     <Style Selector="DataGridRow">
         <Setter Property="Background" Value="Transparent" />

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Threading;
@@ -375,7 +376,7 @@ public sealed class ControlGallery
 
         var menus = Stage("menus");
         // Wide and tall enough that the search panel, its replace row and its buttons all show.
-        var search = Editor("SELECT * FROM customers", width: 480, height: 150);
+        var search = Editor("SELECT * FROM customers", width: 540, height: 150);
         Show("SearchPanel", search);
         menus.Opens(
             () =>
@@ -448,6 +449,76 @@ public sealed class ControlGallery
         grid.Height = 160;
         Show("DataGrid", grid);
         _scrollers.Add(new GalleryScroller(grid, Orientation.Vertical));
+        var tree = new TreeView
+        {
+            Width = 160,
+            Height = 160,
+            ItemsSource = Enumerable.Range(1, 40).Select(i => new TreeViewItem { Header = $"collection {i}" }).ToArray(),
+        };
+        Show("TreeView", tree);
+        _scrollers.Add(new GalleryScroller(tree, Orientation.Vertical));
+        var lines = Enumerable.Range(1, 40).Select(i => $"SELECT * FROM customers WHERE id = {i} AND name LIKE 'a%' ORDER BY name;");
+        var editor = Editor(string.Join("\n", lines));
+        Show("TextEditor", editor);
+        _scrollers.Add(new GalleryScroller(editor, Orientation.Horizontal, Orientation.Vertical));
+
+        // Star columns size from the headers' width and the cells lay out in the rows' width, so
+        // with the vertical bar showing the two must still agree.
+        var stars = new DataGrid
+        {
+            ItemsSource = Enumerable.Range(1, 40).Select(i => new GalleryRow($"document {i}", i * 10)).ToArray(),
+            AutoGenerateColumns = false,
+            Width = 300,
+            Height = 160,
+        };
+        foreach (var header in new[] { "Name", "Count", "Label" })
+        {
+            stars.Columns.Add(new DataGridTextColumn
+            {
+                Header = header,
+                Binding = new ReflectionBinding(header == "Count" ? nameof(GalleryRow.Count) : nameof(GalleryRow.Name)),
+                Width = new DataGridLength(1, DataGridLengthUnitType.Star),
+            });
+        }
+
+        Show("StarColumns", stars);
+        _scrollers.Add(new GalleryScroller(stars, Orientation.Vertical));
+
+        // A completion list long enough to scroll, open in each pointer stage, as it stays open
+        // while the editor keeps focus.
+        var completion = Completion(Enumerable.Range(1, 40).Select(i => $"SELECT_{i}"));
+        GalleryScroller? completionScroller = null;
+        var bars = () => _scrollers.SelectMany(s => s.Scroller.GetVisualDescendants().OfType<ScrollBar>());
+        foreach (var (name, state, pseudoClass) in new[] { ("rest", GalleryState.Rest, ""), ("hover", GalleryState.Hover, ":pointerover"), ("pressed", GalleryState.Pressed, ":pressed") })
+        {
+            var stage = Stage(name, state);
+            stage.Opens(
+                () =>
+                {
+                    completion.Open();
+                    if (completion.List() is { } list)
+                    {
+                        completionScroller = new GalleryScroller(list, Orientation.Vertical);
+                        _scrollers.Add(completionScroller);
+                    }
+                },
+                () =>
+                {
+                    _scrollers.Remove(completionScroller!);
+                    completion.Close();
+                });
+
+            // The bars hovered and pressed, as a pointer over them or dragging their thumb.
+            if (pseudoClass.Length > 0)
+            {
+                stage.Opens(() => Force(bars(), pseudoClass, true), () => Force(bars(), pseudoClass, false));
+            }
+        }
+
+        // The last star column resized in code, as a drag of its header's edge would.
+        var resized = Stage("column-resized");
+        var last = stars.Columns[^1];
+        resized.Opens(() => last.Width = new DataGridLength(60), () => last.Width = new DataGridLength(1, DataGridLengthUnitType.Star));
     }
 
     private void AddSplitters()
@@ -522,32 +593,49 @@ public sealed class ControlGallery
     // The completion window, opened as the SQL editor opens it.
     private void AddCompletion(GalleryStage stage)
     {
+        var completion = Completion(["SELECT", "SELECT_ALL", "SET"]);
+        stage.Opens(completion.Open, completion.Close);
+        stage.Shows("Completion", completion.Root);
+    }
+
+    // An editor that opens a completion window of the words, all starting with "SEL" or "SE".
+    private GalleryCompletion Completion(IEnumerable<string> words)
+    {
         var editor = Editor("SEL");
         Show("Completion", editor);
-        CompletionWindow? completion = null;
-        stage.Opens(OpenCompletion, () => completion?.Close());
-        stage.Shows("Completion", () => completion?.Child as Control);
+        return new GalleryCompletion(editor, words.ToArray());
+    }
 
-        void OpenCompletion()
+    private sealed class GalleryCompletion(TextEditor editor, string[] words)
+    {
+        private CompletionWindow? _window;
+
+        public Control? Root() => _window?.Child as Control;
+
+        public Control? List() => _window?.CompletionList.ListBox;
+
+        public void Open()
         {
             editor.TextArea.Focus();
             editor.CaretOffset = editor.Document.TextLength;
-            completion = new CompletionWindow(editor.TextArea) { StartOffset = 0, EndOffset = editor.CaretOffset };
-            foreach (var word in new[] { "SELECT", "SELECT_ALL", "SET" })
+            _window = new CompletionWindow(editor.TextArea) { StartOffset = 0, EndOffset = editor.CaretOffset };
+            foreach (var word in words)
             {
-                completion.CompletionList.CompletionData.Add(new SqlCompletionData(word, SqlCompletionKind.Keyword));
+                _window.CompletionList.CompletionData.Add(new SqlCompletionData(word, SqlCompletionKind.Keyword));
             }
 
             // As SqlEditorView does: the window's logical parent is the top level, so it takes the
             // AvaloniaEdit theme itself, and attaches its list again to get its template at once.
-            completion.Styles.Add(AvaloniaEditTheme());
-            var list = completion.CompletionList;
-            completion.Child = null;
-            completion.Child = list;
-            completion.Show();
-            completion.CompletionList.ApplyTemplate();
-            completion.CompletionList.SelectItem("SEL");
+            _window.Styles.Add(AvaloniaEditTheme());
+            var list = _window.CompletionList;
+            _window.Child = null;
+            _window.Child = list;
+            _window.Show();
+            _window.CompletionList.ApplyTemplate();
+            _window.CompletionList.SelectItem("SEL");
         }
+
+        public void Close() => _window?.Close();
     }
 
     private static TextEditor Editor(string text, double width = 260, double height = 120)

@@ -8,6 +8,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Avalonia.Animation;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -811,6 +812,7 @@ public sealed class StyleAudit
     private void CheckScrollBars()
     {
         var strong = ThemeColor("LineStrong");
+        var surface = ThemeColor("Surface");
         foreach (var scroller in _gallery.Scrollers)
         {
             var bars = scroller.Scroller.GetVisualDescendants().OfType<ScrollBar>()
@@ -826,17 +828,83 @@ public sealed class StyleAudit
 
             foreach (var bar in bars.Where(bar => bar.IsEffectivelyVisible))
             {
-                CheckScrollBar(bar, strong);
+                CheckScrollBar(bar, strong, surface);
+            }
+
+            // The content stops at the bars rather than running under them.
+            var visibleBars = bars.Where(bar => bar.IsEffectivelyVisible).ToList();
+            foreach (var content in scroller.Scroller.GetVisualDescendants()
+                .Where(v => v is ScrollContentPresenter or DataGridRowsPresenter && v.IsEffectivelyVisible && v.FindAncestorOfType<ScrollBar>() is null))
+            {
+                var area = BoundsIn(content, scroller.Scroller);
+                foreach (var bar in visibleBars.Where(bar => area.Intersects(BoundsIn(bar, scroller.Scroller))))
+                {
+                    Report(content, $"{StateLabel}content runs under the {bar.Orientation.ToString().ToLowerInvariant()} scroll bar");
+                }
+            }
+
+            if (scroller.Scroller is DataGrid grid)
+            {
+                CheckColumnsLineUp(grid);
+            }
+
+            // The corner where both bars meet stands on the surface or shows nothing.
+            foreach (var corner in Visible(scroller.Scroller).Where(v => v is StyledElement { Name: "PART_ScrollBarsSeparator" or "PART_BottomRightCorner" }))
+            {
+                if (!IsTransparent(FillOf(corner)) && !IsColor(FillOf(corner), surface))
+                {
+                    Report(corner, $"{StateLabel}corner fill {Describe(FillOf(corner))}, not Surface or transparent");
+                }
             }
         }
     }
 
-    private void CheckScrollBar(ScrollBar bar, Color strong)
+    // Each column's header stands over its cells: the same left edge and width, within half a
+    // pixel, in every row on show.
+    private void CheckColumnsLineUp(DataGrid grid)
+    {
+        var headers = grid.GetVisualDescendants().OfType<DataGridColumnHeader>()
+            .Where(h => h.IsEffectivelyVisible && h.TemplatedParent is null && h.Name != "PART_TopLeftCornerHeader")
+            .ToList();
+        var rows = grid.GetVisualDescendants().OfType<DataGridRow>().Where(r => r.IsEffectivelyVisible).ToList();
+        foreach (var column in grid.Columns.Where(c => c.IsVisible))
+        {
+            if (headers.FirstOrDefault(h => Equals(h.Content, column.Header)) is not { } header)
+            {
+                Report(grid, $"{StateLabel}no header for column {column.Header}");
+                continue;
+            }
+
+            var top = BoundsIn(header, grid);
+            foreach (var row in rows)
+            {
+                if (column.GetCellContent(row)?.FindAncestorOfType<DataGridCell>() is not { IsEffectivelyVisible: true } cell)
+                {
+                    continue;
+                }
+
+                var under = BoundsIn(cell, grid);
+                if (Math.Abs(under.X - top.X) > 0.5 || Math.Abs(under.Width - top.Width) > 0.5)
+                {
+                    Report(cell, $"{StateLabel}column {column.Header}: header at {top.X:0.#} {top.Width:0.#} wide, cells at {under.X:0.#} {under.Width:0.#} wide");
+                    break;
+                }
+            }
+        }
+    }
+
+    private static Rect BoundsIn(Visual visual, Visual root) =>
+        visual.TranslatePoint(default, root) is { } origin ? new Rect(origin, visual.Bounds.Size) : default;
+
+    // A bar 8px across in every state, never hiding, with no arrows, hidden ones included; a
+    // square thumb in LineStrong, the accent under the pointer or dragged; a track that draws
+    // nothing or the surface; and no transitions.
+    private void CheckScrollBar(ScrollBar bar, Color strong, Color surface)
     {
         double width = bar.Orientation == Orientation.Vertical ? bar.Bounds.Width : bar.Bounds.Height;
         if (Math.Abs(width - 8) > 0.01)
         {
-            Report(bar, $"{width}px across, not 8");
+            Report(bar, $"{StateLabel}{width}px across, not 8");
         }
 
         if (bar.AllowAutoHide)
@@ -845,12 +913,17 @@ public sealed class StyleAudit
         }
 
         // The line buttons are arrows; the track's page buttons are the click-to-page areas.
-        var arrows = Visible(bar).OfType<RepeatButton>()
+        var arrows = bar.GetVisualDescendants().OfType<RepeatButton>()
             .Where(b => b.Name is "PART_LineUpButton" or "PART_LineDownButton" || b.FindAncestorOfType<Track>() is null)
             .ToList();
         foreach (var arrow in arrows)
         {
             Report(arrow, "an arrow");
+        }
+
+        foreach (var animated in bar.GetSelfAndVisualDescendants().OfType<Animatable>().Where(a => a.Transitions is { Count: > 0 }))
+        {
+            Report((Visual)animated, "has transitions");
         }
 
         var thumb = Visible(bar).OfType<Thumb>().FirstOrDefault();
@@ -865,17 +938,35 @@ public sealed class StyleAudit
                 Report(thumb, $"opacity {OpacityOf(thumb):0.##}, not shown in full");
             }
 
-            if (Chrome(thumb) is not { } chrome || !IsColor(FillOf(chrome), strong))
+            bool hot = _stage.State is GalleryState.Hover or GalleryState.Pressed;
+            var expected = hot ? BrushColor("AccentBrush") : strong;
+            if (Chrome(thumb) is not { } chrome || !IsColor(FillOf(chrome), expected))
             {
-                Report(thumb, $"fill {Describe(Chrome(thumb) is { } c ? FillOf(c) : null)}, not LineStrong");
+                Report(thumb, $"{StateLabel}fill {Describe(Chrome(thumb) is { } c ? FillOf(c) : null)}, not {(hot ? "AccentBrush" : "LineStrong")}");
+            }
+
+            // The thumb stands out from what it is drawn on by at least 1.5:1.
+            if (Chrome(thumb) is { } drawn && FillOf(drawn) is ISolidColorBrush fill)
+            {
+                var contrast = Contrast(fill.Color, Backdrop(drawn));
+                if (contrast < 1.5)
+                {
+                    Report(thumb, $"{StateLabel}thumb contrast {contrast:0.0}:1, under 1.5:1");
+                }
+            }
+
+            double across = bar.Orientation == Orientation.Vertical ? thumb.Bounds.Width : thumb.Bounds.Height;
+            if (Math.Abs(across - 8) > 0.01)
+            {
+                Report(thumb, $"{StateLabel}thumb {across}px across, not 8");
             }
         }
 
         var track = Visible(bar).Where(v => v is not Thumb && v.FindAncestorOfType<Thumb>() is null
             && !arrows.Any(a => a == v || v.GetVisualAncestors().Contains(a)));
-        foreach (var part in track.Where(v => !IsTransparent(FillOf(v))))
+        foreach (var part in track.Where(v => !IsTransparent(FillOf(v)) && !IsColor(FillOf(v), surface)))
         {
-            Report(part, $"track fill {Describe(FillOf(part))}, not transparent");
+            Report(part, $"{StateLabel}track fill {Describe(FillOf(part))}, not transparent or Surface");
         }
     }
 
