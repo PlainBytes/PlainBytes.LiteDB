@@ -48,7 +48,7 @@ public class StyleRulesTests
     }
 
     [AvaloniaFact]
-    public void Controls_show_a_2px_indigo_focus_ring()
+    public void Controls_show_a_2px_accent_focus_ring()
     {
         var button = new Button { Content = "Open database" };
         var panel = new Panel { Children = { button } };
@@ -62,8 +62,10 @@ public class StyleRulesTests
 
             ring.BorderThickness.Should().Be(new Thickness(2));
             ring.CornerRadius.Should().Be(new CornerRadius(0));
+            window.TryFindResource("AccentBrush", window.ActualThemeVariant, out var accent).Should().BeTrue();
             ring.BorderBrush.Should().BeAssignableTo<ISolidColorBrush>()
-                .Which.Color.Should().Be(Color.Parse("#5039F2"));
+                .Which.Color.Should().Be(((ISolidColorBrush)accent!).Color, "the ring is the system accent")
+                .And.NotBe(Color.Parse("#5039F2"), "Indigo is the logo's alone");
         }
         finally
         {
@@ -98,6 +100,31 @@ public class StyleRulesTests
         try
         {
             window.FontSize.Should().Be((double)Resource("TypeBodySmallSize")!);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // Neighbours share their 1px edge, and the last shown segment keeps its own, even when the
+    // last one is hidden, as Plan is beside Text.
+    [AvaloniaFact]
+    public void Only_the_last_shown_segment_keeps_its_right_edge()
+    {
+        var text = new RadioButton { Content = "Text", Classes = { "segment" } };
+        var plan = new RadioButton { Content = "Plan", Classes = { "segment" }, IsVisible = false };
+        var window = Show(new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Children = { text, plan } });
+        try
+        {
+            text.Margin.Should().Be(default(Thickness), "Plan is hidden, so Text is last");
+
+            plan.IsVisible = true;
+            text.Margin.Should().Be(new Thickness(0, 0, -1, 0));
+            plan.Margin.Should().Be(default(Thickness));
+
+            plan.IsVisible = false;
+            text.Margin.Should().Be(default(Thickness));
         }
         finally
         {

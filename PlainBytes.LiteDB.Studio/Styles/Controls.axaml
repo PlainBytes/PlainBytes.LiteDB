@@ -1,6 +1,6 @@
 <!--
     Maps the PlainBytes style guide onto the Fluent controls: flat and square, hairlines instead
-    of shadows, type from the tokens and a 2px indigo focus ring. Colours come from the vendored
+    of shadows, type from the tokens and a 2px focus ring in the system accent. Colours come from the vendored
     tokens.avalonia.axaml as dynamic resources, so they follow the OS theme. Paddings and margins
     use the Thickness resources that SpacingResources builds from the Space tokens.
 -->
@@ -9,20 +9,33 @@
 
     <Styles.Resources>
         <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- The Button and ToggleButton themes. -->
+                <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Buttons.axaml" />
+            </ResourceDictionary.MergedDictionaries>
             <!-- Fluent reads these for its control templates. -->
             <CornerRadius x:Key="ControlCornerRadius">0</CornerRadius>
             <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
             <StaticResource x:Key="TabItemHeaderFontSize" ResourceKey="TypeLabelSize" />
             <StaticResource x:Key="TabItemHeaderThemeFontWeight" ResourceKey="TypeLabelWeight" />
-            <!-- Indigo tints for hovered and selected rows, so ink text stays readable on them. -->
+            <!--
+                The Studio's accents follow the system accent colour; Indigo is kept for the logo
+                and the SQL syntax colours. Fills pair with text as Fluent pairs them: the Dark1 shade with white in light, the Light2 shade with black
+                in dark. The hover and selection tints keep ink text readable on them. Default also
+                covers an unknown OS theme.
+            -->
             <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="IndigoHoverBrush" Color="{DynamicResource Indigo}" Opacity="0.06" />
-                    <SolidColorBrush x:Key="IndigoSelectedBrush" Color="{DynamicResource Indigo}" Opacity="0.14" />
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="AccentBrush" Color="{DynamicResource SystemAccentColorDark1}" />
+                    <SolidColorBrush x:Key="OnAccentBrush" Color="White" />
+                    <SolidColorBrush x:Key="AccentHoverBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.06" />
+                    <SolidColorBrush x:Key="AccentSelectedBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.14" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="IndigoHoverBrush" Color="{DynamicResource Indigo}" Opacity="0.10" />
-                    <SolidColorBrush x:Key="IndigoSelectedBrush" Color="{DynamicResource Indigo}" Opacity="0.24" />
+                    <SolidColorBrush x:Key="AccentBrush" Color="{DynamicResource SystemAccentColorLight2}" />
+                    <SolidColorBrush x:Key="OnAccentBrush" Color="Black" />
+                    <SolidColorBrush x:Key="AccentHoverBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.10" />
+                    <SolidColorBrush x:Key="AccentSelectedBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.24" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
@@ -52,11 +65,11 @@
         <Setter Property="WindowManagerAddShadowHint" Value="False" />
     </Style>
 
-    <!-- Focus: a 2px indigo outline, 2px out from the control, on every control. -->
+    <!-- Focus: a 2px accent outline, 2px out from the control, on every control. -->
     <Style Selector=":is(Control)">
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
-                <Border BorderBrush="{DynamicResource IndigoBrush}"
+                <Border BorderBrush="{DynamicResource AccentBrush}"
                         BorderThickness="{DynamicResource FocusRingThickness}"
                         CornerRadius="{StaticResource Radius0}"
                         Margin="{DynamicResource FocusRingMargin}" />
@@ -143,42 +156,24 @@
         <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
     </Style>
 
-    <!-- Buttons: square. Secondary by default, primary with the primary class. -->
-    <Style Selector="Button">
-        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
-        <Setter Property="Background" Value="{DynamicResource SurfaceSunkenBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-    </Style>
-    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource SurfaceSunkenBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource IndigoBrush}" />
-    </Style>
-    <Style Selector="Button.primary">
-        <Setter Property="Background" Value="{DynamicResource IndigoBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource OnIndigoBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource IndigoBrush}" />
-    </Style>
-    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource InkBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource SurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource InkBrush}" />
-    </Style>
-
     <!--
         A segmented choice: radio buttons drawn as square buttons side by side, with no circles.
-        The checked one fills indigo. Neighbours share their 1px edge.
+        The checked one fills with the accent. Neighbours share their 1px edge: SegmentEdges sets
+        the margins, counting shown segments only. As tall as a button, in
+        its type.
     -->
     <Style Selector="RadioButton.segment">
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="FontFamily" Value="{DynamicResource FontSans}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
         <Setter Property="Padding" Value="{DynamicResource SegmentPadding}" />
-        <Setter Property="Margin" Value="{DynamicResource SegmentMargin}" />
         <Setter Property="Template">
             <ControlTemplate>
                 <Border x:Name="PART_Segment"
@@ -189,34 +184,24 @@
                         Padding="{TemplateBinding Padding}">
                     <ContentPresenter Content="{TemplateBinding Content}"
                                       ContentTemplate="{TemplateBinding ContentTemplate}"
-                                      Foreground="{TemplateBinding Foreground}" />
+                                      Foreground="{TemplateBinding Foreground}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                 </Border>
             </ControlTemplate>
         </Setter>
     </Style>
-    <Style Selector="RadioButton.segment:pointerover">
-        <Setter Property="BorderBrush" Value="{DynamicResource IndigoBrush}" />
+    <Style Selector="RadioButton.segment:pointerover, RadioButton.segment:pressed">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="RadioButton.segment:checked">
-        <Setter Property="Background" Value="{DynamicResource IndigoBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource OnIndigoBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource IndigoBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
     </Style>
 
-    <!-- A bare icon button, such as a tab's close button. -->
-    <Style Selector="Button.icon">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Padding" Value="{DynamicResource IconButtonPadding}" />
-        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
-    </Style>
-    <Style Selector="Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-    </Style>
-
-    <!-- Inputs and selects: surface fill, 1px line-strong border, square, body type. -->
+    <!-- Inputs and selects: surface fill, 1px line-strong border, square, body type, as tall as a button. -->
     <Style Selector="TextBox">
+        <Setter Property="MinHeight" Value="40" />
         <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
@@ -225,12 +210,21 @@
         <Setter Property="FontSize" Value="{StaticResource TypeBodySize}" />
     </Style>
     <Style Selector="ComboBox">
+        <Setter Property="MinHeight" Value="40" />
         <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontSize" Value="{StaticResource TypeBodySize}" />
+    </Style>
+
+    <!-- A one-line box centres its text, in line with a button's beside it. -->
+    <Style Selector="TextBox[AcceptsReturn=False]">
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="AutoCompleteBox">
+        <Setter Property="MinHeight" Value="40" />
     </Style>
 
     <!-- An error: signal-fail, always in words. -->
@@ -272,7 +266,7 @@
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 
-    <!-- Document tabs: label type, indigo underline on the selected tab. -->
+    <!-- Document tabs: label type, an accent underline on the selected tab. -->
     <Style Selector="TabStripItem">
         <Setter Property="FontSize" Value="{StaticResource TypeLabelSize}" />
         <Setter Property="LetterSpacing" Value="{StaticResource TypeLabelLetterSpacing}" />
@@ -285,7 +279,7 @@
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
     <Style Selector="TabStripItem:selected /template/ Border#PART_SelectedPipe">
-        <Setter Property="Background" Value="{DynamicResource IndigoBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
     </Style>
 
     <!-- A toolbar over a document's content: a surface strip with a 1px line edge below. -->
@@ -310,11 +304,11 @@
         <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="DataGridRow:pointerover /template/ Rectangle#BackgroundRectangle">
-        <Setter Property="Fill" Value="{DynamicResource IndigoHoverBrush}" />
+        <Setter Property="Fill" Value="{DynamicResource AccentHoverBrush}" />
         <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
-        <Setter Property="Fill" Value="{DynamicResource IndigoSelectedBrush}" />
+        <Setter Property="Fill" Value="{DynamicResource AccentSelectedBrush}" />
         <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="DataGridColumnHeader">
@@ -341,11 +335,11 @@
         <Setter Property="Padding" Value="{DynamicResource JsonEntryPadding}" />
     </Style>
     <Style Selector="ListBox.json > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource IndigoHoverBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
     <Style Selector="ListBox.json > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource IndigoSelectedBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AccentSelectedBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
 

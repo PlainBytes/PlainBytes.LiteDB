@@ -257,8 +257,11 @@ public sealed class ControlGallery
     {
         Add("SecondaryButton", new Button { Content = "Refresh" });
         Add("PrimaryButton", new Button { Content = "Run", Classes = { "primary" } });
+        Add("DisabledSecondary", new Button { Content = "Delete", IsEnabled = false });
+        Add("DisabledPrimary", new Button { Content = "Save", Classes = { "primary" }, IsEnabled = false });
         Add("IconButton", new Button { Content = "x", Classes = { "icon" } });
         Add("ToggleButton", new ToggleButton { Content = "Wrap" });
+        Add("CheckedToggle", new ToggleButton { Content = "History", IsChecked = true });
         Add("Segments", Segments("buttons-segment"));
         Add("TextBox", new TextBox { Text = "customers", Width = 160 });
         Add("ComboBox", new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, SelectedIndex = 0, Width = 160 });

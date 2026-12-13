@@ -12,7 +12,7 @@ public partial class App : Application
     {
         AvaloniaXamlLoader.Load(this);
         SpacingResources.AddTo(Resources);
-        AccentResources.AddTo(Resources);
+        SegmentEdges.Register();
     }
 
     public override void OnFrameworkInitializationCompleted()

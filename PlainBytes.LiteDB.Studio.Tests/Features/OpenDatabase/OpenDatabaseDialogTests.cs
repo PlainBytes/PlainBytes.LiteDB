@@ -234,7 +234,8 @@ public sealed class OpenDatabaseDialogTests : IDisposable
             viewModel.IsShared = true;
             var shared = Find<RadioButton>(dialog, "SharedRadio");
             shared.IsChecked.Should().BeTrue();
-            ((ISolidColorBrush)shared.Background!).Color.Should().Be(((ISolidColorBrush)Resource("IndigoBrush")).Color);
+            dialog.TryFindResource("AccentBrush", dialog.ActualThemeVariant, out var accent).Should().BeTrue();
+            ((ISolidColorBrush)shared.Background!).Color.Should().Be(((ISolidColorBrush)accent!).Color, "a checked segment fills with the system accent");
         }
         finally
         {

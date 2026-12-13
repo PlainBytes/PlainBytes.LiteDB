@@ -16,7 +16,8 @@
 
     <UserControl.DataTemplates>
         <DataTemplate DataType="browser:CollectionBrowserViewModel" x:DataType="browser:CollectionBrowserViewModel">
-            <StackPanel Orientation="Horizontal">
+            <!-- The pager moves under the edit buttons when the toolbar is too narrow for both. -->
+            <WrapPanel x:Name="ToolbarButtons" LineSpacing="{StaticResource Space2}">
                 <StackPanel x:Name="EditButtons" Classes="browser-edit">
                     <Button x:Name="InsertButton" Content="Insert" Command="{Binding InsertCommand}" />
                     <Button x:Name="EditButton" Content="Edit" Command="{Binding EditCommand}" />
@@ -38,14 +39,21 @@
                     </ComboBox>
                     <Button x:Name="RefreshButton" Content="Refresh" Command="{Binding RefreshCommand}" />
                 </StackPanel>
-            </StackPanel>
+            </WrapPanel>
         </DataTemplate>
     </UserControl.DataTemplates>
 
     <DockPanel>
-        <Border Classes="toolbar" DockPanel.Dock="Top">
-            <DockPanel>
-                <StackPanel x:Name="ViewSwitch" DockPanel.Dock="Left" Classes="browser-view-switch">
+        <Border x:Name="BrowserToolbar" Classes="toolbar" DockPanel.Dock="Top">
+            <!--
+                The switch, the filter, the sort and the order buttons share one row when they fit;
+                else the switch keeps the first row and the rest share the second; else each takes
+                a row of its own. The panel picks from the parts' own widths.
+            -->
+            <browser:BrowserToolbarPanel x:Name="ToolbarPanel"
+                                         ColumnSpacing="{StaticResource Space3}"
+                                         RowSpacing="{StaticResource Space2}">
+                <StackPanel x:Name="ViewSwitch" Classes="browser-view-switch">
                     <RadioButton x:Name="DocumentsButton"
                                  Classes="segment"
                                  Content="Documents"
@@ -55,32 +63,30 @@
                                  Content="Indexes"
                                  IsChecked="{Binding IsIndexesShown}" />
                 </StackPanel>
-                <Grid x:Name="QueryBar"
-                      Classes="browser-query"
-                      ColumnDefinitions="2*,*,Auto"
-                      IsVisible="{Binding IsDocumentsShown}">
-                    <TextBox x:Name="FilterBox"
-                             Grid.Column="0"
-                             Classes="code browser-expression"
-                             PlaceholderText="Filter, such as $.age &gt; 30"
-                             Text="{Binding FilterText}" />
-                    <TextBox x:Name="SortBox"
-                             Grid.Column="1"
-                             Classes="code browser-expression"
-                             PlaceholderText="Sort by, such as $.name"
-                             Text="{Binding SortText}" />
-                    <StackPanel Grid.Column="2" Classes="browser-order" Orientation="Horizontal">
-                        <RadioButton x:Name="AscendingButton"
-                                     Classes="segment"
-                                     Content="Ascending"
-                                     IsChecked="{Binding IsAscending}" />
-                        <RadioButton x:Name="DescendingButton"
-                                     Classes="segment"
-                                     Content="Descending"
-                                     IsChecked="{Binding IsDescending}" />
-                    </StackPanel>
-                </Grid>
-            </DockPanel>
+                <TextBox x:Name="FilterBox"
+                         Classes="code browser-expression"
+                         PlaceholderText="Filter, such as $.age &gt; 30"
+                         Text="{Binding FilterText}"
+                         IsVisible="{Binding IsDocumentsShown}" />
+                <TextBox x:Name="SortBox"
+                         Classes="code browser-expression"
+                         PlaceholderText="Sort by, such as $.name"
+                         Text="{Binding SortText}"
+                         IsVisible="{Binding IsDocumentsShown}" />
+                <StackPanel x:Name="OrderButtons"
+                            Classes="browser-order"
+                            Orientation="Horizontal"
+                            IsVisible="{Binding IsDocumentsShown}">
+                    <RadioButton x:Name="AscendingButton"
+                                 Classes="segment"
+                                 Content="Ascending"
+                                 IsChecked="{Binding IsAscending}" />
+                    <RadioButton x:Name="DescendingButton"
+                                 Classes="segment"
+                                 Content="Descending"
+                                 IsChecked="{Binding IsDescending}" />
+                </StackPanel>
+            </browser:BrowserToolbarPanel>
         </Border>
         <Panel>
             <DockPanel x:Name="DocumentsPanel" IsVisible="{Binding IsDocumentsShown}">

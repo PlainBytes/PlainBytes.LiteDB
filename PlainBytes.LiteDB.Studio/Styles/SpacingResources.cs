@@ -26,6 +26,9 @@ public static class SpacingResources
         var focus = Token("FocusWidth");
 
         resources["PanelHeaderPadding"] = new Thickness(space3, space2);
+        // The Button component's padding: none above and below, 1.5 x Space3 at the sides. It
+        // reuses Fluent's own key, so Fluent controls that read ButtonPadding get it too.
+        resources["ButtonPadding"] = new Thickness(space3 * 1.5, 0);
         resources["IconButtonPadding"] = new Thickness(space1);
         resources["TabPadding"] = new Thickness(space3, 0, space1, 0);
         resources["DialogPadding"] = new Thickness(space6);
@@ -33,8 +36,6 @@ public static class SpacingResources
         resources["DialogDividerMargin"] = new Thickness(space6, 0);
         resources["InlineButtonMargin"] = new Thickness(space2, 0, 0, 0);
         resources["SegmentPadding"] = new Thickness(space3, space1);
-        // Pulls each segment over its neighbour's edge, so two segments share one 1px line.
-        resources["SegmentMargin"] = new Thickness(0, 0, -1, 0);
         resources["BannerPadding"] = new Thickness(space4, space2);
         resources["BannerLabelMargin"] = new Thickness(0, 0, space3, 0);
         resources["OptionMargin"] = new Thickness(0, 0, space4, 0);

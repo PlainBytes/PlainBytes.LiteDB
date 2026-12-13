@@ -27,10 +27,10 @@
         <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
     </Style>
     <Style Selector="ListBox.storages > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource IndigoHoverBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
     </Style>
     <Style Selector="ListBox.storages > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource IndigoSelectedBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AccentSelectedBrush}" />
     </Style>
 
     <!-- The transfer status under the file list: a surface strip with a 1px line edge above. -->
