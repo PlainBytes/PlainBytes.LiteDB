@@ -17,13 +17,14 @@
                 <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Choices.axaml" />
                 <!-- The ScrollBar theme: flat, square and always shown. -->
                 <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/ScrollBars.axaml" />
-                <!-- The GridSplitter theme: a hairline on a wider grab area. -->
+                <!-- The GridSplitter theme: SplitView's divider, a hairline with a grip on a wider grab area. -->
                 <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Splitters.axaml" />
             </ResourceDictionary.MergedDictionaries>
             <!-- Fluent reads these for its control templates. -->
             <!-- Inputs take RadiusS (Field); buttons and rows set their own. -->
             <StaticResource x:Key="ControlCornerRadius" ResourceKey="RadiusS" />
-            <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
+            <!-- Menus, drop-downs and flyouts take RadiusL (Menu); tooltips set RadiusS in Popups.axaml. -->
+            <StaticResource x:Key="OverlayCornerRadius" ResourceKey="RadiusL" />
             <StaticResource x:Key="TabItemHeaderFontSize" ResourceKey="TypeAppLabelSize" />
             <StaticResource x:Key="TabItemHeaderThemeFontWeight" ResourceKey="TypeAppLabelWeight" />
             <!--
@@ -61,14 +62,14 @@
         <Setter Property="FontWeight" Value="{StaticResource TypeAppBodyWeight}" />
     </Style>
 
-    <!-- Popups (menus, context menus, tooltips) are their own top levels. -->
+    <!-- Popups (menus, context menus, tooltips) are their own top levels, in app-body type. -->
     <Style Selector="PopupRoot">
         <Setter Property="FontFamily" Value="{DynamicResource FontSans}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeBodySmallSize}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
     </Style>
     <Style Selector="OverlayPopupHost">
         <Setter Property="FontFamily" Value="{DynamicResource FontSans}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeBodySmallSize}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
     </Style>
 
     <!--
@@ -80,14 +81,63 @@
         <Setter Property="ScrollViewer.AllowAutoHide" Value="False" />
     </Style>
 
-    <!-- Focus: a 2px accent outline, 2px out from the control, on every control. Its corners are
-         RadiusL, a button's RadiusM grown by the 2px it stands out. -->
+    <!--
+        Focus: a 2px accent outline on every control, its corners the control's own grown by the
+        ring's offset, as an outline's are. On most controls it stands 2px out, so a button's
+        RadiusM corners give a RadiusL ring, a choice's RadiusXs box a RadiusS ring and a
+        segment's RadiusS option a RadiusM ring. An input's ring hugs its edge (Field: offset 0),
+        so it keeps the input's RadiusS. Grid and tree rows are square, and so is their ring.
+    -->
     <Style Selector=":is(Control)">
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
                 <Border BorderBrush="{DynamicResource AccentBrush}"
                         BorderThickness="{DynamicResource FocusRingThickness}"
                         CornerRadius="{StaticResource RadiusL}"
+                        Margin="{DynamicResource FocusRingMargin}" />
+            </FocusAdornerTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="CheckBox, RadioButton">
+        <Setter Property="FocusAdorner">
+            <FocusAdornerTemplate>
+                <Border BorderBrush="{DynamicResource AccentBrush}"
+                        BorderThickness="{DynamicResource FocusRingThickness}"
+                        CornerRadius="{StaticResource RadiusS}"
+                        Margin="{DynamicResource FocusRingMargin}" />
+            </FocusAdornerTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="RadioButton.segment">
+        <Setter Property="FocusAdorner">
+            <FocusAdornerTemplate>
+                <Border BorderBrush="{DynamicResource AccentBrush}"
+                        BorderThickness="{DynamicResource FocusRingThickness}"
+                        CornerRadius="{StaticResource RadiusM}"
+                        Margin="{DynamicResource FocusRingMargin}" />
+            </FocusAdornerTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="TextBox, ComboBox, AutoCompleteBox">
+        <Setter Property="FocusAdorner">
+            <FocusAdornerTemplate>
+                <Border BorderBrush="{DynamicResource AccentBrush}"
+                        BorderThickness="{DynamicResource FocusRingThickness}"
+                        CornerRadius="{StaticResource RadiusS}"
+                        Margin="{DynamicResource FocusRingHugMargin}" />
+            </FocusAdornerTemplate>
+        </Setter>
+    </Style>
+    <!-- A splitter's ring is on its grip (Splitters.axaml), not round the whole divider. -->
+    <Style Selector="GridSplitter">
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+    </Style>
+    <Style Selector="TreeViewItem, DataGridRow, DataGridCell">
+        <Setter Property="FocusAdorner">
+            <FocusAdornerTemplate>
+                <Border BorderBrush="{DynamicResource AccentBrush}"
+                        BorderThickness="{DynamicResource FocusRingThickness}"
+                        CornerRadius="{StaticResource Radius0}"
                         Margin="{DynamicResource FocusRingMargin}" />
             </FocusAdornerTemplate>
         </Setter>
@@ -176,12 +226,13 @@
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
     </Style>
+    <!-- Its title (PaneHeader's pb-panehead__title): app-label type in ink. -->
     <Style Selector="Border.panel-header > TextBlock">
-        <Setter Property="FontSize" Value="{StaticResource TypeLabelSize}" />
-        <Setter Property="LineHeight" Value="{StaticResource TypeLabelLineHeight}" />
-        <Setter Property="LetterSpacing" Value="{StaticResource TypeLabelLetterSpacing}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeLabelWeight}" />
-        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppLabelSize}" />
+        <Setter Property="LineHeight" Value="{StaticResource TypeAppLabelLineHeight}" />
+        <Setter Property="LetterSpacing" Value="{StaticResource TypeAppLabelLetterSpacing}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppLabelWeight}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
 
     <!--
@@ -435,7 +486,7 @@
     <!-- Inputs on the surface in every state, with no grey Fluent fill. -->
     <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Inputs.axaml" />
 
-    <!-- Menus, tooltips and drop-downs as flat hairline panels with no shadow. -->
+    <!-- Menus, tooltips and drop-downs: raised panels that float, with ShadowOverlay. -->
     <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Popups.axaml" />
 
     <!-- Selection and hover in lists, the tree, the grid, drop-downs and menus. -->

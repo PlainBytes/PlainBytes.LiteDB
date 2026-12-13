@@ -821,8 +821,8 @@ public sealed class StyleAudit
 
     // Selected items fill with the accent selection tint in every state; other items show
     // nothing, or SurfaceHover while hovered or pressed. Menu bar and menu items use SurfaceHover
-    // or nothing, open or not. List, tree and menu rows take RadiusM corners, grid rows none, and
-    // menu rows are ControlM tall. The selected tab has ink text, an accent underline and no
+    // or nothing, open or not. List rows take RadiusM corners, menu rows RadiusS, tree and grid
+    // rows none, and menu rows are ControlM tall in 14px app-body type. The selected tab has ink text, an accent underline and no
     // fill. Lists stand on the surface.
     private void CheckLists()
     {
@@ -860,9 +860,11 @@ public sealed class StyleAudit
                     break;
             }
 
-            if (item is MenuItem { Parent: not Menu })
+            // Menu rows (Menu): ControlM tall, in 14px app-body type.
+            if (item is MenuItem { Parent: not Menu } menuRow)
             {
-                CheckHeight(item);
+                CheckHeight(menuRow);
+                CheckType(menuRow, "TypeAppBody");
             }
 
             _group = RuleGroup.Holds;
@@ -950,14 +952,16 @@ public sealed class StyleAudit
         CheckTabs(subjects);
         CheckColumnHeaders(subjects, hover);
 
+        // A list in a floating panel, such as the completion list, stands on SurfaceRaised.
         _group = RuleGroup.Holds;
-        var surface = ThemeColor("Surface");
         foreach (var list in subjects.SelectMany(Visible).OfType<TemplatedControl>().Where(c => c is ListBox or TreeView or DataGrid).Distinct())
         {
+            bool floating = FloatingHost(list) is not null;
+            var surface = ThemeColor(floating ? "SurfaceRaised" : "Surface");
             var background = IsTransparent(list.Background) ? NearestDrawnFill(list) : list.Background;
             if (!IsColor(background, surface))
             {
-                Report(list, $"Background {Describe(list.Background)} on {Describe(background)}, not Surface");
+                Report(list, $"Background {Describe(list.Background)} on {Describe(background)}, not {(floating ? "SurfaceRaised" : "Surface")}");
             }
         }
     }
@@ -1189,8 +1193,10 @@ public sealed class StyleAudit
     }
 
     // Every popup floats (Menu, Dialog): SurfaceRaised with a 1px Line edge, RadiusL corners and
-    // ShadowOverlay. A tooltip (IconButton): an Ink fill with Surface text, RadiusS corners and
-    // ShadowOverlay. None asks the window manager for a shadow of its own.
+    // ShadowOverlay, with room round it for the shadow. A menu insets its rows by Space1. A
+    // tooltip (IconButton's pb-tip): an Ink fill with Surface text in 12px app-caption type,
+    // RadiusS corners and ShadowOverlay. Drop-downs and menus open aligned to their owners. None
+    // asks the window manager for a shadow of its own.
     private void CheckPopups()
     {
         var raised = ThemeColor("SurfaceRaised");
@@ -1250,10 +1256,18 @@ public sealed class StyleAudit
                 }
             }
 
-            // A tooltip's text is the surface on its ink fill.
+            // A tooltip's text is the surface on its ink fill, in 12px app-caption type.
             if (root is ToolTip toolTip)
             {
                 ExpectText(toolTip, ThemeColor("Surface"), $"{popup.Name}: Surface");
+                CheckType(toolTip, "TypeAppCaption");
+            }
+
+            if (chrome is not null)
+            {
+                CheckShadowRoom(popup.Name, chrome);
+                CheckMenuInset(popup.Name, chrome);
+                CheckPlacement(popup.Name, chrome);
             }
 
             // The search panel's expander toggle shows SurfaceHover under the pointer or pressed.
@@ -1263,6 +1277,90 @@ public sealed class StyleAudit
             {
                 Report(expander, $"{StateLabel}{popup.Name}: no SurfaceHover fill");
             }
+        }
+    }
+
+    // On the desktop a popup is a transparent window as big as its content, so a panel's shadow
+    // shows only as far as the room round the panel inside its popup, and that room takes the
+    // pointer. A tooltip has room as far as ShadowOverlay reaches on every side. A panel that
+    // opens below its owner or the pointer has it on every side but the top, where it would
+    // cover its owner, and the shadow is faint; a submenu, beside the row that opened it, has
+    // none on the left either. The editor's search panel draws over the code, in the window,
+    // and needs no room.
+    private void CheckShadowRoom(string name, Visual chrome)
+    {
+        if (FloatingHost(chrome) is not { } host || host is AvaloniaEdit.Search.SearchPanel)
+        {
+            return;
+        }
+
+        var reach = Studio.Styles.SpacingResources.ShadowRoom(Application.Current!.Resources);
+        bool submenu = chrome is StyledElement { TemplatedParent: MenuItem { Parent: not Menu } };
+        var room = chrome.FindAncestorOfType<ToolTip>(includeSelf: true) is not null ? reach
+            : submenu ? new Thickness(0, 0, reach.Right, reach.Bottom)
+            : new Thickness(reach.Left, 0, reach.Right, reach.Bottom);
+        var panel = BoundsIn(chrome, host);
+        var free = new Thickness(panel.Left, panel.Top, host.Bounds.Width - panel.Right, host.Bounds.Height - panel.Bottom);
+        double[] got = [free.Left, free.Top, free.Right, free.Bottom];
+        double[] want = [room.Left, room.Top, room.Right, room.Bottom];
+        if (got.Zip(want).Any(side => side.Second == 0 ? side.First > 0.5 : Math.Abs(side.First - side.Second) > 0.5))
+        {
+            Report(chrome, $"{StateLabel}{name}: room round the panel {free}, not {room}: the popup cuts its shadow off, or its room covers what it opens from");
+        }
+    }
+
+    // A menu and every floating list, the drop-downs, the auto-complete list and the completion
+    // list, insets its rows by Space1 inside its 1px edge (Menu's 4px inset), on every side. A
+    // list that scrolls has its vertical bar on the right and rows past the bottom, so it is
+    // judged on the left and the top only.
+    private void CheckMenuInset(string name, Visual chrome)
+    {
+        var rows = chrome.GetVisualDescendants().Where(v => v is MenuItem or ListBoxItem && v.IsEffectivelyVisible).ToList();
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        bool scrolls = chrome.GetVisualDescendants().OfType<ScrollBar>().Any(bar => bar.Orientation == Orientation.Vertical && bar.IsEffectivelyVisible);
+        double inset = Token<double>("Space1") + Token<double>("Hairline");
+        var placed = rows.Select(row => BoundsIn(row, chrome)).ToList();
+        double left = placed.Min(r => r.Left);
+        double top = placed.Min(r => r.Top);
+        double right = scrolls ? inset : chrome.Bounds.Width - placed.Max(r => r.Right);
+        double bottom = scrolls ? inset : chrome.Bounds.Height - placed.Max(r => r.Bottom);
+        if (new[] { left, top, right, bottom }.Any(side => Math.Abs(side - inset) > 0.5))
+        {
+            Report(chrome, $"{StateLabel}{name}: rows inset {left:0.#},{top:0.#},{right:0.#},{bottom:0.#}, not Space1 inside the edge, {inset}");
+        }
+    }
+
+    // A drop-down opens just under its owner, centred on it and at least as wide; a menu bar's
+    // menu just under its item, their left edges aligned; and a submenu's panel meets its
+    // parent's, overlapping it by the inset, with its first row level with the row that opened it.
+    private void CheckPlacement(string name, Visual chrome)
+    {
+        if (chrome is not StyledElement { TemplatedParent: Control owner } || FloatingHost(chrome) is not OverlayPopupHost)
+        {
+            return;
+        }
+
+        var panel = BoundsIn(chrome, _window);
+        var at = BoundsIn(owner, _window);
+        string? problem = owner switch
+        {
+            ComboBox or AutoCompleteBox when Math.Abs(panel.Top - at.Bottom) > 0.5 || panel.Width < at.Width - 0.5 || Math.Abs(panel.Center.X - at.Center.X) > 0.5 =>
+                $"panel at {panel}, not centred just under its owner at {at}, at least as wide",
+            MenuItem { Parent: Menu } when Math.Abs(panel.Top - at.Bottom) > 0.5 || Math.Abs(panel.Left - at.Left) > 0.5 =>
+                $"panel at {panel}, not just under its item at {at}, left edges aligned",
+            MenuItem { Parent: MenuItem } when Math.Abs(panel.Left - (at.Right + Token<double>("Hairline"))) > 0.5
+                || chrome.GetVisualDescendants().OfType<MenuItem>().FirstOrDefault() is not { } first
+                || Math.Abs(BoundsIn(first, _window).Top - at.Top) > 0.5 =>
+                $"panel at {panel}, not meeting the row at {at} with its first row level with it",
+            _ => null,
+        };
+        if (problem is not null)
+        {
+            Report(chrome, $"{StateLabel}{name}: {problem}");
         }
     }
 
@@ -1466,8 +1564,11 @@ public sealed class StyleAudit
                 || (splitter.ResizeDirection == GridResizeDirection.Auto && splitter.Bounds.Width <= splitter.Bounds.Height);
             double Across(Visual v) => columns ? v.Bounds.Width : v.Bounds.Height;
             double Along(Visual v) => columns ? v.Bounds.Height : v.Bounds.Width;
-            bool Centred(Visual v) => Math.Abs(BoundsIn(v, splitter).Center.X - (splitter.Bounds.Width / 2)) < 0.01
-                && Math.Abs(BoundsIn(v, splitter).Center.Y - (splitter.Bounds.Height / 2)) < 0.01;
+            // Layout rounding puts the rule and the grip on whole pixels, so where the hit area and
+            // the part differ by an odd number of pixels, such as the 2px rule in the 9px area,
+            // the part's centre is half a pixel off the area's.
+            bool Centred(Visual v) => Math.Abs(BoundsIn(v, splitter).Center.X - (splitter.Bounds.Width / 2)) < 0.51
+                && Math.Abs(BoundsIn(v, splitter).Center.Y - (splitter.Bounds.Height / 2)) < 0.51;
 
             _group = RuleGroup.Holds;
             if (!IsTransparent(splitter.Background))
@@ -1499,6 +1600,9 @@ public sealed class StyleAudit
 
             bool IsRule(Visual v) => IsColor(FillOf(v), expected) && Math.Abs(Across(v) - ruleWidth) < 0.01 && Math.Abs(Along(v) - Along(splitter)) < 0.5;
             bool IsGrip(Visual v) => Math.Abs(Across(v) - 5) < 0.01 && Math.Abs(Along(v) - 24) < 0.01;
+            // The grip's focus ring, shown only when the divider is focused from the keyboard.
+            double ring = 4 * Token<double>("FocusWidth");
+            bool IsGripRing(Visual v) => Math.Abs(Across(v) - 5 - ring) < 0.01 && Math.Abs(Along(v) - 24 - ring) < 0.01 && splitter.IsFocused;
             var fills = Visible(splitter).Where(v => v != splitter && Draws(v)).ToList();
             if (fills.FirstOrDefault(IsRule) is not { } rule)
             {
@@ -1536,7 +1640,7 @@ public sealed class StyleAudit
                 }
             }
 
-            foreach (var fill in fills.Where(v => !IsRule(v) && !IsGrip(v) && !v.GetVisualAncestors().Any(IsGrip)))
+            foreach (var fill in fills.Where(v => !IsRule(v) && !IsGrip(v) && !IsGripRing(v) && !v.GetVisualAncestors().Any(IsGrip)))
             {
                 Report(fill, $"{StateLabel}fill {Describe(FillOf(fill))} {Across(fill)}px across and {Along(fill)}px along, not the rule or the grip");
             }

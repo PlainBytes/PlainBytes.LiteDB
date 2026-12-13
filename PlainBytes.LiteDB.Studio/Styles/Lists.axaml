@@ -5,8 +5,9 @@
     no fill, or SurfaceHover under the pointer or pressed. Item text is ink in every state. Grid
     column headers take SurfaceHover under the pointer or pressed, with Line separators. Menu bar
     and menu items use SurfaceHover when hovered, pressed or open. List rows and menu bar items
-    take RadiusM corners; tree and grid rows stay square. Lists stand on the surface. No
-    transitions.
+    take RadiusM corners, menu rows RadiusS; tree and grid rows stay square. Menu rows are ControlM
+    tall in app-body type, and completion rows ControlS, as dense rows. Lists stand on the
+    surface; the completion list is a floating panel (Popups.axaml). No transitions.
 
     These are styles that reach into Fluent's template parts, so they win over Fluent's control
     themes. Fluent's own per-control keys, such as TreeViewItemBackgroundSelected, would each need
@@ -35,8 +36,20 @@
     <Style Selector="TreeViewItem">
         <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
     </Style>
+    <!-- Menu rows (pb-menu__item): ControlM tall, RadiusS corners, 14px type; the menu bar's
+         items keep RadiusM, after them. -->
+    <Style Selector="MenuItem">
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusS}" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlM}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppBodyWeight}" />
+    </Style>
     <Style Selector="Menu > MenuItem">
         <Setter Property="CornerRadius" Value="{StaticResource RadiusM}" />
+    </Style>
+    <!-- Completion rows are dense rows: ControlS tall, so their RadiusM stays within a quarter. -->
+    <Style Selector="cc|CompletionListBox > ListBoxItem">
+        <Setter Property="MinHeight" Value="{StaticResource ControlS}" />
     </Style>
 
     <!-- List and drop-down items, the completion list's included. -->
@@ -115,7 +128,7 @@
     </Style>
 
     <!-- Lists stand on the surface, not Fluent's grey. -->
-    <Style Selector="ListBox, cc|CompletionListBox">
+    <Style Selector="ListBox">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
     </Style>
 

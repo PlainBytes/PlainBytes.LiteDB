@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.VisualTree;
 using Avalonia.Media;
 using Avalonia.Styling;
 using AwesomeAssertions;
@@ -56,7 +58,8 @@ public class StyleRulesTests
         }
     }
 
-    // Drop-downs, tooltips and flyouts take Fluent's padding keys from the Space tokens.
+    // Drop-downs, tooltips and flyouts take Fluent's padding keys from the Space tokens: floating
+    // lists inset their rows by Space1 on every side, as a menu does, with nothing added inside.
     [AvaloniaFact]
     public void Popup_panels_take_their_padding_from_the_space_tokens()
     {
@@ -64,8 +67,10 @@ public class StyleRulesTests
         var space2 = (double)Resource("Space2")!;
         var space3 = (double)Resource("Space3")!;
 
-        Resource("ComboBoxDropdownBorderPadding").Should().Be(new Thickness(0, space1));
-        Resource("AutoCompleteListPadding").Should().Be(new Thickness(0, space1));
+        Resource("ComboBoxDropdownBorderPadding").Should().Be(new Thickness(space1));
+        Resource("ComboBoxDropdownContentMargin").Should().Be(default(Thickness));
+        Resource("AutoCompleteListPadding").Should().Be(new Thickness(space1));
+        Resource("AutoCompleteListMargin").Should().Be(default(Thickness));
         Resource("ToolTipBorderThemePadding").Should().Be(new Thickness(space2, space1));
         Resource("FlyoutContentThemePadding").Should().Be(new Thickness(space3));
     }
@@ -106,14 +111,18 @@ public class StyleRulesTests
     }
 
     // The app type scale: app-title once per view, app-heading for panels and dialogs (whose
-    // titles are subheadings), app-body, app-label, and app-mono for code.
+    // titles are subheadings), app-body, app-label, app-caption for meta, and app-mono for code,
+    // data values and versions.
     [AvaloniaTheory]
     [InlineData("title", "TypeAppTitle")]
     [InlineData("heading", "TypeAppHeading")]
     [InlineData("subheading", "TypeAppHeading")]
     [InlineData("body", "TypeAppBody")]
     [InlineData("label", "TypeAppLabel")]
+    [InlineData("caption", "TypeAppCaption")]
     [InlineData("code", "TypeAppMono")]
+    [InlineData("mono", "TypeAppMono")]
+    [InlineData("version", "TypeAppMono")]
     public void Text_styles_take_their_type_from_the_app_scale(string style, string type)
     {
         var text = new TextBlock { Text = "Collections", Classes = { style } };
@@ -125,6 +134,99 @@ public class StyleRulesTests
                 text.FontSize.Should().Be((double)Resource(type + "Size")!);
                 text.FontWeight.Should().Be((FontWeight)Resource(type + "Weight")!);
             });
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // A pane header's title (PaneHeader's pb-panehead__title) is app-label type.
+    [AvaloniaFact]
+    public void Pane_header_titles_take_app_label_type()
+    {
+        var title = new TextBlock { Text = "Databases" };
+        var window = Show(new Border { Classes = { "panel-header" }, Child = title });
+        try
+        {
+            title.FontSize.Should().Be((double)Resource("TypeAppLabelSize")!);
+            title.FontWeight.Should().Be((FontWeight)Resource("TypeAppLabelWeight")!);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // The ring's corners are the target's grown by the ring's offset, as an outline's are: an
+    // input's ring hugs its RadiusS edge (Field: offset 0), a choice's RadiusXs box gets a
+    // RadiusS ring 2px out, and square grid and tree rows a square one, never RadiusL.
+    [AvaloniaTheory]
+    [InlineData("TextBox", "RadiusS", 1)]
+    [InlineData("ComboBox", "RadiusS", 1)]
+    [InlineData("CheckBox", "RadiusS", 2)]
+    [InlineData("RadioButton", "RadiusS", 2)]
+    [InlineData("TreeViewItem", "Radius0", 2)]
+    [InlineData("DataGridRow", "Radius0", 2)]
+    public void Focus_rings_follow_their_targets_corners(string kind, string corners, int widthsOut)
+    {
+        Control target = kind switch
+        {
+            "TextBox" => new TextBox(),
+            "ComboBox" => new ComboBox(),
+            "CheckBox" => new CheckBox { Content = "Read only" },
+            "RadioButton" => new RadioButton { Content = "Shared" },
+            "TreeViewItem" => new TreeViewItem { Header = "customers" },
+            _ => new DataGridRow(),
+        };
+        var panel = new Panel { Children = { target } };
+        var window = Show(panel);
+        try
+        {
+            target.FocusAdorner.Should().NotBeNull();
+            var ring = target.FocusAdorner!.Build().Should().BeOfType<Border>().Subject;
+            panel.Children.Add(ring);
+            window.UpdateLayout();
+
+            double width = (double)Resource("FocusWidth")!;
+            ring.CornerRadius.Should().Be((CornerRadius)Resource(corners)!);
+            ring.BorderThickness.Should().Be(new Thickness(width));
+            ring.Margin.Should().Be(new Thickness(-widthsOut * width), "the ring's outer edge is its offset and its own width out");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // Focused from the keyboard, a splitter's grip takes the ring (SplitView's
+    // .pb-split__grip:focus-visible): FocusWidth of the accent, 2px out from the 5 by 24px grip,
+    // and the divider itself none.
+    [AvaloniaTheory]
+    [InlineData(GridResizeDirection.Columns, 13, 32)]
+    [InlineData(GridResizeDirection.Rows, 32, 13)]
+    public void A_focused_splitter_rings_its_grip(GridResizeDirection direction, double width, double height)
+    {
+        var splitter = new GridSplitter { ResizeDirection = direction };
+        var grid = new Grid { Width = 200, Height = 200, Children = { splitter } };
+        var window = Show(grid);
+        try
+        {
+            splitter.FocusAdorner.Should().BeNull("the ring is on the grip");
+            Border Ring() => splitter.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_GripFocus");
+            Ring().IsVisible.Should().BeFalse();
+
+            splitter.Focus(NavigationMethod.Tab);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var ring = Ring();
+            ring.IsVisible.Should().BeTrue();
+            ring.Bounds.Size.Should().Be(new Size(width, height));
+            ring.BorderThickness.Should().Be(new Thickness((double)Resource("FocusWidth")!));
+            ring.CornerRadius.Should().Be((CornerRadius)Resource("RadiusXs")!);
+            window.TryFindResource("AccentBrush", window.ActualThemeVariant, out var accent).Should().BeTrue();
+            ring.BorderBrush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)accent!).Color);
         }
         finally
         {

@@ -57,10 +57,10 @@
         <Setter Property="Height" Value="240" />
     </Style>
 
-    <!-- The numbers of the progress: version mono type, as data values. -->
+    <!-- The numbers of the progress: app-mono type, as data values. -->
     <Style Selector="Run.mono">
         <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
-        <Setter Property="FontSize" Value="{DynamicResource TypeVersionSize}" />
-        <Setter Property="FontWeight" Value="{DynamicResource TypeVersionWeight}" />
+        <Setter Property="FontSize" Value="{DynamicResource TypeAppMonoSize}" />
+        <Setter Property="FontWeight" Value="{DynamicResource TypeAppMonoWeight}" />
     </Style>
 </Styles>

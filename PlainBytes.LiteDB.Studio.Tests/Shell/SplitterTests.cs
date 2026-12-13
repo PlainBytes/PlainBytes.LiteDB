@@ -17,7 +17,7 @@ using Xunit;
 namespace PlainBytes.LiteDB.Studio.Tests.Shell;
 
 /// <summary>
-/// The splitters draw a 1px rule but take the pointer over 7px, over the panes either side: a
+/// The splitters draw a 1px rule but take the pointer over 9px, over the panes either side: a
 /// drag from either outer pixel of that area resizes the panes, and the pointer shows the resize
 /// cursor for the direction.
 /// </summary>
@@ -27,7 +27,7 @@ public class SplitterTests
     // where the splitter doesn't, as the sidebar's tree does on the left.
     [AvaloniaTheory]
     [InlineData(0.5)]
-    [InlineData(6.5)]
+    [InlineData(8.5)]
     public async Task The_sidebar_splitter_drags_from_the_outer_pixels_of_its_grab_area(double offset)
     {
         using var folder = new TempFolder();
@@ -46,13 +46,13 @@ public class SplitterTests
             var sidebar = grid.ColumnDefinitions[0];
             double before = sidebar.ActualWidth;
             grid.ColumnDefinitions[1].ActualWidth.Should().Be(1);
-            splitter.Bounds.Width.Should().Be(7);
+            splitter.Bounds.Width.Should().Be(9);
 
             // The pane under the point takes the pointer once the splitter doesn't.
             var editor = window.GetVisualDescendants().OfType<SqlEditorView>().Single().Editor;
             var origin = splitter.TranslatePoint(default, window)!.Value;
             var start = new Point(origin.X + offset, editor.TranslatePoint(new Point(0, editor.Bounds.Height / 2), window)!.Value.Y);
-            var pane = offset < 3.5 ? grid.Children[0] : grid.Children[2];
+            var pane = offset < 4.5 ? grid.Children[0] : grid.Children[2];
             splitter.IsHitTestVisible = false;
             Settle();
             window.InputHitTest(start).Should().BeAssignableTo<Visual>()

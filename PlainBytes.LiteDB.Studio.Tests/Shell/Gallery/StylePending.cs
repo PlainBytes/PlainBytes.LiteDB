@@ -34,25 +34,8 @@ public static class StylePending
     // Step 12: buttons, inputs, choices, lists, tabs, type and focus. Every target meets them.
     private static readonly HashSet<string> Controls = [];
 
-    // Step 13: popups, menus, dialogs, shadows and splitters.
-    private static readonly HashSet<string> Overlays =
-    [
-        "family Lists",
-        "family Popups",
-        "family Splitters",
-        "screen main",
-        "screen browser-grid",
-        "screen browser-json",
-        "screen browser-indexes",
-        "screen sql",
-        "screen files",
-        "screen properties",
-        "screen files-image",
-        "screen sql-plan",
-        "screen system-collection",
-        "rule overlay corners",
-        "rule menu padding",
-    ];
+    // Step 13: popups, menus, dialogs, shadows and splitters. Every target meets them.
+    private static readonly HashSet<string> Overlays = [];
 
     /// <summary>Whether the target doesn't meet the group's rules yet.</summary>
     public static bool IsPending(string target, RuleGroup group) => group switch
