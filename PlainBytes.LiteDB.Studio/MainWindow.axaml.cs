@@ -20,8 +20,9 @@ public partial class MainWindow : Window
     public MainWindow() => InitializeComponent();
 
     /// <summary>
-    /// Asks the documents that guard their closing first, then closes every document and database
-    /// off the UI thread. The close is cancelled while that runs, and repeated once it is done.
+    /// Asks the documents that guard their closing first, again after any of them waited, until
+    /// nothing changed or opened meanwhile (see <see cref="DocumentHostViewModel.CanCloseAllAsync"/>),
+    /// then closes every document and database off the UI thread. The close is cancelled while that runs, and repeated once it is done.
     /// Closing again meanwhile doesn't ask twice; once the shutdown has run past
     /// <see cref="ShutdownNoticeDelay"/>, closing again quits at once. The worker threads are
     /// background threads and LiteDB recovers its log on the next open. When nothing needs waiting

@@ -382,7 +382,7 @@ public class FeatureRegistrationTests
             Dispatcher.UIThread.RunJobs();
 
             window.IsVisible.Should().BeFalse();
-            document.Asked.Should().Be(1);
+            document.Asked.Should().Be(2, "after a guard waited, one more pass checks nothing changed meanwhile, and it answers at once");
         }
         finally
         {

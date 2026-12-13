@@ -7,6 +7,16 @@ using PlainBytes.LiteDB.Studio.Shell;
 
 namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 
+/// <summary>The editor of a SQL tab, which changes its text as edits the user can undo.</summary>
+public interface ISqlTextEditor
+{
+    /// <summary>Replaces the whole text in one edit, with nothing selected after it.</summary>
+    void ReplaceAll(string text);
+
+    /// <summary>Puts the text at the caret.</summary>
+    void InsertAtCaret(string text);
+}
+
 /// <summary>
 /// A SQL editor tab on one open database. It runs the whole script, the selection or the statement
 /// at the caret on its own worker, one statement at a time, and keeps one result per statement.
@@ -14,7 +24,16 @@ namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 /// statements on the tab's own worker, so each tab has its own transaction, and closing the tab
 /// with one open asks first. A shared connection refuses them. Every statement of a run binds the
 /// parameters typed as JSON under the editor. A result shows as a grid, JSON, text or, for an
-/// EXPLAIN, a plan. Use it on the UI thread; only its worker touches the database.
+/// EXPLAIN, a plan. Its completion offers the database's committed collections, which it loads
+/// on its worker when it opens and after a run that may change them, and the fields of a sample
+/// of a collection's documents, taken on its worker when first needed and dropped after such a run.
+/// A write from another tab or the sidebar doesn't drop them, so they can be stale until then. Use it on the UI thread; only its
+/// worker touches the database. Each run that starts is recorded once in the
+/// <see cref="History"/>, as the text that ran: the selection, the current statement or the whole
+/// text; never the parameters. A tab opened from a script file, or saved to one, is titled by the
+/// file's name, with <see cref="ModifiedMark"/> while its text differs from what was last opened
+/// or saved, and saves back in the file's own encoding form. Closing a tab with such changes
+/// asks first whether to save them, before it asks about an open transaction.
 /// </summary>
 public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, IDatabaseDocument, ICloseGuard, IAsyncDisposable
 {
@@ -32,10 +51,16 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         "Shared mode: no explicit transactions. Remove BEGIN, COMMIT and ROLLBACK, or open the file with a direct connection.";
 
     /// <summary>What the parameters box takes, shown while it is empty.</summary>
-    public const string ParametersHintText = "[1, \"x\"] binds @0, @1; {\"name\": \"x\"} binds @name";
+    public const string ParametersHintText = "[1, \"x\"] binds @0, @1; {\"name\": \"x\"} binds @name (not in INSERT … VALUES)";
+
+    /// <summary>Ends the title while the text has changes that are not saved.</summary>
+    public const string ModifiedMark = "•";
 
     private readonly Func<SqlEditorViewModel, Task<bool>> _confirmClose;
+    private readonly Func<SqlEditorViewModel, Task<UnsavedChoice>> _confirmSave;
+    private readonly Func<SqlEditorViewModel, Task<bool>> _saveToClose;
     private string _savedText;
+    private string? _droppedText;
     private Task? _run;
     private CancellationTokenSource? _stopRun;
     private Task<bool>? _asking;
@@ -53,12 +78,29 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     /// Asks whether to roll back the open transaction and close the tab, true to close. Null shows
     /// the <see cref="ConfirmCloseDialog"/>.
     /// </param>
+    /// <param name="history">The query history every tab shares, or null to keep none.</param>
+    /// <param name="format">
+    /// How the file the text was opened from is written, which a save keeps; null for a new script.
+    /// </param>
+    /// <param name="confirmSave">
+    /// Asks what to do with unsaved changes when the tab closes. Null shows the
+    /// <see cref="ConfirmSaveDialog"/>.
+    /// </param>
+    /// <param name="saveToClose">
+    /// Saves the tab when the user chose Save on closing, true once saved; false, such as when the
+    /// user cancels picking a file or the save fails, keeps the tab. Null saves to
+    /// <see cref="FilePath"/> and keeps a tab without one.
+    /// </param>
     public SqlEditorViewModel(
         DatabaseService database,
         int number,
         string? initialText = null,
         string? filePath = null,
-        Func<SqlEditorViewModel, Task<bool>>? confirmClose = null)
+        Func<SqlEditorViewModel, Task<bool>>? confirmClose = null,
+        QueryHistoryStore? history = null,
+        SqlScriptFormat? format = null,
+        Func<SqlEditorViewModel, Task<UnsavedChoice>>? confirmSave = null,
+        Func<SqlEditorViewModel, Task<bool>>? saveToClose = null)
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(number);
@@ -68,7 +110,11 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         _savedText = initialText ?? string.Empty;
         Text = _savedText;
         FilePath = filePath;
+        ScriptFormat = format ?? SqlScriptFormat.New;
         _confirmClose = confirmClose ?? ConfirmCloseDialog.ShowAsync;
+        _confirmSave = confirmSave ?? ConfirmSaveDialog.ShowAsync;
+        _saveToClose = saveToClose ?? SaveToOwnFileAsync;
+        Completions = new SqlCompletionSource(SampleFieldsAsync);
 
         ParametersText = string.Empty;
         Results.ToolbarContent = ResultViews;
@@ -86,6 +132,10 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
                 OnResultViewChanged();
             }
         };
+
+        History = new QueryHistoryViewModel(history, database.Options.Filename, RunAgainAsync, InsertAtCaret, () => CanRun);
+        _ = LoadCollectionsAsync();
+        _ = History.LoadAsync();
     }
 
     public DatabaseService Database { get; }
@@ -96,16 +146,37 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     /// <summary>The database's file name, such as <c>orders.db</c>.</summary>
     public string DatabaseName => Path.GetFileName(Database.Options.Filename);
 
-    public string Title => $"Query {Number} · {DatabaseName}";
+    /// <summary>
+    /// The tab header: the script's file name, or <c>Query</c> and the tab's number, then the
+    /// database's file name, and <see cref="ModifiedMark"/> while there are unsaved changes, such
+    /// as <c>daily.sql · orders.db •</c>.
+    /// </summary>
+    public string Title => IsModified ? $"{Name} {ModifiedMark}" : Name;
+
+    /// <summary>
+    /// The tab's name, as the prompts give it: the script's file name, or <c>Query</c> and the
+    /// tab's number, then the database's file name, such as <c>daily.sql · orders.db</c>.
+    /// </summary>
+    public string Name => $"{(FilePath is { } path ? Path.GetFileName(path) : $"Query {Number}")} · {DatabaseName}";
 
     /// <summary>The SQL in the editor.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsModified))]
+    [NotifyPropertyChangedFor(nameof(IsModified), nameof(Title))]
     public partial string Text { get; set; }
 
     /// <summary>The file the text was opened from or saved to, or null.</summary>
     [ObservableProperty]
-    public partial string? FilePath { get; set; }
+    [NotifyPropertyChangedFor(nameof(Title), nameof(Name))]
+    public partial string? FilePath { get; private set; }
+
+    /// <summary>
+    /// How a save writes the script: as the file it was opened from was, or for a new script
+    /// UTF-8 without a byte order mark.
+    /// </summary>
+    public SqlScriptFormat ScriptFormat { get; private set; }
+
+    /// <summary>The file name a first save suggests: the script's own, or <c>Query 1.sql</c>.</summary>
+    public string SuggestedFileName => FilePath is { } path ? Path.GetFileName(path) : $"Query {Number}.{SqlScriptFile.Extension}";
 
     /// <summary>Whether the text changed since it was opened or last saved.</summary>
     public bool IsModified => !string.Equals(Text, _savedText, StringComparison.Ordinal);
@@ -120,9 +191,10 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     public int SelectionLength { get; set; }
 
     /// <summary>
-    /// The worker the statements run on, or null before the first run. On a direct connection the
-    /// tab starts its own, so its transactions stay on one thread; on a shared connection it is the
-    /// database's <see cref="DatabaseService.Worker"/>. Null again once the tab is disposed.
+    /// The worker the statements run on and the collections load on, started with the tab, or null
+    /// when the database could not give one. On a direct connection the tab starts its own, so its
+    /// transactions stay on one thread; on a shared connection it is the database's
+    /// <see cref="DatabaseService.Worker"/>. Null again once the tab is disposed.
     /// </summary>
     public DatabaseWorker? Worker { get; private set; }
 
@@ -225,11 +297,92 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     [ObservableProperty]
     public partial SqlErrorLocation? ErrorLocation { get; private set; }
 
-    /// <summary>Takes the current text as saved.</summary>
-    public void MarkSaved()
+    /// <summary>The words the editor's completion offers, with the database's collections.</summary>
+    public SqlCompletionSource Completions { get; }
+
+    /// <summary>The last load of the collections, done when it has finished.</summary>
+    public Task LoadingCollections { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// Loads the collections for <see cref="Completions"/> again on the tab's worker, after what
+    /// is queued there. If the load fails, the completion keeps the collections it had.
+    /// </summary>
+    public Task LoadCollectionsAsync()
     {
-        _savedText = Text;
-        OnPropertyChanged(nameof(IsModified));
+        var load = LoadCollectionsCoreAsync();
+        LoadingCollections = load;
+        return load;
+    }
+
+    /// <summary>The queries run on the database, newest first, for the history panel.</summary>
+    public QueryHistoryViewModel History { get; }
+
+    /// <summary>The view's editor, which makes edits undoable, or null while no view shows the tab.</summary>
+    public ISqlTextEditor? Editor { get; set; }
+
+    /// <summary>
+    /// Replaces the text with the SQL as one edit the user can undo, then runs it all. Does
+    /// nothing while a run is going.
+    /// </summary>
+    public Task RunAgainAsync(string sql)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+
+        if (!CanRun)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (Editor is { } editor)
+        {
+            editor.ReplaceAll(sql);
+        }
+        else
+        {
+            Text = sql;
+        }
+
+        // The whole new text runs, whatever was selected before.
+        SelectionStart = CaretOffset = Math.Min(CaretOffset, Text.Length);
+        SelectionLength = 0;
+        return RunAsync();
+    }
+
+    /// <summary>Puts the SQL at the caret, as an edit the user can undo.</summary>
+    public void InsertAtCaret(string sql)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+
+        if (Editor is { } editor)
+        {
+            editor.InsertAtCaret(sql);
+        }
+        else
+        {
+            Text = Text.Insert(Math.Clamp(CaretOffset, 0, Text.Length), sql);
+        }
+    }
+
+    /// <summary>Takes the current text as saved.</summary>
+    public void MarkSaved() => MarkSaved(Text);
+
+    /// <summary>
+    /// Writes the text to the script file at the path, in <see cref="ScriptFormat"/>, then takes
+    /// the text written as saved and the path as the tab's <see cref="FilePath"/>. Typing while
+    /// it writes leaves the tab modified. A failure is thrown and changes nothing.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The text has a character UTF-8 can't hold.</exception>
+    /// <exception cref="IOException">The file can't be written.</exception>
+    /// <exception cref="UnauthorizedAccessException">The file is read-only, or may not be written.</exception>
+    public async Task SaveAsync(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        // Two tabs on one file are not tied together: each saves its own text, and the last save wins.
+        var text = Text;
+        await SqlScriptFile.SaveAsync(path, text, ScriptFormat);
+        FilePath = path;
+        MarkSaved(text);
     }
 
     /// <summary>
@@ -248,14 +401,14 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         var length = Math.Clamp(SelectionLength, 0, text.Length - start);
         if (length == 0)
         {
-            return Start(SqlScript.Split(text).Statements);
+            return Start(SqlScript.Split(text).Statements, text);
         }
 
         // The selection's statements keep their offsets in the whole text, for the error underline.
         var statements = SqlScript.Split(text.Substring(start, length)).Statements
             .Select(statement => statement with { Start = statement.Start + start })
             .ToList();
-        return Start(statements);
+        return Start(statements, text.Substring(start, length));
     }
 
     /// <summary>Runs the statement at the caret, as <see cref="SqlScript.StatementAt"/> finds it.</summary>
@@ -267,17 +420,24 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         }
 
         var statement = SqlScript.Split(Text).StatementAt(CaretOffset);
-        return Start(statement is null ? [] : [statement]);
+        return statement is null ? Start([], string.Empty) : Start([statement], statement.Text);
     }
 
     /// <summary>
-    /// Closes at once without an open transaction. With one, asks whether to roll it back; on yes
-    /// it stops a running run before its next statement, rolls back and closes. Cancel keeps the
-    /// tab and the transaction. Asks made while one is open share its answer.
+    /// Closes at once without unsaved changes or an open transaction. With changes, asks first
+    /// whether to save them: Save saves, asking for a file when the tab has none, and Don't save
+    /// goes on; Cancel, a cancelled file pick or a failed save keep the tab. Then, with an open
+    /// transaction, asks whether to roll it back; on yes it stops a running run before its next
+    /// statement, rolls back and closes. Cancel keeps the tab and the transaction. Asks made
+    /// while one is open, such as closing the tab while its database closes, share its answer.
+    /// Don't save is remembered for the text it was given on: asked again while the text is still
+    /// that and no transaction is open, the tab closes at once, so the window can ask every tab
+    /// again after a slow one, and only what changed since asks again. A close that is cancelled,
+    /// here or by another tab, forgets it (<see cref="CloseCancelled"/>).
     /// </summary>
     public Task<bool> CanCloseAsync()
     {
-        if (_disposed || !IsInTransaction)
+        if (_disposed || (!HasChangesToAsk && !IsInTransaction))
         {
             return Task.FromResult(true);
         }
@@ -310,9 +470,12 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
 
         _disposed = true;
         OnPropertyChanged(nameof(CanRun));
+        History.CanRunChanged();
         try
         {
-            await _closing.CancelAsync();
+            // Not CancelAsync: that cancels the run's linked token later, on the thread pool, and a
+            // statement that finishes meanwhile would start the next one.
+            _closing.Cancel();
 
             if (_run is { } run)
             {
@@ -339,6 +502,26 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     {
         try
         {
+            if (HasChangesToAsk)
+            {
+                var asked = Text;
+                var choice = await _confirmSave(this);
+                if (choice == UnsavedChoice.Cancel || (choice == UnsavedChoice.Save && !await _saveToClose(this)))
+                {
+                    return false;
+                }
+
+                if (choice == UnsavedChoice.DontSave)
+                {
+                    _droppedText = asked;
+                }
+            }
+
+            if (_disposed || !IsInTransaction)
+            {
+                return true;
+            }
+
             if (!await _confirmClose(this))
             {
                 return false;
@@ -374,6 +557,45 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     }
 
     partial void OnTextChanged(string value) => ErrorLocation = null;
+
+    /// <summary>Forgets Don't save, so the next close asks about the changes again.</summary>
+    public void CloseCancelled() => _droppedText = null;
+
+    /// <summary>Whether closing asks about the changes: there are some, and not the ones Don't save was given on.</summary>
+    private bool HasChangesToAsk => IsModified && !string.Equals(Text, _droppedText, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Saves to the tab's own file to close; a tab without one, or a save that fails, stays. Only a
+    /// tab made without <c>saveToClose</c> uses it, such as in a test: the feature always passes
+    /// its own, which picks a file and shows a failure in the shell's error banner. A tab has no
+    /// shell to show this one's failure in, so it only keeps the tab.
+    /// </summary>
+    private static async Task<bool> SaveToOwnFileAsync(SqlEditorViewModel query)
+    {
+        if (query.FilePath is not { } path)
+        {
+            return false;
+        }
+
+        try
+        {
+            await query.SaveAsync(path);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return false;
+        }
+    }
+
+    partial void OnIsRunningChanged(bool value) => History.CanRunChanged();
+
+    private void MarkSaved(string text)
+    {
+        _savedText = text;
+        OnPropertyChanged(nameof(IsModified));
+        OnPropertyChanged(nameof(Title));
+    }
 
     partial void OnSelectedResultChanged(StatementResult? value)
     {
@@ -435,7 +657,8 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     private void ShowResultText() =>
         ResultText = ShowsText && SelectedResult is { } result ? ResultTextFormatter.Format(result.Values, IsTextIndented) : string.Empty;
 
-    private Task Start(IReadOnlyList<SqlStatement> statements)
+    /// <summary>Runs the statements; <paramref name="ranText"/> is what the history records of them.</summary>
+    private Task Start(IReadOnlyList<SqlStatement> statements, string ranText)
     {
         StatementResults.Clear();
         SelectedResult = null;
@@ -466,12 +689,12 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
 
         // Set before the first await, so a second key press finds the run going.
         IsRunning = true;
-        var run = RunCoreAsync(statements, parameters.Values);
+        var run = RunCoreAsync(statements, parameters.Values, ranText, DateTimeOffset.Now);
         _run = run;
         return run;
     }
 
-    private async Task RunCoreAsync(IReadOnlyList<SqlStatement> statements, BsonDocument? parameters)
+    private async Task RunCoreAsync(IReadOnlyList<SqlStatement> statements, BsonDocument? parameters, string ranText, DateTimeOffset ranAt)
     {
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
         _stopRun = stop;
@@ -502,6 +725,14 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
                     {
                         ErrorLocation = location;
                     }
+
+                    // The run checks its token right after this. DisposeAsync's synchronous
+                    // Cancel() has already cancelled stop before it returns, so this matters only
+                    // if DisposeAsync runs off the UI thread and the linked token hasn't caught up.
+                    if (_closing.IsCancellationRequested)
+                    {
+                        stop.Cancel();
+                    }
                 },
                 stop.Token,
                 parameters);
@@ -512,6 +743,18 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
                 _ when results.Count < total => NotRunText(results.Count, total),
                 _ => total == 1 ? "Ran 1 statement" : $"Ran {Format(total)} statements",
             };
+
+            if (results.Any(result => SqlCompletionSource.MayChangeCollections(result.Statement)))
+            {
+                Completions.ClearFields();
+                _ = LoadCollectionsAsync();
+            }
+
+            // Once per run, as it was typed, when a statement of it ran; never the parameters.
+            if (results.Count > 0)
+            {
+                _ = History.RecordAsync(ranText, results.Any(result => result.IsError), ranAt);
+            }
         }
         finally
         {
@@ -552,6 +795,51 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         var left = total - ran;
         var notRun = left == 1 ? "1 statement did not run" : $"{Format(left)} statements did not run";
         return ran == 0 ? $"Stopped before statement 1 of {Format(total)}. {notRun}" : $"Stopped after statement {Format(ran)} of {Format(total)}. {notRun}";
+    }
+
+    private async Task LoadCollectionsCoreAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            GetRunner();
+            if (Worker is not { } worker)
+            {
+                return;
+            }
+
+            var collections = await SqlCompletionSource.LoadAsync(worker);
+            if (!_disposed)
+            {
+                Completions.SetCollections(collections);
+            }
+        }
+        catch (Exception)
+        {
+            // Completion only helps typing: without a fresh list it offers the last one.
+        }
+    }
+
+    /// <summary>Samples a collection's fields on the tab's worker; with no worker, or when that fails, it has none.</summary>
+    private async Task<SqlFieldSample> SampleFieldsAsync(string collection)
+    {
+        if (_disposed || Worker is not { } worker)
+        {
+            return SqlFieldSample.Empty;
+        }
+
+        try
+        {
+            return await SqlCompletionSource.SampleAsync(worker, collection);
+        }
+        catch (Exception)
+        {
+            return SqlFieldSample.Empty;
+        }
     }
 
     private static string Format(int number) => number.ToString("N0", CultureInfo.InvariantCulture);

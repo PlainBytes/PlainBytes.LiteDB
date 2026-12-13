@@ -182,8 +182,7 @@ internal static class SqlTokenizer
         }
     }
 
-    private static bool IsWordChar(char c, bool first) =>
-        first ? char.IsLetter(c) || c is '_' or '$' : char.IsLetterOrDigit(c) || c is '_' or '$';
+    private static bool IsWordChar(char c, bool first) => first ? SqlLanguage.IsWordStart(c) : SqlLanguage.IsWordPart(c);
 
     private sealed class Reader(string text)
     {

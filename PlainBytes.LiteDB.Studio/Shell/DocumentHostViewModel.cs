@@ -49,6 +49,7 @@ public sealed partial class DocumentHostViewModel : ObservableObject
 
         if (document is ICloseGuard guard && !await guard.CanCloseAsync())
         {
+            guard.CloseCancelled();
             return false;
         }
 
@@ -99,18 +100,71 @@ public sealed partial class DocumentHostViewModel : ObservableObject
         }
     }
 
-    /// <summary>Asks every open document that guards its closing; false as soon as one refuses.</summary>
+    /// <summary>
+    /// Asks every open document that guards its closing, in tab order; false as soon as one
+    /// refuses. While a guard waits, such as on a question, the window stays live, so a document
+    /// may change or open meanwhile. So the documents are asked again, pass after pass, until a
+    /// pass in which every guard answered at once, without waiting, and the open documents stayed
+    /// the same. When one refuses, every guard is told the close was cancelled. A guard with nothing to ask answers at once, so a guard that waited may have
+    /// asked; asking it again lets it ask about what changed since, and a guard that remembers its
+    /// answer for an unchanged document answers at once the next time.
+    /// </summary>
     public async Task<bool> CanCloseAllAsync()
     {
-        foreach (var guard in Documents.OfType<ICloseGuard>().ToList())
+        var agreed = false;
+        try
         {
-            if (!await guard.CanCloseAsync())
+            agreed = await AskAllUntilSettledAsync();
+            return agreed;
+        }
+        finally
+        {
+            // A refusal or a guard that threw stops the close: the others forget what they agreed to.
+            if (!agreed)
             {
-                return false;
+                CloseCancelled(Documents);
             }
         }
+    }
 
-        return true;
+    private async Task<bool> AskAllUntilSettledAsync()
+    {
+        while (true)
+        {
+            var documents = Documents.ToList();
+            var waited = false;
+            foreach (var guard in documents.OfType<ICloseGuard>())
+            {
+                // Closed meanwhile, such as with its database.
+                if (!Documents.Contains((IDocument)guard))
+                {
+                    continue;
+                }
+
+                var asking = guard.CanCloseAsync();
+                waited |= !asking.IsCompleted;
+                if (!await asking)
+                {
+                    return false;
+                }
+            }
+
+            if (!waited && Documents.SequenceEqual(documents))
+            {
+                return true;
+            }
+        }
+    }
+
+    /// <summary>Tells every guard among the documents that the close they were asked about was cancelled.</summary>
+    public static void CloseCancelled(IEnumerable<IDocument> documents)
+    {
+        ArgumentNullException.ThrowIfNull(documents);
+
+        foreach (var guard in documents.OfType<ICloseGuard>().ToList())
+        {
+            guard.CloseCancelled();
+        }
     }
 
     [RelayCommand]

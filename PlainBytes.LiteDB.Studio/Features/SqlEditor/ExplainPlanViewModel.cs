@@ -23,11 +23,18 @@ public sealed record ExplainPlanLine(int Depth, string Name, string Value)
 /// <summary>
 /// The plan of an EXPLAIN statement as an indented tree, a line per key: the collection, the
 /// index LiteDB picked and its cost, the filters, the order, the fields it loads and the select.
-/// LiteDB returns the plan as one document; see <c>QueryPlan.GetExecutionPlan</c>. Shown by
+/// LiteDB returns the plan as one document; see <c>QueryPlan.GetExecutionPlan</c>. Its
+/// <c>snaphost</c> key, so spelled by the engine, shows as <see cref="SnapshotName"/>. Shown by
 /// <see cref="ExplainPlanView"/>.
 /// </summary>
 public sealed class ExplainPlanViewModel
 {
+    /// <summary>How the plan's <c>snaphost</c> key shows: whether the query reads or writes.</summary>
+    public const string SnapshotName = "snapshot";
+
+    /// <summary>The engine's own spelling of the key, kept so the file format and the engine stay as they are.</summary>
+    private const string EngineSnapshotName = "snaphost";
+
     /// <param name="plans">The documents the EXPLAIN returned, one plan each.</param>
     public ExplainPlanViewModel(IReadOnlyList<BsonDocument> plans)
     {
@@ -38,12 +45,12 @@ public sealed class ExplainPlanViewModel
         {
             if (plans.Count == 1)
             {
-                AddKeys(lines, plans[index], 0);
+                AddPlanKeys(lines, plans[index], 0);
                 continue;
             }
 
             lines.Add(new ExplainPlanLine(0, $"Plan {index + 1}", string.Empty));
-            AddKeys(lines, plans[index], 1);
+            AddPlanKeys(lines, plans[index], 1);
         }
 
         Lines = lines;
@@ -60,6 +67,15 @@ public sealed class ExplainPlanViewModel
         result is { Statement.Command: SqlCommand.Explain, Kind: StatementResultKind.Documents, Values.Count: > 0 }
             ? new ExplainPlanViewModel(result.Values.Select(value => value.AsDocument).ToList())
             : null;
+
+    /// <summary>The plan's own keys, with the engine's misspelt one spelt right.</summary>
+    private static void AddPlanKeys(List<ExplainPlanLine> lines, BsonDocument plan, int depth)
+    {
+        foreach (var (key, value) in plan)
+        {
+            Add(lines, key == EngineSnapshotName ? SnapshotName : key, value, depth);
+        }
+    }
 
     private static void AddKeys(List<ExplainPlanLine> lines, BsonDocument document, int depth)
     {
