@@ -71,10 +71,10 @@ public sealed class TransferRunnerTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("SELECT into FROM orders")]
-    [InlineData("SELECT a, into FROM orders")]
+    [InlineData("SELECT x.into FROM orders")]
+    [InlineData("SELECT a, $.into FROM orders")]
     [InlineData("SELECT $.into FROM orders")]
-    [InlineData("SELECT a AS into FROM orders")]
+    [InlineData("SELECT $.a.into FROM orders")]
     [InlineData("SELECT $ FROM orders WHERE $.into = 'INTO'")]
     public void An_export_query_may_name_a_field_into(string sql)
     {
@@ -88,7 +88,7 @@ public sealed class TransferRunnerTests : IAsyncLifetime
         var filename = _folder.File("into.json");
         var runner = new TransferRunner(_database);
 
-        await runner.ExportAsync(ExportSource.FromQuery("SELECT into, a AS into FROM source"), filename, Json);
+        await runner.ExportAsync(ExportSource.FromQuery("SELECT $.into, a AS into1 FROM source"), filename, Json);
         await runner.ImportAsync(filename, "copy", Json);
 
         var copy = (await All("copy")).Single();
@@ -302,7 +302,7 @@ public sealed class TransferRunnerTests : IAsyncLifetime
     {
         var source = () => ExportSource.FromQuery("SELECT a into FROM orders");
 
-        source.Should().Throw<ArgumentException>().WithMessage("*can't be told apart from the keyword*$.into*AS*");
+        source.Should().Throw<ArgumentException>().WithMessage("*can't be told apart from the keyword*$.into*");
     }
 
     [Fact]

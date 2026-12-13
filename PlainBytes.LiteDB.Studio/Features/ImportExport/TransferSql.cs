@@ -1,5 +1,6 @@
 using System.Globalization;
 using PlainBytes.LiteDB.Studio.Features.SqlEditor;
+using PlainBytes.LiteDB.Studio.Services;
 using Json = System.Text.Json.JsonSerializer;
 
 namespace PlainBytes.LiteDB.Studio.Features.ImportExport;
@@ -14,63 +15,38 @@ public abstract record ExportSource
     /// <summary>Every document of a collection.</summary>
     public static ExportSource FromCollection(string name) => new Collection(SqlLanguage.Collection(name));
 
+    /// <summary>Why an export query is refused when it is not exactly one SELECT statement.</summary>
+    public const string NotOneSelectMessage = "An export query must be one SELECT statement.";
+
+    /// <summary>Why an export query is refused when it names <c>$query</c>.</summary>
+    public const string NestedQueryMessage = "An export query can't use $query, which can run any command.";
+
+    /// <summary>Why an export query is refused when it has an INTO outside a path such as <c>$.into</c>.</summary>
+    public const string IntoMessage =
+        "An export query can't use SELECT … INTO. A field named into can't be told apart from the keyword here: write it as $.into.";
+
     /// <summary>
     /// The documents of one SELECT statement, which runs through the engine's experimental
-    /// <c>$query</c>, so it has no row limit. A <c>;</c> at its end is dropped.
+    /// <c>$query</c>, so it has no row limit. A <c>;</c> at its end is dropped. The SQL is checked
+    /// with <see cref="ReadOnlySql.Check"/>.
     /// </summary>
     /// <exception cref="ArgumentException">
-    /// The SQL is not exactly one SELECT, it is a SELECT … INTO, which writes, or it names
-    /// <c>$query</c>, which runs any command, writes included.
+    /// The SQL is not exactly one SELECT, it names <c>$query</c>, which runs any command, writes
+    /// included, or it has an INTO that may be the keyword of SELECT … INTO, which writes.
     /// </exception>
     public static ExportSource FromQuery(string sql)
     {
         ArgumentNullException.ThrowIfNull(sql);
 
-        var script = SqlScript.Split(sql);
-        if (script.Statements is not [{ Command: SqlCommand.Select } statement])
+        var result = ReadOnlySql.Check(sql);
+        return result.Refusal switch
         {
-            throw new ArgumentException("An export query must be one SELECT statement.", nameof(sql));
-        }
-
-        var tokens = SqlTokenizer.Read(statement.Text).ToList();
-        if (tokens.Any(token => IsWord(token, "$query")))
-        {
-            throw new ArgumentException("An export query can't use $query, which can run any command.", nameof(sql));
-        }
-
-        for (var index = 1; index < tokens.Count; index++)
-        {
-            if (IsWord(tokens[index], "INTO") && EndsExpression(tokens, index - 1))
-            {
-                throw new ArgumentException(
-                    "An export query can't use SELECT … INTO. A field named into can't be told apart from the keyword here: write it as $.into, or put AS before it when it is an alias.",
-                    nameof(sql));
-            }
-        }
-
-        var end = tokens.LastOrDefault(token => token.Kind is not (SqlTokenKind.EndOfText or SqlTokenKind.SemiColon)).End;
-        return new Query(statement.Text[..end]);
-    }
-
-    private static bool IsWord(SqlToken token, string word) =>
-        token.Kind == SqlTokenKind.Word && string.Equals(token.Value, word, StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Whether the token can end a SELECT field, so an INTO after it is read as the keyword, as
-    /// LiteDB reads it. After SELECT, AS, a dot, a comma, an opening bracket or an operator, INTO is
-    /// a field or alias name. When unsure, it counts as the keyword, so the query is refused.
-    /// </summary>
-    private static bool EndsExpression(List<SqlToken> tokens, int index)
-    {
-        var token = tokens[index];
-        if (index == 0 || IsWord(token, "AS"))
-        {
-            return false;
-        }
-
-        return token.Kind != SqlTokenKind.Other
-            || token.Value is ")" or "]" or "}" or "*" or "$"
-            || char.IsDigit(token.Value[0]);
+            ReadOnlySqlRefusal.None => new Query(result.Select!),
+            ReadOnlySqlRefusal.NestedQuery => throw new ArgumentException(NestedQueryMessage, nameof(sql)),
+            ReadOnlySqlRefusal.Into => throw new ArgumentException(IntoMessage, nameof(sql)),
+            // NotOneSelect, and any reason added later: what isn't known to read is not run.
+            _ => throw new ArgumentException(NotOneSelectMessage, nameof(sql)),
+        };
     }
 
     /// <summary>A collection, by a name SQL can write.</summary>

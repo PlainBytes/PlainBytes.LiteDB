@@ -153,6 +153,36 @@ public sealed class ExportQueryTests : IAsyncLifetime
         (await _database.Worker.RunAsync(database => database.GetCollection("many").Count())).Should().Be(2500);
     }
 
+    [Theory]
+    [MemberData(nameof(ReadOnlySqlTests.Bypasses), MemberType = typeof(ReadOnlySqlTests))]
+    public async Task Every_bypass_is_refused_in_words_and_writes_nothing(string sql, ReadOnlySqlRefusal refusal)
+    {
+        var files = Files();
+        var viewModel = Query(ReadOnlySqlTests.WithVictimFile(sql, _folder.File("victim.json")));
+        viewModel.Filename = _folder.File("refused.json");
+
+        await viewModel.ExportCommand.ExecuteAsync(null);
+
+        // Empty SQL is asked for before it is checked.
+        viewModel.Error.Should().Be(string.IsNullOrWhiteSpace(sql) ? ExportViewModel.NoSqlMessage : Message(refusal));
+        (await _database.Worker.RunAsync(database => database.GetCollection("many").Count())).Should().Be(2500);
+        (await _database.GetCollectionsAsync()).User.Should().Equal("many");
+        Files().Should().Equal(files);
+    }
+
+    [Theory]
+    [MemberData(nameof(ReadOnlySqlTests.NowRefused), MemberType = typeof(ReadOnlySqlTests))]
+    public async Task A_field_named_into_outside_a_path_is_refused_with_the_into_message(string sql)
+    {
+        var viewModel = Query(sql);
+        viewModel.Filename = _folder.File("refused.json");
+
+        await viewModel.ExportCommand.ExecuteAsync(null);
+
+        viewModel.Error.Should().Be(ExportSource.IntoMessage).And.Contain("$.into");
+        File.Exists(_folder.File("refused.json")).Should().BeFalse();
+    }
+
     [Fact]
     public async Task An_empty_query_asks_for_one()
     {
@@ -190,6 +220,17 @@ public sealed class ExportQueryTests : IAsyncLifetime
             collection.Close();
         }
     }
+
+    private static string Message(ReadOnlySqlRefusal refusal) => refusal switch
+    {
+        ReadOnlySqlRefusal.NotOneSelect => ExportSource.NotOneSelectMessage,
+        ReadOnlySqlRefusal.NestedQuery => ExportSource.NestedQueryMessage,
+        ReadOnlySqlRefusal.Into => ExportSource.IntoMessage,
+        _ => throw new ArgumentOutOfRangeException(nameof(refusal)),
+    };
+
+    private List<string> Files() =>
+        [.. Directory.GetFiles(Path.GetDirectoryName(_folder.File("x"))!).Select(file => Path.GetFileName(file)).Order(StringComparer.Ordinal)];
 
     private ExportViewModel Query(string sql) => ExportViewModel.ForQuery(_database, sql, _picker, _dialogs.ConfirmAsync);
 
