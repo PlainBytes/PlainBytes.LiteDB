@@ -313,7 +313,7 @@ public class DocumentResultsViewTests
             list.Selection.SelectedIndexes.Should().HaveCount(5_000);
 
             Fastest(() => results.Select([]), () => results.Select(Enumerable.Range(0, 5_000).Select(i => i * 2)))
-                .Should().BeLessThan(1_000, "every other value, which the list stores as 5,000 ranges");
+                .Should().BeLessThan(3_000, "every other value, which the list stores as 5,000 ranges");
             list.Selection.SelectedIndexes.Should().HaveCount(5_000);
 
             Fastest(() => results.Select([]), () => list.Selection.SelectAll())

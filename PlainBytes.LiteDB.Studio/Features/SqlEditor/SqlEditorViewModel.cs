@@ -312,7 +312,9 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         OnPropertyChanged(nameof(CanRun));
         try
         {
-            await _closing.CancelAsync();
+            // Not CancelAsync: that cancels the run's linked token later, on the thread pool, and a
+            // statement that finishes meanwhile would start the next one.
+            _closing.Cancel();
 
             if (_run is { } run)
             {
@@ -501,6 +503,13 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
                     if (result.ErrorLocation is { } location)
                     {
                         ErrorLocation = location;
+                    }
+
+                    // The run checks its token right after this. A closing tab stops it here
+                    // too, whether or not the linked token has caught up.
+                    if (_closing.IsCancellationRequested)
+                    {
+                        stop.Cancel();
                     }
                 },
                 stop.Token,
