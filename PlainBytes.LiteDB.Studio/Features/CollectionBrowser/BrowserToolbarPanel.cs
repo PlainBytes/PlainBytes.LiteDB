@@ -70,6 +70,9 @@ public sealed class BrowserToolbarPanel : Panel
     /// <summary>The least width the two-row layout needs, as of the last measure.</summary>
     public double TwoRowsWidth { get; private set; }
 
+    // The width the last measure shared the boxes from, which the arrange shares them from too.
+    private double _measuredWidth = double.PositiveInfinity;
+
     private Control? SwitchItem => Shown(0);
 
     private Control? FilterItem => Shown(1);
@@ -101,7 +104,8 @@ public sealed class BrowserToolbarPanel : Panel
             : TwoRowsWidth <= width ? BrowserToolbarLayout.TwoRows
             : BrowserToolbarLayout.Stacked;
 
-        var rows = Rows(double.IsInfinity(width) ? OneRowWidth : width);
+        _measuredWidth = double.IsInfinity(width) ? OneRowWidth : width;
+        var rows = Rows(_measuredWidth);
         foreach (var (item, itemWidth) in rows.SelectMany(row => row))
         {
             if (item == filter || item == sort)
@@ -121,8 +125,10 @@ public sealed class BrowserToolbarPanel : Panel
             Children[index].Arrange(default);
         }
 
+        // Never wider than the measure shared: an arrange width rounded up by a fraction of a
+        // pixel would otherwise widen the boxes past the room they were measured in.
         var top = 0.0;
-        foreach (var row in Rows(finalSize.Width))
+        foreach (var row in Rows(Math.Min(finalSize.Width, _measuredWidth)))
         {
             var height = RowHeight(row);
             var left = 0.0;

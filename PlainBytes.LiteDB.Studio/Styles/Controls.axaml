@@ -12,6 +12,8 @@
             <ResourceDictionary.MergedDictionaries>
                 <!-- The Button and ToggleButton themes. -->
                 <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Buttons.axaml" />
+                <!-- The CheckBox and RadioButton themes. Segments keep their own template, below. -->
+                <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Choices.axaml" />
             </ResourceDictionary.MergedDictionaries>
             <!-- Fluent reads these for its control templates. -->
             <CornerRadius x:Key="ControlCornerRadius">0</CornerRadius>
