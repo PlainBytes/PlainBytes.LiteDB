@@ -14,7 +14,9 @@ namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 /// statements on the tab's own worker, so each tab has its own transaction, and closing the tab
 /// with one open asks first. A shared connection refuses them. Every statement of a run binds the
 /// parameters typed as JSON under the editor. A result shows as a grid, JSON, text or, for an
-/// EXPLAIN, a plan. Use it on the UI thread; only its worker touches the database.
+/// EXPLAIN, a plan. Its completion offers the database's committed collections, which it loads
+/// on its worker when it opens and after a run that may change them. Use it on the UI thread; only its
+/// worker touches the database.
 /// </summary>
 public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, IDatabaseDocument, ICloseGuard, IAsyncDisposable
 {
@@ -86,6 +88,8 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
                 OnResultViewChanged();
             }
         };
+
+        _ = LoadCollectionsAsync();
     }
 
     public DatabaseService Database { get; }
@@ -120,9 +124,10 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     public int SelectionLength { get; set; }
 
     /// <summary>
-    /// The worker the statements run on, or null before the first run. On a direct connection the
-    /// tab starts its own, so its transactions stay on one thread; on a shared connection it is the
-    /// database's <see cref="DatabaseService.Worker"/>. Null again once the tab is disposed.
+    /// The worker the statements run on and the collections load on, started with the tab, or null
+    /// when the database could not give one. On a direct connection the tab starts its own, so its
+    /// transactions stay on one thread; on a shared connection it is the database's
+    /// <see cref="DatabaseService.Worker"/>. Null again once the tab is disposed.
     /// </summary>
     public DatabaseWorker? Worker { get; private set; }
 
@@ -224,6 +229,23 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     /// </summary>
     [ObservableProperty]
     public partial SqlErrorLocation? ErrorLocation { get; private set; }
+
+    /// <summary>The words the editor's completion offers, with the database's collections.</summary>
+    public SqlCompletionSource Completions { get; } = new();
+
+    /// <summary>The last load of the collections, done when it has finished.</summary>
+    public Task LoadingCollections { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// Loads the collections for <see cref="Completions"/> again on the tab's worker, after what
+    /// is queued there. If the load fails, the completion keeps the collections it had.
+    /// </summary>
+    public Task LoadCollectionsAsync()
+    {
+        var load = LoadCollectionsCoreAsync();
+        LoadingCollections = load;
+        return load;
+    }
 
     /// <summary>Takes the current text as saved.</summary>
     public void MarkSaved()
@@ -522,6 +544,11 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
                 _ when results.Count < total => NotRunText(results.Count, total),
                 _ => total == 1 ? "Ran 1 statement" : $"Ran {Format(total)} statements",
             };
+
+            if (results.Any(result => SqlCompletionSource.MayChangeCollections(result.Statement)))
+            {
+                _ = LoadCollectionsAsync();
+            }
         }
         finally
         {
@@ -562,6 +589,33 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         var left = total - ran;
         var notRun = left == 1 ? "1 statement did not run" : $"{Format(left)} statements did not run";
         return ran == 0 ? $"Stopped before statement 1 of {Format(total)}. {notRun}" : $"Stopped after statement {Format(ran)} of {Format(total)}. {notRun}";
+    }
+
+    private async Task LoadCollectionsCoreAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        try
+        {
+            GetRunner();
+            if (Worker is not { } worker)
+            {
+                return;
+            }
+
+            var collections = await SqlCompletionSource.LoadAsync(worker);
+            if (!_disposed)
+            {
+                Completions.SetCollections(collections);
+            }
+        }
+        catch (Exception)
+        {
+            // Completion only helps typing: without a fresh list it offers the last one.
+        }
     }
 
     private static string Format(int number) => number.ToString("N0", CultureInfo.InvariantCulture);

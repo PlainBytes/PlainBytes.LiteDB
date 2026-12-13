@@ -230,41 +230,184 @@ public sealed class SqlCompletionViewTests : IDisposable
         }
     }
 
-    [Theory]
-    [InlineData("SELECT 'abc", 9, true)]
-    [InlineData("SELECT 'abc'", 12, false)]
-    [InlineData("SELECT 'abc'", 7, false)]
-    [InlineData("SELECT \"a b\" x", 10, true)]
-    [InlineData("SELECT 1 -- a", 13, true)]
-    [InlineData("SELECT 1 -- a\n", 14, false)]
-    [InlineData("SELECT 1 -- a\nFROM x", 18, false)]
-    [InlineData("SELECT 1 - 2", 12, false)]
-    [InlineData("SEL", 3, false)]
-    [InlineData("", 0, false)]
-    public void Strings_and_comments_are_read_as_the_tokenizer_reads_them(string text, int caret, bool inside) =>
-        SqlCompletion.IsInStringOrComment(text, caret).Should().Be(inside);
-
-    [Fact]
-    public void The_words_of_a_prefix_are_keywords_then_functions_in_any_case()
+    [AvaloniaFact]
+    public async Task A_space_after_FROM_offers_exactly_the_collections_and_the_picked_one_runs()
     {
-        SqlCompletion.For("sel").Select(item => item.Text).Should().Equal("SELECT");
-        SqlCompletion.For("co").Select(item => (item.Text, item.Kind)).Should().Equal(
-            ("COLLECTION", SqlCompletionKind.Keyword),
-            ("COMMIT", SqlCompletionKind.Keyword),
-            ("COALESCE", SqlCompletionKind.Function),
-            ("CONCAT", SqlCompletionKind.Function),
-            ("COUNT", SqlCompletionKind.Function));
-        SqlCompletion.For("$x").Should().BeEmpty();
-        SqlCompletion.WordStart("SELECT ab", 9).Should().Be(7);
-        SqlCompletion.WordStart("SELECT ", 7).Should().Be(7);
+        var (shell, window) = await ShowAsync();
+        try
+        {
+            var (query, view) = OpenQuery(shell, window, string.Empty);
+            await query.LoadingCollections;
+            var collections = await query.Database.GetCollectionsAsync();
+            view.TextArea.Focus();
+
+            window.KeyTextInput("SELECT * FROM ");
+            Dispatcher.UIThread.RunJobs();
+
+            var completion = view.Completion.Should().NotBeNull().And.Subject.As<CompletionWindow>();
+            completion.StartOffset.Should().Be("SELECT * FROM ".Length);
+            Words(completion).Should().Equal(collections.User.Concat(collections.System));
+            collections.User.Should().Equal("café_2", "orders");
+            collections.System.Should().Contain("$cols");
+
+            Press(window, Key.Enter);
+            view.Editor.Text.Should().Be("SELECT * FROM café_2");
+
+            await query.RunAsync();
+            query.StatementResults.Should().ContainSingle().Which.IsError.Should().BeFalse("the engine reads the name as it was written");
+        }
+        finally
+        {
+            _view?.Completion?.Close();
+            window.Close();
+            await shell.ShutdownAsync();
+        }
     }
+
+    [AvaloniaFact]
+    public async Task A_dollar_after_FROM_offers_the_system_collections_and_an_at_sign_nothing()
+    {
+        var (shell, window) = await ShowAsync();
+        try
+        {
+            var (query, view) = OpenQuery(shell, window, "SELECT * FROM ");
+            await query.LoadingCollections;
+            var collections = await query.Database.GetCollectionsAsync();
+            view.TextArea.Focus();
+            view.Editor.CaretOffset = view.Editor.Document.TextLength;
+
+            window.KeyTextInput("$");
+            Dispatcher.UIThread.RunJobs();
+
+            var completion = view.Completion.Should().NotBeNull().And.Subject.As<CompletionWindow>();
+            Words(completion).Should().Equal(collections.System);
+            window.KeyTextInput("c");
+            window.KeyTextInput("o");
+            Dispatcher.UIThread.RunJobs();
+            Press(window, Key.Tab);
+            view.Editor.Text.Should().Be("SELECT * FROM $cols");
+
+            query.Text = "UPDATE ";
+            Dispatcher.UIThread.RunJobs();
+            view.Editor.CaretOffset = view.Editor.Document.TextLength;
+            window.KeyTextInput("@");
+            window.KeyTextInput("o");
+            Dispatcher.UIThread.RunJobs();
+            view.Completion.Should().BeNull("a parameter follows the @");
+            Press(window, Key.Space, RawInputModifiers.Control);
+            view.Completion.Should().BeNull();
+        }
+        finally
+        {
+            _view?.Completion?.Close();
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Collections_load_on_the_tabs_worker_and_again_after_a_write()
+    {
+        var (shell, window) = await ShowAsync();
+        var gate = new ManualResetEventSlim();
+        try
+        {
+            var (query, _) = OpenQuery(shell, window, "INSERT INTO fresh VALUES {a: 1};");
+            await query.LoadingCollections;
+            Names(query).Should().Contain("orders").And.NotContain("fresh");
+
+            // Held on the tab's worker, a load waits and leaves the UI thread free.
+            _ = query.Worker!.RunAsync(gate.Wait);
+            await query.Database.Worker.RunAsync(database => database.GetCollection("other").Insert(new BsonDocument { ["a"] = 1 }));
+            var loading = query.LoadCollectionsAsync();
+            Dispatcher.UIThread.RunJobs();
+            loading.IsCompleted.Should().BeFalse();
+            Names(query).Should().NotContain("other");
+            gate.Set();
+            await loading;
+            Names(query).Should().Contain("other");
+
+            await query.RunAsync();
+            await query.LoadingCollections;
+            Names(query).Should().Contain("fresh", "the INSERT created it");
+        }
+        finally
+        {
+            gate.Set();
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_collections_are_the_committed_ones_not_those_of_an_open_transaction()
+    {
+        var (shell, window) = await ShowAsync();
+        try
+        {
+            var (query, _) = OpenQuery(shell, window, "BEGIN;\nINSERT INTO fresh VALUES {a: 1};");
+            query.Database.Options.Connection.Should().Be(ConnectionType.Direct);
+            await query.LoadingCollections;
+
+            await query.RunAsync();
+            await query.LoadingCollections;
+            query.IsInTransaction.Should().BeTrue();
+            Names(query).Should().NotContain("fresh", "$cols reads the header, which the create reaches on commit");
+
+            query.Text = "COMMIT;";
+            await query.RunAsync();
+            await query.LoadingCollections;
+            Names(query).Should().Contain("fresh");
+
+            query.Text = "BEGIN;\nINSERT INTO other VALUES {a: 1};\nROLLBACK;";
+            await query.RunAsync();
+            await query.LoadingCollections;
+            query.IsInTransaction.Should().BeFalse();
+            Names(query).Should().NotContain("other");
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Thousands_of_collections_open_with_only_the_rows_in_view_built()
+    {
+        var (shell, window) = await ShowAsync();
+        try
+        {
+            var (query, view) = OpenQuery(shell, window, string.Empty);
+            await query.LoadingCollections;
+            var names = Enumerable.Range(0, 5000).Select(i => $"c{i:D4}").ToList();
+            query.Completions.SetCollections(SqlCompletionSource.Items(new DatabaseCollections(names, [])));
+            view.TextArea.Focus();
+
+            window.KeyTextInput("SELECT * FROM ");
+            Dispatcher.UIThread.RunJobs();
+
+            var completion = view.Completion.Should().NotBeNull().And.Subject.As<CompletionWindow>();
+            completion.CompletionList.CompletionData.Should().HaveCount(5000);
+            completion.CompletionList.ListBox!.GetRealizedContainers().Count().Should().BeInRange(1, 99);
+        }
+        finally
+        {
+            _view?.Completion?.Close();
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    private static IEnumerable<string> Names(SqlEditorViewModel query) =>
+        query.Completions.Collections.Select(item => item.Text);
 
     private static IEnumerable<string> Words(CompletionWindow completion) =>
         completion.CompletionList.CurrentList.Select(item => item.Text);
 
     private async Task<(MainWindowViewModel Shell, MainWindow Window)> ShowAsync()
     {
-        var file = _folder.CreateDatabase("orders.db", null, "orders");
+        var file = _folder.CreateDatabase("orders.db", null, "orders", "café_2");
         var shell = new MainWindowViewModel([new WorkspaceFeature(), new SqlEditorFeature()]);
         var window = new MainWindow { DataContext = shell, RequestedThemeVariant = ThemeVariant.Light };
         window.Show();

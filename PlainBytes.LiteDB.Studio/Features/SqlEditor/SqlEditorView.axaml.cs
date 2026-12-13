@@ -33,6 +33,9 @@ public partial class SqlEditorView : UserControl
     private CompletionWindow? _completion;
     private StyleInclude? _completionStyles;
 
+    /// <summary>The keywords and functions, while the view has no tab.</summary>
+    private static readonly SqlCompletionSource Fallback = new();
+
     public SqlEditorView()
     {
         InitializeComponent();
@@ -191,8 +194,9 @@ public partial class SqlEditorView : UserControl
     }
 
     /// <summary>
-    /// Opens the completion window when a typed character starts a word, and closes it when
-    /// nothing in it matches the word any more.
+    /// Opens the completion window when a typed character starts a word, or when a space follows
+    /// a word after which a collection comes, and closes it when nothing in it matches the word
+    /// any more.
     /// </summary>
     private void OnTextEntered(object? sender, TextInputEventArgs e)
     {
@@ -206,14 +210,24 @@ public partial class SqlEditorView : UserControl
             return;
         }
 
-        if (e.Text is not { Length: 1 } typed || !SqlCompletion.IsWordStart(typed[0]))
+        if (string.IsNullOrEmpty(e.Text))
+        {
+            return;
+        }
+
+        if (e.Text[^1] == ' ')
+        {
+            ShowCompletion(SqlCompletionPlace.Collections);
+            return;
+        }
+
+        if (e.Text.Length != 1 || !SqlCompletion.IsWordStart(e.Text[0]))
         {
             return;
         }
 
         var caret = SqlText.CaretOffset;
-        var document = SqlText.Document;
-        if (caret >= 2 && SqlCompletion.IsWordPart(document.GetCharAt(caret - 2)))
+        if (caret >= 2 && SqlCompletion.IsWordPart(SqlText.Document.GetCharAt(caret - 2)))
         {
             return;
         }
@@ -222,27 +236,21 @@ public partial class SqlEditorView : UserControl
     }
 
     /// <summary>
-    /// Opens the completion window on the word that ends at the caret, with the words that start
-    /// with it. Nothing opens inside a string or a comment, or when no word matches.
+    /// Opens the completion window on the word that ends at the caret, with what
+    /// <see cref="SqlCompletion.At"/> offers there that starts with it. Nothing opens where it
+    /// offers nothing, when nothing matches, or at another place than <paramref name="only"/>.
     /// </summary>
-    private void ShowCompletion()
+    private void ShowCompletion(SqlCompletionPlace? only = null)
     {
-        var text = SqlText.Document.Text;
         var caret = SqlText.CaretOffset;
-        if (SqlCompletion.IsInStringOrComment(text, caret))
+        if (SqlCompletion.At(SqlText.Document.GetText(0, caret), caret) is not { } context
+            || (only is { } place && context.Place != place))
         {
             return;
         }
 
-        var start = SqlCompletion.WordStart(text, caret);
-        // After @ comes a parameter and after . a field, neither a keyword nor a function.
-        if (start > 0 && text[start - 1] is '@' or '.')
-        {
-            return;
-        }
-
-        var prefix = text[start..caret];
-        var items = SqlCompletion.For(prefix);
+        var (start, prefix) = (context.Start, context.Prefix);
+        var items = (_viewModel?.Completions ?? Fallback).For(context.Place, prefix);
         if (items.Count == 0)
         {
             return;
@@ -255,6 +263,7 @@ public partial class SqlEditorView : UserControl
             EndOffset = caret,
             CloseWhenCaretAtBeginning = start < caret,
         };
+        // Many collections stay quick: the list box only builds the rows in view.
         foreach (var item in items)
         {
             completion.CompletionList.CompletionData.Add(item);
