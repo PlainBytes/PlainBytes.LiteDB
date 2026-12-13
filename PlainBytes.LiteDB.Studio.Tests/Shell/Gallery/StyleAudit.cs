@@ -49,7 +49,7 @@ public sealed class StyleAudit
     // The states of items the Lists gallery shows besides the selected ones.
     private static readonly string[] ListStates =
         ["hovered item", "hovered selected item", "hovered ComboBox item", "menu bar item", "hovered menu bar item", "open menu bar item", "hovered menu item", "selected tab",
-            "hovered column header", "focused selected item"];
+            "hovered column header", "focused selected item", "disabled menu item", "sorted column header"];
 
     private readonly ControlGallery _gallery;
     private readonly Window _window;
@@ -291,6 +291,12 @@ public sealed class StyleAudit
         {
             CheckHeight(input);
         }
+
+        // A disabled drop-down's text is muted, as disabled items' and buttons' is.
+        foreach (var combo in Placed<ComboBox>().Where(c => !c.IsEnabled))
+        {
+            ExpectText(combo, inkMuted, "InkMuted");
+        }
     }
 
     // A segment: checked fills with the accent and accent-paired text in every state; unchecked
@@ -510,7 +516,20 @@ public sealed class StyleAudit
             if (item is MenuItem menuItem)
             {
                 _shown.Add(menuItem.Parent is Menu ? (menuItem.IsSubMenuOpen ? "open menu bar item" : hovered ? "hovered menu bar item" : "menu bar item")
-                    : hovered ? "hovered menu item" : "menu item");
+                    : !menuItem.IsEnabled ? "disabled menu item" : hovered ? "hovered menu item" : "menu item");
+
+                // Menu text is ink, or muted when disabled.
+                var text = menuItem.IsEnabled ? ink : ThemeColor("InkMuted");
+                if (!IsColor(TextColorOf(menuItem), text))
+                {
+                    Report(item, $"{StateLabel}menu text {Describe(TextColorOf(menuItem))}, not {(menuItem.IsEnabled ? "Ink" : "InkMuted")}");
+                }
+
+                // An open menu bar item shows the hover tint.
+                if (menuItem is { Parent: Menu, IsSubMenuOpen: true } && !SelectionFills(item).Any(v => SameEffectiveColor(v, item, hover)))
+                {
+                    Report(item, $"{StateLabel}open, but no AccentHoverBrush fill");
+                }
             }
             else if (hovered)
             {
@@ -570,12 +589,19 @@ public sealed class StyleAudit
         foreach (var header in subjects.SelectMany(Visible).OfType<DataGridColumnHeader>().Distinct())
         {
             bool hovered = header.Classes.Contains(":pointerover") || header.Classes.Contains(":pressed");
+            if (Visible(header).Any(v => v is StyledElement { Name: "SortIcon" }))
+            {
+                _shown.Add("sorted column header");
+            }
+
             if (hovered)
             {
                 _shown.Add("hovered column header");
             }
 
-            foreach (var visual in Visible(header).Where(v => !IsTransparent(FillOf(v))))
+            // Glyphs, such as a sorted column's arrow, are not fills: only the header's panels and
+            // its separator rules are.
+            foreach (var visual in Visible(header).Where(v => v is Border or Panel or ContentPresenter or Rectangle && !IsTransparent(FillOf(v))))
             {
                 if (Math.Min(visual.Bounds.Width, visual.Bounds.Height) <= 1.01)
                 {
@@ -642,6 +668,94 @@ public sealed class StyleAudit
                 && !IsTransparent(FillOf(v)) && Math.Min(v.Bounds.Width, v.Bounds.Height) > 1.01)
             .ToList();
 
+    // Every glyph and icon in a popup, such as a chevron or a toggle's icon, stands out from what
+    // it is drawn on by at least 3:1.
+    private void CheckGlyphContrast(string name, Control root)
+    {
+        foreach (var glyph in Visible(root).Where(v => v is Avalonia.Controls.Shapes.Path or PathIcon))
+        {
+            if (GlyphColor(glyph) is not { } ink)
+            {
+                continue;
+            }
+
+            var backdrop = Backdrop(glyph);
+            var drawn = Blend(ink.Color, ink.Alpha * OpacityOf(glyph), backdrop);
+            var contrast = Contrast(drawn, backdrop);
+            if (contrast < 3)
+            {
+                Report(glyph, $"{StateLabel}{name}: glyph {ink.Color} on {backdrop}, contrast {contrast:0.0}:1, under 3:1");
+            }
+        }
+    }
+
+    // A glyph's colour: a shape's fill, or its stroke when it has no fill; an icon's foreground.
+    private static (Color Color, double Alpha)? GlyphColor(Visual glyph)
+    {
+        var brush = glyph switch
+        {
+            Shape shape => IsTransparent(shape.Fill) ? shape.Stroke : shape.Fill,
+            PathIcon icon => icon.Foreground,
+            _ => null,
+        };
+        return brush is ISolidColorBrush solid && !IsTransparent(solid)
+            ? (Color.FromRgb(solid.Color.R, solid.Color.G, solid.Color.B), solid.Color.A / 255.0 * solid.Opacity)
+            : null;
+    }
+
+    // The colour behind a visual: its ancestors' fills, translucent ones over the first opaque one
+    // or the window's background.
+    private static Color Backdrop(Visual visual)
+    {
+        var layers = new List<(Color Color, double Alpha)>();
+        var ground = Colors.White;
+        foreach (var ancestor in visual.GetVisualAncestors())
+        {
+            var brush = ancestor is TopLevel top ? top.Background : FillOf(ancestor);
+            if (brush is not ISolidColorBrush solid || IsTransparent(solid))
+            {
+                if (ancestor is TopLevel)
+                {
+                    break;
+                }
+
+                continue;
+            }
+
+            var color = Color.FromRgb(solid.Color.R, solid.Color.G, solid.Color.B);
+            var alpha = solid.Color.A / 255.0 * solid.Opacity * ancestor.Opacity;
+            if (alpha >= 0.999 || ancestor is TopLevel)
+            {
+                ground = color;
+                break;
+            }
+
+            layers.Add((color, alpha));
+        }
+
+        return Enumerable.Reverse(layers).Aggregate(ground, (under, layer) => Blend(layer.Color, layer.Alpha, under));
+    }
+
+    private static Color Blend(Color over, double alpha, Color under)
+    {
+        byte Mix(byte o, byte u) => (byte)Math.Round((o * alpha) + (u * (1 - alpha)));
+        return Color.FromRgb(Mix(over.R, under.R), Mix(over.G, under.G), Mix(over.B, under.B));
+    }
+
+    // The WCAG contrast ratio of two opaque colours.
+    private static double Contrast(Color a, Color b)
+    {
+        static double Channel(byte c)
+        {
+            var v = c / 255.0;
+            return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
+        }
+
+        static double Luminance(Color c) => (0.2126 * Channel(c.R)) + (0.7152 * Channel(c.G)) + (0.0722 * Channel(c.B));
+        var (light, dark) = (Math.Max(Luminance(a), Luminance(b)), Math.Min(Luminance(a), Luminance(b)));
+        return (light + 0.05) / (dark + 0.05);
+    }
+
     // Every popup stands on the surface with a 1px line edge, and asks for no shadow.
     private void CheckPopups()
     {
@@ -667,6 +781,22 @@ public sealed class StyleAudit
             {
                 ExpectFill(chrome, surface, $"{popup.Name}: Surface");
                 ExpectEdge(chrome, root, line, $"{popup.Name}: Line");
+            }
+
+            // A tooltip's text is ink on the surface.
+            if (root is ToolTip tip)
+            {
+                ExpectText(tip, ThemeColor("Ink"), $"{popup.Name}: Ink");
+            }
+
+            CheckGlyphContrast(popup.Name, root);
+
+            // The search panel's expander toggle shows the hover tint under the pointer or pressed.
+            if (_stage.State != GalleryState.Rest
+                && root.GetVisualDescendants().OfType<ToggleButton>().FirstOrDefault(t => t.Name == "Expander") is { IsEffectivelyVisible: true } expander
+                && !Visible(expander).Any(v => SameEffectiveColor(v, expander, ThemeBrush("AccentHoverBrush"))))
+            {
+                Report(expander, $"{StateLabel}{popup.Name}: no AccentHoverBrush fill");
             }
 
             if (root.GetLogicalAncestors().OfType<Popup>().FirstOrDefault() is { WindowManagerAddShadowHint: true })

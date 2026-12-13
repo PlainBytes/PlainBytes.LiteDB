@@ -47,6 +47,21 @@ public class StyleRulesTests
         }
     }
 
+    // Menus, drop-downs, tooltips and flyouts take Fluent's padding keys from the Space tokens.
+    [AvaloniaFact]
+    public void Popup_panels_take_their_padding_from_the_space_tokens()
+    {
+        var space1 = (double)Resource("Space1")!;
+        var space2 = (double)Resource("Space2")!;
+        var space3 = (double)Resource("Space3")!;
+
+        Resource("MenuFlyoutPresenterThemePadding").Should().Be(new Thickness(0, space1));
+        Resource("ComboBoxDropdownBorderPadding").Should().Be(new Thickness(0, space1));
+        Resource("AutoCompleteListPadding").Should().Be(new Thickness(0, space1));
+        Resource("ToolTipBorderThemePadding").Should().Be(new Thickness(space2, space1));
+        Resource("FlyoutContentThemePadding").Should().Be(new Thickness(space3));
+    }
+
     [AvaloniaFact]
     public void Controls_show_a_2px_accent_focus_ring()
     {

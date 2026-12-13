@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -49,6 +50,12 @@ public sealed class GalleryStage(string name, GalleryState state = GalleryState.
     private readonly List<GalleryPopup> _popups = [];
 
     public string Name { get; } = name;
+
+    /// <summary>
+    /// The render frames the stage settles for before its frame is taken. A stage with a
+    /// transition, such as a tooltip's fade-in, settles longer, so its frame shows the end of it.
+    /// </summary>
+    public int SettleFrames { get; init; } = 5;
 
     /// <summary>
     /// Hover and pressed stages force the :pointerover or :pressed pseudo-class on the family's
@@ -181,9 +188,9 @@ public sealed class ControlGallery
         return gallery;
     }
 
-    private GalleryStage Stage(string name, GalleryState state = GalleryState.Rest)
+    private GalleryStage Stage(string name, GalleryState state = GalleryState.Rest, int settleFrames = 5)
     {
-        var stage = new GalleryStage(name, state);
+        var stage = new GalleryStage(name, state) { SettleFrames = settleFrames };
         _stages.Add(stage);
         return stage;
     }
@@ -266,6 +273,7 @@ public sealed class ControlGallery
         Add("TextBox", new TextBox { Text = "customers", Width = 160 });
         Add("ComboBox", new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, SelectedIndex = 0, Width = 160 });
         Add("AutoCompleteBox", new AutoCompleteBox { ItemsSource = new[] { "en-US", "hu-HU" }, Width = 160 });
+        Add("DisabledComboBox", new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, SelectedIndex = 0, Width = 160, IsEnabled = false });
         AddPointerStages(() => Placed<Button>().Where(b => b is not CheckBox));
     }
 
@@ -297,10 +305,14 @@ public sealed class ControlGallery
         };
         tree.SelectedItem = selected;
         Add("TreeView", tree);
-        var grid = DataGridOf(selected: 1);
+        var grid = DataGridOf(selected: 1, sorted: true);
         Add("DataGrid", grid);
         Add("TabStrip", new TabStrip { ItemsSource = new[] { "Query 1", "customers" }, SelectedIndex = 0 });
-        var file = new MenuItem { Header = "File", ItemsSource = new object[] { new MenuItem { Header = "Open" }, new MenuItem { Header = "Close" } } };
+        var file = new MenuItem
+        {
+            Header = "File",
+            ItemsSource = new object[] { new MenuItem { Header = "Open" }, new MenuItem { Header = "Close" }, new MenuItem { Header = "Save", IsEnabled = false } },
+        };
         Add("Menu", new Menu { ItemsSource = new[] { file } });
 
         // The tabs have no hover rule: only the items of lists, the tree, the grid and the menu bar,
@@ -334,6 +346,7 @@ public sealed class ControlGallery
                 file.Close();
             });
         menu.Shows("menu item", () => Container(file, 0).FirstOrDefault());
+        menu.Shows("disabled menu item", () => Container(file, 2).FirstOrDefault());
 
         AddCompletion(Stage("completion"));
     }
@@ -346,7 +359,8 @@ public sealed class ControlGallery
     // while a menu is open, and the other two close when focus moves elsewhere.
     private void AddPopups()
     {
-        var tip = Stage("tooltip");
+        // Fluent fades a tooltip in, so the stage settles until it is opaque.
+        var tip = Stage("tooltip", settleFrames: 60);
         var tipped = new Button { Content = "Tip", [ToolTip.TipProperty] = "Close tab" };
         Show("ToolTipTarget", tipped);
         tip.Opens(() => ToolTip.SetIsOpen(tipped, true), () => ToolTip.SetIsOpen(tipped, false));
@@ -360,7 +374,8 @@ public sealed class ControlGallery
         context.Items.Add(new MenuItem { Header = "Drop" });
 
         var menus = Stage("menus");
-        var search = Editor("SELECT * FROM customers");
+        // Wide and tall enough that the search panel, its replace row and its buttons all show.
+        var search = Editor("SELECT * FROM customers", width: 480, height: 150);
         Show("SearchPanel", search);
         menus.Opens(
             () =>
@@ -371,6 +386,7 @@ public sealed class ControlGallery
             () => search.SearchPanel.Close());
         menus.Shows("SearchPanel", () => search.SearchPanel);
 
+        AddSearchStages(search);
         AddComboBoxDropDown(menus, selectedIndex: 0);
 
         var submenu = new MenuItem { Header = "Recent", ItemsSource = new[] { new MenuItem { Header = "orders.db" } } };
@@ -451,6 +467,49 @@ public sealed class ControlGallery
         _subjects.Add(rowSplitter);
     }
 
+    // The search panel with its replace row open and Match case on, at rest, hovered and pressed,
+    // and with the replace row closed, hovered: its expander toggle, checked and not, and its
+    // other buttons in each state.
+    private void AddSearchStages(TextEditor search)
+    {
+        IEnumerable<Control> Buttons() => search.SearchPanel.GetVisualDescendants().OfType<Button>();
+        foreach (var (name, replace, state, pseudoClass) in new[]
+        {
+            ("search-replace", true, GalleryState.Rest, (string?)null),
+            ("search-replace-hover", true, GalleryState.Hover, ":pointerover"),
+            ("search-replace-pressed", true, GalleryState.Pressed, ":pressed"),
+            ("search-hover", false, GalleryState.Hover, ":pointerover"),
+        })
+        {
+            var stage = Stage(name, state);
+            stage.Opens(
+                () =>
+                {
+                    search.SearchPanel.SearchPattern = "customers";
+                    search.SearchPanel.Open();
+                    search.SearchPanel.IsReplaceMode = replace;
+                    search.SearchPanel.MatchCase = replace;
+                    Dispatcher.UIThread.RunJobs();
+                    if (pseudoClass is not null)
+                    {
+                        Force(Buttons(), pseudoClass, true);
+                    }
+                },
+                () =>
+                {
+                    if (pseudoClass is not null)
+                    {
+                        Force(Buttons(), pseudoClass, false);
+                    }
+
+                    search.SearchPanel.MatchCase = false;
+                    search.SearchPanel.IsReplaceMode = false;
+                    search.SearchPanel.Close();
+                });
+            stage.Shows("SearchPanel", () => search.SearchPanel);
+        }
+    }
+
     private ComboBox AddComboBoxDropDown(GalleryStage stage, int selectedIndex)
     {
         var combo = new ComboBox { ItemsSource = new[] { "Shared", "Direct", "Read only" }, SelectedIndex = selectedIndex, Width = 160 };
@@ -491,9 +550,9 @@ public sealed class ControlGallery
         }
     }
 
-    private static TextEditor Editor(string text)
+    private static TextEditor Editor(string text, double width = 260, double height = 120)
     {
-        var editor = new TextEditor { Width = 260, Height = 120, Classes = { "sql" } };
+        var editor = new TextEditor { Width = width, Height = height, Classes = { "sql" } };
         editor.Document.Text = text;
         // The SQL editor view's own styles, which its editor sees.
         editor.Styles.Add(AvaloniaEditTheme());
@@ -519,10 +578,17 @@ public sealed class ControlGallery
         },
     };
 
-    private static DataGrid DataGridOf(int selected, int rows = 3)
+    // A sorted grid sorts its name column once it shows, as a click on the header does: the rows
+    // keep their order and the header shows its sort icon.
+    private static DataGrid DataGridOf(int selected, int rows = 3, bool sorted = false)
     {
         var items = Enumerable.Range(1, rows).Select(i => new GalleryRow($"document {i}", i * 10)).ToArray();
         var grid = new DataGrid { ItemsSource = items, AutoGenerateColumns = true, Width = 240, Height = 140 };
+        if (sorted)
+        {
+            grid.Loaded += (_, _) => grid.Columns.FirstOrDefault()?.Sort(ListSortDirection.Ascending);
+        }
+
         if (selected >= 0)
         {
             grid.SelectedIndex = selected;

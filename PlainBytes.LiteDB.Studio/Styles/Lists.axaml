@@ -91,6 +91,16 @@
         <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
     </Style>
 
+    <!-- Menu text is ink, hovered, pressed and open too, and muted when disabled. Fluent's states
+         colour the header presenter from triggered styles, which a plain style can't outrank, so
+         these name the enabled and the disabled state. -->
+    <Style Selector="MenuItem:not(:disabled) /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+    <Style Selector="MenuItem:disabled /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+    </Style>
+
     <!-- Lists stand on the surface, not Fluent's grey. -->
     <Style Selector="ListBox, cc|CompletionListBox">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />

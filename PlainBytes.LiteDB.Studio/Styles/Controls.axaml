@@ -62,11 +62,6 @@
         <Setter Property="FontSize" Value="{StaticResource TypeBodySmallSize}" />
     </Style>
 
-    <!-- No shadows. -->
-    <Style Selector="Popup">
-        <Setter Property="WindowManagerAddShadowHint" Value="False" />
-    </Style>
-
     <!-- Focus: a 2px accent outline, 2px out from the control, on every control. -->
     <Style Selector=":is(Control)">
         <Setter Property="FocusAdorner">
@@ -221,6 +216,18 @@
         <Setter Property="FontSize" Value="{StaticResource TypeBodySize}" />
     </Style>
 
+    <!-- A disabled drop-down's text and glyph are muted, as disabled items' and buttons' are.
+         Fluent colours the parts themselves when disabled, so these do too. -->
+    <Style Selector="ComboBox:disabled /template/ ContentControl#ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+    </Style>
+    <Style Selector="ComboBox:disabled /template/ TextBlock#PlaceholderTextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+    </Style>
+    <Style Selector="ComboBox:disabled /template/ PathIcon#DropDownGlyph">
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+    </Style>
+
     <!-- A one-line box centres its text, in line with a button's beside it. -->
     <Style Selector="TextBox[AcceptsReturn=False]">
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -251,21 +258,9 @@
         <Setter Property="Padding" Value="{DynamicResource DialogPadding}" />
     </Style>
 
-    <!-- Menus: flat surface panels with a hairline edge. -->
+    <!-- The menu bar stands on the surface. Its drop-downs are in Popups.axaml. -->
     <Style Selector="Menu">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-    </Style>
-    <Style Selector="MenuFlyoutPresenter">
-        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-    </Style>
-    <Style Selector="ContextMenu">
-        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
     </Style>
 
     <!-- Document tabs: label type, an accent underline on the selected tab. -->
@@ -335,6 +330,9 @@
     <Style Selector="TextBlock.message">
         <Setter Property="Margin" Value="{DynamicResource MessagePadding}" />
     </Style>
+
+    <!-- Menus, tooltips and drop-downs as flat hairline panels with no shadow. -->
+    <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Popups.axaml" />
 
     <!-- Selection and hover in lists, the tree, the grid, drop-downs and menus. -->
     <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Lists.axaml" />

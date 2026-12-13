@@ -24,7 +24,6 @@ public class ControlGalleryTests(ITestOutputHelper output)
     /// </summary>
     private static readonly HashSet<GalleryFamily> Pending =
     [
-        GalleryFamily.Popups,
         GalleryFamily.ScrollBars,
         GalleryFamily.Splitters,
     ];
@@ -63,7 +62,7 @@ public class ControlGalleryTests(ITestOutputHelper output)
             {
                 open = stage;
                 stage.Open();
-                Settle();
+                Settle(stage.SettleFrames);
                 var frame = window.CaptureRenderedFrame();
                 Save(frame, family, theme, stage == gallery.Stages[0] ? null : stage.Name);
                 audit.Check(stage);
@@ -144,9 +143,9 @@ public class ControlGalleryTests(ITestOutputHelper output)
         frame.Save(Path.Combine(folder, name), new PngBitmapEncoderOptions());
     }
 
-    private static void Settle()
+    private static void Settle(int frames = 5)
     {
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < frames; i++)
         {
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();

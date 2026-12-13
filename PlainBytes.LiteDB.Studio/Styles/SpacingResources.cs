@@ -46,6 +46,14 @@ public static class SpacingResources
         // and never meets the next column's.
         resources["GridCellPadding"] = new Thickness(space3, 0);
         resources["MessagePadding"] = new Thickness(space4, space3);
+        // Fluent's own padding keys for popup panels, so menus, tooltips and drop-downs take
+        // theirs from the tokens: Space1 above and below a list of items, Space2 by Space1 around
+        // a tooltip's text and Space3 around a flyout's content.
+        resources["MenuFlyoutPresenterThemePadding"] = new Thickness(0, space1);
+        resources["ComboBoxDropdownBorderPadding"] = new Thickness(0, space1);
+        resources["AutoCompleteListPadding"] = new Thickness(0, space1);
+        resources["ToolTipBorderThemePadding"] = new Thickness(space2, space1);
+        resources["FlyoutContentThemePadding"] = new Thickness(space3);
         resources["FocusRingThickness"] = new Thickness(focus);
         // The ring sits FocusWidth out from the control: its offset plus its own width.
         resources["FocusRingMargin"] = new Thickness(-2 * focus);

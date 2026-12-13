@@ -1,0 +1,88 @@
+<!--
+    Menus, context menus, tooltips, drop-downs, the completion window and the editor's search
+    panel as flat panels: a surface fill, a 1px line edge, square corners and no shadow, with
+    padding from the spacing tokens (SpacingResources sets Fluent's padding keys). Tooltips have
+    ink text and keep Fluent's size limits.
+
+    Fluent's templates read these brushes as dynamic resources on their parts, which a style
+    can't outrank, so this sets Fluent's and AvaloniaEdit's own keys. Each brush takes its colour
+    from the vendored tokens, per theme. The keys are Light and Dark, as the tokens' are: a
+    Default brush would look for a Default token colour, and there is none.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:cc="using:AvaloniaEdit.CodeCompletion">
+
+    <Styles.Resources>
+        <ResourceDictionary>
+            <Thickness x:Key="ToolTipBorderThemeThickness">1</Thickness>
+            <Thickness x:Key="MenuFlyoutPresenterBorderThemeThickness">1</Thickness>
+            <Thickness x:Key="FlyoutBorderThemeThickness">1</Thickness>
+            <Thickness x:Key="ComboBoxDropdownBorderThickness">1</Thickness>
+            <Thickness x:Key="AutoCompleteListBorderThemeThickness">1</Thickness>
+            <Thickness x:Key="CompletionToolTipBorderThickness">1</Thickness>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="ToolTipBackground" Color="{DynamicResource Surface}" />
+                    <SolidColorBrush x:Key="ToolTipBorderBrush" Color="{DynamicResource Line}" />
+                    <SolidColorBrush x:Key="ToolTipForeground" Color="{DynamicResource Ink}" />
+                    <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="{DynamicResource Surface}" />
+                    <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="{DynamicResource Line}" />
+                    <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="{DynamicResource Surface}" />
+                    <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="{DynamicResource Line}" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{DynamicResource Surface}" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{DynamicResource Line}" />
+                    <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBackground" Color="{DynamicResource Surface}" />
+                    <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBorderBrush" Color="{DynamicResource Line}" />
+                    <SolidColorBrush x:Key="SearchPanelBackgroundBrush" Color="{DynamicResource Surface}" />
+                    <SolidColorBrush x:Key="SearchPanelBorderBrush" Color="{DynamicResource Line}" />
+                    <SolidColorBrush x:Key="CompletionToolTipBackground" Color="{DynamicResource Surface}" />
+                    <SolidColorBrush x:Key="CompletionToolTipBorderBrush" Color="{DynamicResource Line}" />
+                    <SolidColorBrush x:Key="CompletionToolTipForeground" Color="{DynamicResource Ink}" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="ToolTipBackground" Color="{DynamicResource Surface}" />
+                    <SolidColorBrush x:Key="ToolTipBorderBrush" Color="{DynamicResource Line}" />
+                    <SolidColorBrush x:Key="ToolTipForeground" Color="{DynamicResource Ink}" />
+                    <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="{DynamicResource Surface}" />
+                    <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="{DynamicResource Line}" />
+                    <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="{DynamicResource Surface}" />
+                    <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="{DynamicResource Line}" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{DynamicResource Surface}" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{DynamicResource Line}" />
+                    <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBackground" Color="{DynamicResource Surface}" />
+                    <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBorderBrush" Color="{DynamicResource Line}" />
+                    <SolidColorBrush x:Key="SearchPanelBackgroundBrush" Color="{DynamicResource Surface}" />
+                    <SolidColorBrush x:Key="SearchPanelBorderBrush" Color="{DynamicResource Line}" />
+                    <SolidColorBrush x:Key="CompletionToolTipBackground" Color="{DynamicResource Surface}" />
+                    <SolidColorBrush x:Key="CompletionToolTipBorderBrush" Color="{DynamicResource Line}" />
+                    <SolidColorBrush x:Key="CompletionToolTipForeground" Color="{DynamicResource Ink}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <!-- No shadows: the popup and its top level. -->
+    <Style Selector="Popup">
+        <Setter Property="WindowManagerAddShadowHint" Value="False" />
+    </Style>
+    <Style Selector="PopupRoot">
+        <Setter Property="WindowManagerAddShadowHint" Value="False" />
+    </Style>
+
+    <!-- Menu panels: Fluent's keys reach the menu bar's drop-downs; a context menu sets its own. -->
+    <Style Selector="MenuFlyoutPresenter, ContextMenu">
+        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="{DynamicResource MenuFlyoutPresenterThemePadding}" />
+    </Style>
+
+    <!-- The completion window: the list is the panel. -->
+    <Style Selector="cc|CompletionListBox">
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+    </Style>
+</Styles>

@@ -6,7 +6,8 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ae="using:AvaloniaEdit"
-        xmlns:editing="using:AvaloniaEdit.Editing">
+        xmlns:editing="using:AvaloniaEdit.Editing"
+        xmlns:search="using:AvaloniaEdit.Search">
 
     <Style Selector="ae|TextEditor.sql">
         <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
@@ -22,6 +23,42 @@
     <Style Selector="ae|TextEditor.sql editing|TextArea">
         <Setter Property="SelectionBrush" Value="{DynamicResource AccentSelectedBrush}" />
         <Setter Property="SelectionForeground" Value="{DynamicResource InkBrush}" />
+    </Style>
+
+    <!--
+        The search panel: a flat surface panel with a 1px line edge and square corners, as the
+        app's other popups. Here, after the AvaloniaEdit theme the view includes, so it wins. The
+        panel's template sets its border's fill and edge itself, which outranks a plain style; a
+        style with a pseudo-class outranks the template, so the border's rule names both states.
+    -->
+    <Style Selector="search|SearchPanel">
+        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+    </Style>
+    <Style Selector="search|SearchPanel:disabled /template/ Border#PART_Border,
+                     search|SearchPanel:not(:disabled) /template/ Border#PART_Border">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+    </Style>
+
+    <!--
+        The search panel's expander, which opens and closes the replace row: a muted glyph on no
+        fill, ink with the hover tint under the pointer or pressed, checked or not. Its own theme
+        colours it from triggered styles, so these name both checked states.
+    -->
+    <Style Selector="search|SearchPanel /template/ ToggleButton#Expander:checked,
+                     search|SearchPanel /template/ ToggleButton#Expander:not(:checked)">
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="search|SearchPanel /template/ ToggleButton#Expander:pointerover,
+                     search|SearchPanel /template/ ToggleButton#Expander:pressed">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+    <Style Selector="search|SearchPanel /template/ ToggleButton#Expander:pointerover /template/ Border,
+                     search|SearchPanel /template/ ToggleButton#Expander:pressed /template/ Border">
+        <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
     </Style>
 
     <Style Selector="TextBlock.transaction">
