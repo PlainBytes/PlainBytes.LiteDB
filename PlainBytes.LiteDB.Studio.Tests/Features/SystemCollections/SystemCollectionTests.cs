@@ -189,39 +189,37 @@ public sealed class SystemCollectionTests : IDisposable
     }
 
     [AvaloniaTheory]
-    [InlineData("INSERT INTO people VALUES { _id: 9 }")]
-    [InlineData("UPDATE people SET name = 'x'")]
-    [InlineData("DELETE people WHERE _id = 1")]
-    [InlineData("select $ into copy from people")]
-    [InlineData("SELECT $ FROM $query('DELETE people WHERE _id = 1')")]
-    [InlineData("SELECT $ FROM people; DELETE people WHERE _id = 1")]
-    [InlineData("-- SELECT\nDELETE people WHERE _id = 1")]
-    // The engine reads a number, then the keyword INTO.
-    [InlineData("SELECT 1INTO people FROM $database")]
-    // The engine skips \u and four characters, so the string ends early and INTO is a keyword.
-    [InlineData("SELECT '\\u''a\\' INTO people FROM $database --'")]
-    [InlineData("SELECT $ FROM $QUERY('DELETE people WHERE _id = 1')")]
-    [InlineData("SELECT COUNT(*) INTO copy FROM people")]
-    // * after SELECT is the whole-document wildcard, which ends the field.
-    [InlineData("SELECT * INTO people FROM $database")]
-    [InlineData("SELECT *INTO people FROM $database")]
-    [InlineData("SELECT $.a * into people FROM $database")]
-    public async Task A_query_that_writes_is_refused_in_words_also_on_a_read_only_database(string sql)
+    [MemberData(nameof(ReadOnlySqlTests.Bypasses), MemberType = typeof(ReadOnlySqlTests))]
+    public async Task A_query_that_writes_is_refused_in_words_also_on_a_read_only_database(string sql, ReadOnlySqlRefusal refusal)
     {
+        // Every collection the bypasses write to or read from, so the checks below bite.
+        CreateDatabase();
+        using (var database = new LiteDatabase(new ConnectionString { Filename = _folder.File("data.db") }))
+        {
+            database.GetCollection("orders").Insert(new BsonDocument { ["_id"] = 1, ["a"] = 1 });
+        }
+
         foreach (var readOnly in new[] { false, true })
         {
             var (shell, window) = Show();
             try
             {
                 var tab = await OpenTabAsync(shell, "$query", readOnly);
-                tab.ParameterText = sql;
+                var documents = await tab.Database.Worker.RunAsync(ReadOnlySqlTests.Documents);
+                var files = Files();
+                tab.ParameterText = ReadOnlySqlTests.WithVictimFile(sql, _folder.File("victim.json"));
 
                 await tab.LoadCommand.ExecuteAsync(null);
 
-                tab.Error.Should().Be(SystemCollectionViewModel.WriteRefusedMessage);
+                // Empty SQL is asked for before it is checked.
+                tab.Error.Should().Be(
+                    string.IsNullOrWhiteSpace(sql) ? SystemCollectionViewModel.EmptyQueryMessage : SystemCollectionViewModel.WriteRefusedMessage,
+                    $"the check refuses it as {refusal}");
                 tab.HasLoaded.Should().BeFalse();
                 (await tab.Database.Worker.RunAsync(db => db.GetCollection("people").Count())).Should().Be(4);
                 (await tab.Database.Worker.RunAsync(db => db.CollectionExists("copy"))).Should().BeFalse();
+                (await tab.Database.Worker.RunAsync(ReadOnlySqlTests.Documents)).Should().Be(documents);
+                Files().Should().Equal(files);
             }
             finally
             {
@@ -232,13 +230,19 @@ public sealed class SystemCollectionTests : IDisposable
     }
 
     [Theory]
-    [InlineData("SELECT $ FROM people WHERE name = 'INTO'")]
-    [InlineData("  select name FROM people -- INTO\n")]
-    [InlineData("SELECT $ FROM people;")]
-    [InlineData("SELECT $.a, into FROM people")]
-    [InlineData("SELECT \"INTO $query\" AS x FROM people")]
+    [MemberData(nameof(ReadOnlySqlTests.ReadOnly), MemberType = typeof(ReadOnlySqlTests))]
     public void A_select_that_only_mentions_a_write_in_a_string_or_comment_is_allowed(string sql) =>
         SystemCollectionViewModel.QueryRefusal(sql).Should().BeNull();
+
+    [Theory]
+    [MemberData(nameof(ReadOnlySqlTests.NowRefused), MemberType = typeof(ReadOnlySqlTests))]
+    public void A_field_named_into_outside_a_path_is_refused(string sql) =>
+        SystemCollectionViewModel.QueryRefusal(sql).Should().Be(SystemCollectionViewModel.WriteRefusedMessage)
+            .And.Contain("A field named into can be read as $.into.");
+
+    [Fact]
+    public void A_later_select_does_not_make_into_a_field_name() =>
+        SystemCollectionViewModel.QueryRefusal("SELECT select INTO copy FROM people").Should().Be(SystemCollectionViewModel.WriteRefusedMessage);
 
     [Fact]
     public void A_file_must_be_a_full_path_to_a_regular_json_or_csv_file_with_data()
@@ -439,12 +443,7 @@ public sealed class SystemCollectionTests : IDisposable
         {
             if (!File.Exists(file))
             {
-                using var database = new LiteDatabase(new ConnectionString { Filename = file });
-                var people = database.GetCollection("people");
-                people.Insert(new BsonDocument { ["_id"] = 1, ["name"] = "Ann" });
-                people.Insert(new BsonDocument { ["_id"] = 2, ["name"] = "Bea" });
-                people.Insert(new BsonDocument { ["_id"] = 3, ["name"] = "Cid" });
-                people.Insert(new BsonDocument { ["_id"] = 4, ["name"] = "O'Hara \"Jr\" )\\" });
+                CreateDatabase();
             }
 
             await shell.OpenAsync(new ConnectionOptions(file) { ReadOnly = readOnly });
@@ -454,6 +453,20 @@ public sealed class SystemCollectionTests : IDisposable
 
         return new SidebarNode(SidebarNodeKind.SystemCollection, open.Database, name);
     }
+
+    /// <summary>Creates the test database with four people.</summary>
+    private void CreateDatabase()
+    {
+        using var database = new LiteDatabase(new ConnectionString { Filename = _folder.File("data.db") });
+        var people = database.GetCollection("people");
+        people.Insert(new BsonDocument { ["_id"] = 1, ["name"] = "Ann" });
+        people.Insert(new BsonDocument { ["_id"] = 2, ["name"] = "Bea" });
+        people.Insert(new BsonDocument { ["_id"] = 3, ["name"] = "Cid" });
+        people.Insert(new BsonDocument { ["_id"] = 4, ["name"] = "O'Hara \"Jr\" )\\" });
+    }
+
+    private List<string> Files() =>
+        [.. Directory.GetFiles(Path.GetDirectoryName(_folder.File("x"))!).Select(file => Path.GetFileName(file)).Order(StringComparer.Ordinal)];
 
     private static (MainWindowViewModel Shell, MainWindow Window) Show()
     {

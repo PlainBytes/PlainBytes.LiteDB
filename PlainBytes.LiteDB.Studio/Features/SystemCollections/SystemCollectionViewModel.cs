@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PlainBytes.LiteDB.Studio.Controls.DocumentResults;
-using PlainBytes.LiteDB.Studio.Features.SqlEditor;
 using PlainBytes.LiteDB.Studio.Services;
 using PlainBytes.LiteDB.Studio.Shell;
 
@@ -59,7 +58,7 @@ public sealed partial class SystemCollectionViewModel : ObservableObject, IDocum
     public const string PageIdMessage = "The page ID must be a whole number, zero or more. Leave it empty for every page.";
 
     public const string WriteRefusedMessage =
-        "This tab only reads data, so the query must be one SELECT, without INTO or a nested $query. Use the SQL editor to change data.";
+        "This tab only reads data, so the query must be one SELECT, without INTO or a nested $query. A field named into can be read as $.into. Use the SQL editor to change data.";
 
     private static readonly Regex SystemName = new(@"^\$[A-Za-z_][A-Za-z0-9_]*$", RegexOptions.CultureInvariant);
 
@@ -186,70 +185,16 @@ public sealed partial class SystemCollectionViewModel : ObservableObject, IDocum
     }
 
     /// <summary>
-    /// Why a <c>$query</c> parameter is refused, or null when it only reads. It is read with the
-    /// SQL editor's tokenizer, which reads as the engine does, and must be one SELECT, without a
-    /// nested <c>$query</c> that could run a write, and without the INTO of SELECT INTO. A word
-    /// INTO counts as a field name only after SELECT, AS, <c>.</c>, <c>,</c>, an opening bracket or
-    /// an operator; anywhere else, such as after a number in <c>1INTO</c>, it is refused. Anything
-    /// unclear is refused.
+    /// Why a <c>$query</c> parameter is refused, or null when it only reads, as
+    /// <see cref="ReadOnlySql.Check"/> decides: one SELECT, without a nested <c>$query</c> and
+    /// without an INTO outside a path such as <c>$.into</c>. Anything unclear is refused.
     /// </summary>
     public static string? QueryRefusal(string sql)
     {
         ArgumentNullException.ThrowIfNull(sql);
 
-        try
-        {
-            var script = SqlScript.Split(sql);
-            if (script.Statements is not [{ Command: SqlCommand.Select } statement])
-            {
-                return WriteRefusedMessage;
-            }
-
-            SqlToken? previous = null;
-            foreach (var token in SqlTokenizer.Read(statement.Text))
-            {
-                if (token.Kind == SqlTokenKind.EndOfText)
-                {
-                    break;
-                }
-
-                if (token.Kind == SqlTokenKind.Word)
-                {
-                    if (token.Value.Equals("$query", StringComparison.OrdinalIgnoreCase))
-                    {
-                        return WriteRefusedMessage;
-                    }
-
-                    if (token.Value.Equals("INTO", StringComparison.OrdinalIgnoreCase) && !IsExpressionStart(previous))
-                    {
-                        return WriteRefusedMessage;
-                    }
-                }
-
-                previous = token;
-            }
-
-            return null;
-        }
-        catch (Exception)
-        {
-            // What can't be read is not run.
-            return WriteRefusedMessage;
-        }
+        return ReadOnlySql.Check(sql).Refusal == ReadOnlySqlRefusal.None ? null : WriteRefusedMessage;
     }
-
-    /// <summary>Whether a word after this token is read as part of an expression, not as a keyword.</summary>
-    private static bool IsExpressionStart(SqlToken? previous) => previous is { } token && token.Kind switch
-    {
-        SqlTokenKind.Word => token.Value.Equals("SELECT", StringComparison.OrdinalIgnoreCase)
-            || token.Value.Equals("AS", StringComparison.OrdinalIgnoreCase),
-        // Only tokens after which the engine must read more of the expression. A number is an
-        // Other token too and is not listed; nor is *, which after SELECT or a comma is the
-        // whole-document wildcard that ends the field, so an INTO after it is the keyword.
-        SqlTokenKind.Other => token.Value is "." or "," or "(" or "[" or "{"
-            or "=" or "+" or "-" or "/" or "%" or "!=" or ">" or "<" or ">=" or "<=",
-        _ => false,
-    };
 
     /// <summary>
     /// Why <c>$file</c> must not read the path, in words, or null: it must be a full path to an
