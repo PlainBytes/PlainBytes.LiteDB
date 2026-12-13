@@ -47,7 +47,7 @@ public sealed class ExportDialogTests : IAsyncLifetime
         Headers(shell, new SidebarNode(SidebarNodeKind.SystemCollection, _database, "$file")).Should().NotContain(ImportExportFeature.ExportCollectionHeader);
         Headers(shell, new SidebarNode(SidebarNodeKind.SystemCollection, _database, "$query")).Should().NotContain(ImportExportFeature.ExportCollectionHeader);
         Headers(shell, new SidebarNode(SidebarNodeKind.Database, _database)).Should().NotContain(ImportExportFeature.ExportCollectionHeader);
-        shell.Registry.SidebarContexts.Should().ContainSingle().Which.IsDefault.Should().BeFalse();
+        shell.Registry.SidebarContexts.Should().HaveCount(2).And.OnlyContain(item => !item.IsDefault);
 
         Item(shell, new SidebarNode(SidebarNodeKind.Collection, _database, "orders")).Command!.CanExecute(null).Should().BeTrue();
         Item(shell, new SidebarNode(SidebarNodeKind.Collection, closed, "orders")).Command!.CanExecute(null).Should().BeFalse();
@@ -273,5 +273,7 @@ public sealed class ExportDialogTests : IAsyncLifetime
         }
 
         public Task<bool> ConfirmAsync(ConfirmRequest request) => Task.FromResult(false);
+
+        public Task ImportAsync(ImportViewModel dialog) => Task.CompletedTask;
     }
 }

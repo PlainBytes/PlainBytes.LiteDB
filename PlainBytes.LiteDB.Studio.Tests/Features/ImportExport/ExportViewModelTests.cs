@@ -397,5 +397,11 @@ public sealed class ExportViewModelTests : IAsyncLifetime
             Asked.Add((suggestedName, format));
             return Error is { } error ? Task.FromException<string?>(error) : Task.FromResult(Answer);
         }
+
+        public Task<string?> PickImportAsync()
+        {
+            Asked.Add((string.Empty, TransferFormat.Json));
+            return Error is { } error ? Task.FromException<string?>(error) : Task.FromResult(Answer);
+        }
     }
 }

@@ -223,5 +223,7 @@ public sealed class ExportQueryTests : IAsyncLifetime
         }
 
         public Task<bool> ConfirmAsync(ConfirmRequest request) => Task.FromResult(false);
+
+        public Task ImportAsync(ImportViewModel dialog) => Task.CompletedTask;
     }
 }

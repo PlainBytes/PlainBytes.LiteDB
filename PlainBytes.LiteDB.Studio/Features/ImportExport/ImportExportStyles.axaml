@@ -32,6 +32,13 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
+    <!-- The preview of the file's first documents: a fixed height, so the dialog keeps its size. -->
+    <Style Selector="Border.preview">
+        <Setter Property="Height" Value="240" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
     <Style Selector="StackPanel.dialog-footer">
         <Setter Property="Spacing" Value="{DynamicResource Space3}" />
     </Style>

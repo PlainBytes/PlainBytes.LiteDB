@@ -63,6 +63,30 @@ public sealed class TransferRunner
         return RunAsync(database => Import(database, source, collection, options));
     }
 
+    /// <summary>
+    /// Reads the first <paramref name="limit"/> documents an import of the file would insert, with
+    /// the same options and line-break fix-up, without writing anything to the database.
+    /// </summary>
+    public Task<IReadOnlyList<BsonDocument>> PreviewAsync(string filename, TransferOptions options, int limit)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(filename);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+
+        var source = Path.GetFullPath(filename);
+        return RunAsync(database => ReadFixed(source, options, path =>
+        {
+            using var reader = database.Execute(TransferSql.Preview(path, options, limit));
+            var documents = new List<BsonDocument>();
+            while (reader.Read())
+            {
+                documents.Add(reader.Current.AsDocument);
+            }
+
+            return (IReadOnlyList<BsonDocument>)documents;
+        }));
+    }
+
     private static int Export(LiteDatabase database, ExportSource source, string target, TransferOptions options)
     {
         var folder = Path.GetDirectoryName(target) ?? throw new ArgumentException("The file has no folder.", nameof(target));
@@ -94,7 +118,11 @@ public sealed class TransferRunner
         }
     }
 
-    private static int Import(LiteDatabase database, string source, string collection, TransferOptions options)
+    private static int Import(LiteDatabase database, string source, string collection, TransferOptions options) =>
+        ReadFixed(source, options, path => Execute(database, TransferSql.Import(collection, path, options)));
+
+    /// <summary>Reads the file, or a copy with the final line break a CSV file lacks.</summary>
+    private static T ReadFixed<T>(string source, TransferOptions options, Func<string, T> read)
     {
         string? copy = null;
         try
@@ -108,7 +136,7 @@ public sealed class TransferRunner
                 }
             }
 
-            return Execute(database, TransferSql.Import(collection, copy ?? source, options));
+            return read(copy ?? source);
         }
         finally
         {
@@ -247,7 +275,7 @@ public sealed class TransferRunner
         return reader.Read() ? reader.Current.AsInt32 : 0;
     }
 
-    private async Task<int> RunAsync(Func<LiteDatabase, int> work)
+    private async Task<T> RunAsync<T>(Func<LiteDatabase, T> work)
     {
         if (_database.Options.Connection == ConnectionType.Shared)
         {

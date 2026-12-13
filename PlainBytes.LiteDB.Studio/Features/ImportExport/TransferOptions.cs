@@ -67,9 +67,35 @@ public sealed record TransferOptions
 
     /// <summary>
     /// For a CSV export, whether the first line names the fields. On by default; an import reads
-    /// the first line as the field names, so a file without one imports its first row as names.
+    /// the first line as the field names, so a file without one imports its first row as names,
+    /// unless the import names the fields with <see cref="Fields"/>.
     /// </summary>
     public bool Header { get; init; } = true;
+
+    /// <summary>
+    /// For a CSV import, the field names of a file whose first line is not a header, in column
+    /// order, such as one exported without <see cref="Header"/>; the first line is then read as
+    /// data, and columns past the last name are dropped. Null reads the names from the first line.
+    /// Names compare ignoring case, as document fields do, so each must differ from the others.
+    /// </summary>
+    public IReadOnlyList<string>? Fields
+    {
+        get;
+        init
+        {
+            if (value is not null && (value.Count == 0 || value.Any(string.IsNullOrWhiteSpace)))
+            {
+                throw new ArgumentException("Name every field, or read the names from the first line.", nameof(value));
+            }
+
+            if (value?.GroupBy(name => name, StringComparer.OrdinalIgnoreCase).FirstOrDefault(names => names.Count() > 1) is { } twice)
+            {
+                throw new ArgumentException($"The field name {twice.Key} is there more than once. Give each column its own name.", nameof(value));
+            }
+
+            field = value;
+        }
+    }
 
     /// <summary>For a JSON export, whether to indent the documents.</summary>
     public bool Pretty { get; init; }

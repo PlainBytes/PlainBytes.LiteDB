@@ -6,8 +6,8 @@ using Avalonia.Platform.Storage;
 namespace PlainBytes.LiteDB.Studio.Features.ImportExport;
 
 /// <summary>
-/// Asks the user where to export to. The engine writes the file itself, by its path, so the picker
-/// answers with a local path. Headless tests answer with a fake.
+/// Asks the user where to export to and what to import. The engine reads and writes the file
+/// itself, by its path, so the picker answers with a local path. Headless tests answer with a fake.
 /// </summary>
 public interface ITransferFilePicker
 {
@@ -16,6 +16,10 @@ public interface ITransferFilePicker
     /// <param name="format">The format, for the picker's file type.</param>
     /// <exception cref="NotSupportedException">The place picked is not a local file, so the engine can't write it.</exception>
     Task<string?> PickExportAsync(string suggestedName, TransferFormat format);
+
+    /// <summary>Picks a JSON or CSV file to import. Returns null if the user cancelled.</summary>
+    /// <exception cref="NotSupportedException">The file picked is not a local file, so the engine can't read it.</exception>
+    Task<string?> PickImportAsync();
 }
 
 /// <summary>
@@ -54,6 +58,34 @@ public sealed class StorageTransferFilePicker(Func<TopLevel?> topLevel) : ITrans
         }
 
         return file.TryGetLocalPath() ?? throw new NotSupportedException("The place picked is not a file on this computer, so the export can't write to it. Pick a local folder.");
+    }
+
+    public async Task<string?> PickImportAsync()
+    {
+        if (topLevel() is not { } owner)
+        {
+            return null;
+        }
+
+        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Import file",
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("JSON or CSV") { Patterns = ["*.json", "*.csv"] },
+                FileType(TransferFormat.Json),
+                FileType(TransferFormat.Csv),
+                FilePickerFileTypes.All,
+            ],
+        });
+
+        if (files is not [var file, ..])
+        {
+            return null;
+        }
+
+        return file.TryGetLocalPath() ?? throw new NotSupportedException("The file picked is not on this computer, so it can't be imported. Pick a local file.");
     }
 
     private static FilePickerFileType FileType(TransferFormat format) => format switch

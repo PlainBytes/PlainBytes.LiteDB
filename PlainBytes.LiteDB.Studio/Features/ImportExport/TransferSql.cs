@@ -1,3 +1,4 @@
+using System.Globalization;
 using PlainBytes.LiteDB.Studio.Features.SqlEditor;
 using Json = System.Text.Json.JsonSerializer;
 
@@ -147,7 +148,30 @@ public static class TransferSql
             throw new ArgumentException($"Can't import into the system collection '{name}'.", nameof(collection));
         }
 
-        return $"SELECT $ INTO {name}:OBJECTID FROM {File(Settings(filename, options))}";
+        return $"SELECT $ INTO {name}:OBJECTID FROM {File(ImportSettings(filename, options))}";
+    }
+
+    /// <summary>
+    /// <c>SELECT $ FROM $file({…}) LIMIT n</c>: the first documents an import of the file would
+    /// insert, read with the same options.
+    /// </summary>
+    public static string Preview(string filename, TransferOptions options, int limit)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+
+        return string.Create(CultureInfo.InvariantCulture, $"SELECT $ FROM {File(ImportSettings(filename, options))} LIMIT {limit}");
+    }
+
+    private static Dictionary<string, object> ImportSettings(string filename, TransferOptions options)
+    {
+        var settings = Settings(filename, options);
+        if (options.Format == TransferFormat.Csv && options.Fields is { } fields)
+        {
+            settings["header"] = fields;
+        }
+
+        return settings;
     }
 
     private static Dictionary<string, object> Settings(string filename, TransferOptions options)
