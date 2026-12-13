@@ -314,7 +314,7 @@ public sealed class SqlEditorHistoryTests : IDisposable
     {
         var file = database ?? _folder.CreateDatabase("orders.db", null, "orders");
         var store = new QueryHistoryStore(HistoryPath);
-        var shell = new MainWindowViewModel([new WorkspaceFeature(), new SqlEditorFeature(null, store)]);
+        var shell = new MainWindowViewModel([new WorkspaceFeature(), new SqlEditorFeature(null, store, confirmSave: SqlEditorPrompts.DontSave)]);
         var window = new MainWindow { DataContext = shell, RequestedThemeVariant = ThemeVariant.Light };
         window.Show();
         try

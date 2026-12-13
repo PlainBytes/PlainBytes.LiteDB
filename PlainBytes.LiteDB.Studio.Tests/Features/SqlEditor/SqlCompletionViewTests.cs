@@ -585,7 +585,7 @@ public sealed class SqlCompletionViewTests : IDisposable
     private async Task<(MainWindowViewModel Shell, MainWindow Window)> ShowAsync()
     {
         var file = _folder.CreateDatabase("orders.db", null, "orders", "café_2");
-        var shell = new MainWindowViewModel([new WorkspaceFeature(), new SqlEditorFeature(null)]);
+        var shell = new MainWindowViewModel([new WorkspaceFeature(), new SqlEditorFeature(null, confirmSave: SqlEditorPrompts.DontSave)]);
         var window = new MainWindow { DataContext = shell, RequestedThemeVariant = ThemeVariant.Light };
         window.Show();
         try

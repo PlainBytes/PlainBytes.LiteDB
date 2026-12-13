@@ -9,7 +9,8 @@ namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 /// the context menu of a database, a collection or a $system collection. On a collection the tab
 /// starts with a query for its first documents. Every action opens a new tab. Query &gt; Run and
 /// Run current statement run the active tab's SQL; the editor handles their shortcuts itself too,
-/// so they work while it has focus. Closing a tab with an open transaction asks first. Every tab
+/// so they work while it has focus. Closing a tab with unsaved changes asks whether to save them,
+/// then, with an open transaction, whether to roll it back. Every tab
 /// records its runs in one <see cref="QueryHistoryStore"/>, which the feature holds. File &gt;
 /// Open script opens a <c>.sql</c> file into a new tab on the selected node's database; Save
 /// script and Save script as write the active tab's text to its file or a new one.
@@ -41,6 +42,7 @@ public sealed class SqlEditorFeature : IStudioFeature
     private static KeyGesture? _saveAsGesture;
 
     private readonly Func<SqlEditorViewModel, Task<bool>>? _confirmClose;
+    private readonly Func<SqlEditorViewModel, Task<UnsavedChoice>>? _confirmSave;
     private readonly QueryHistoryStore? _history;
     private readonly ISqlScriptPicker _picker;
     private SqlScriptOpening? _opening;
@@ -62,12 +64,18 @@ public sealed class SqlEditorFeature : IStudioFeature
     /// </param>
     /// <param name="history">The query history every tab shares; null keeps none.</param>
     /// <param name="picker">Picks the script files to open and save; null uses the platform's file dialogs.</param>
+    /// <param name="confirmSave">
+    /// Asks what to do with a tab's unsaved changes when it closes; null shows the
+    /// <see cref="ConfirmSaveDialog"/>.
+    /// </param>
     public SqlEditorFeature(
         Func<SqlEditorViewModel, Task<bool>>? confirmClose,
         QueryHistoryStore? history = null,
-        ISqlScriptPicker? picker = null)
+        ISqlScriptPicker? picker = null,
+        Func<SqlEditorViewModel, Task<UnsavedChoice>>? confirmSave = null)
     {
         _confirmClose = confirmClose;
+        _confirmSave = confirmSave;
         _history = history;
         _picker = picker ?? new StorageSqlScriptPicker();
     }
@@ -127,6 +135,7 @@ public sealed class SqlEditorFeature : IStudioFeature
             ?? (node.Kind is SidebarNodeKind.Collection or SidebarNodeKind.SystemCollection && node.Collection is { } collection
                 ? SqlLanguage.SelectFirst(collection)
                 : null);
+        var shell = context.Shell;
         var query = new SqlEditorViewModel(
             node.Database,
             Interlocked.Increment(ref _count),
@@ -134,8 +143,9 @@ public sealed class SqlEditorFeature : IStudioFeature
             opening?.Path,
             _confirmClose,
             _history,
-            opening?.Content.Format);
-        var shell = context.Shell;
+            opening?.Content.Format,
+            _confirmSave,
+            tab => SaveToCloseAsync(shell, tab));
         query.PropertyChanged += (_, e) => OnQueryPropertyChanged(shell, e);
         return query;
     }
@@ -222,7 +232,7 @@ public sealed class SqlEditorFeature : IStudioFeature
     /// <summary>Saves the active tab to its file, or asks for one when it has none yet.</summary>
     private Task SaveScriptAsync(StudioContext context) =>
         Active(context) is { } query
-            ? query.FilePath is { } path ? SaveAsync(context, query, path) : SaveScriptAsAsync(context)
+            ? query.FilePath is { } path ? SaveAsync(context.Shell, query, path) : SaveScriptAsAsync(context)
             : Task.CompletedTask;
 
     /// <summary>Asks where to save the active tab's script, then saves it there.</summary>
@@ -235,19 +245,30 @@ public sealed class SqlEditorFeature : IStudioFeature
 
         if (await _picker.PickSaveAsync(query.SuggestedFileName) is { } path)
         {
-            await SaveAsync(context, query, path);
+            await SaveAsync(context.Shell, query, path);
         }
     }
 
-    private static async Task SaveAsync(StudioContext context, SqlEditorViewModel query, string path)
+    /// <summary>
+    /// Saves a closing tab, as Save script would: to its file, or where the user picks for a tab
+    /// without one. False when the user cancels the pick or the save fails, which keeps the tab.
+    /// </summary>
+    private async Task<bool> SaveToCloseAsync(IStudioShell shell, SqlEditorViewModel query) =>
+        (query.FilePath ?? await _picker.PickSaveAsync(query.SuggestedFileName)) is { } path
+        && await SaveAsync(shell, query, path);
+
+    /// <summary>Saves the tab to the path; a failure shows in the error banner and returns false.</summary>
+    private static async Task<bool> SaveAsync(IStudioShell shell, SqlEditorViewModel query, string path)
     {
         try
         {
             await query.SaveAsync(path);
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            context.Shell.ShowError($"The script could not be saved to {Path.GetFileName(path)}. {ex.Message}");
+            shell.ShowError($"The script could not be saved to {Path.GetFileName(path)}. {ex.Message}");
+            return false;
         }
     }
 

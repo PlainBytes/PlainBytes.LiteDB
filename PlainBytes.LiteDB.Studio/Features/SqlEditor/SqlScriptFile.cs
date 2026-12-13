@@ -169,12 +169,8 @@ public static class SqlScriptFile
 
         var name = Path.GetFileName(path);
         var target = FilePaths.Normalize(path);
-        var exists = File.Exists(target);
-        if (exists)
-        {
-            // Moving a file into place ignores the target's own permissions on Linux and macOS.
-            EnsureWritable(target, name);
-        }
+        // Moving a file into place ignores the target's own permissions on Linux and macOS.
+        var exists = File.Exists(target) && EnsureWritable(target, name);
 
         var temporary = $"{target}.{Guid.NewGuid():N}.tmp";
         try
@@ -192,8 +188,7 @@ public static class SqlScriptFile
 
             if (exists && !OperatingSystem.IsWindows())
             {
-                // The new file would otherwise take the umask's mode, such as 0664 for a 0600 script.
-                File.SetUnixFileMode(temporary, File.GetUnixFileMode(target));
+                CopyMode(target, temporary);
             }
 
             Move(temporary, target);
@@ -303,16 +298,70 @@ public static class SqlScriptFile
     public const string BinaryText = "The file holds binary data, not text, so it doesn't open as a script.";
 
     /// <summary>Opens the existing file for writing and closes it again, to tell whether it may be replaced.</summary>
-    private static void EnsureWritable(string target, string name)
+    /// <summary>
+    /// Opens the existing file for writing and closes it again, to tell whether it may be
+    /// replaced, trying again a few times while another program holds it, as the move does.
+    /// </summary>
+    /// <returns>True when it may be replaced; false when it is gone meanwhile, so it saves as a new file.</returns>
+    private static bool EnsureWritable(string target, string name)
     {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                using var probe = new FileStream(target, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+                return true;
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                throw new UnauthorizedAccessException($"{name} is read-only.", ex);
+            }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+            {
+                return false;
+            }
+            catch (IOException) when (attempt < MoveAttempts)
+            {
+                Thread.Sleep(20 * attempt);
+            }
+            catch (IOException ex)
+            {
+                throw new IOException(
+                    IsSharingViolation(ex) ? $"{name} is in use by another program, so it could not be saved." : $"{name} could not be written.",
+                    ex);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether another program holds the file open in a way that keeps it from being written:
+    /// Windows' sharing or lock violation. Elsewhere .NET reports a conflicting lock with the raw
+    /// errno, which says less, so it counts as any other failure to write.
+    /// </summary>
+    private static bool IsSharingViolation(IOException ex) =>
+        (ex.HResult & 0xFFFF) is ErrorSharingViolation or ErrorLockViolation;
+
+    private const int ErrorSharingViolation = 32;
+    private const int ErrorLockViolation = 33;
+
+    /// <summary>
+    /// Gives the new file the old one's mode, which it would otherwise take from the umask, such
+    /// as 0664 for a 0600 script. A file gone meanwhile leaves the new file's own.
+    /// </summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    private static void CopyMode(string target, string temporary)
+    {
+        UnixFileMode mode;
         try
         {
-            using var probe = new FileStream(target, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+            mode = File.GetUnixFileMode(target);
         }
-        catch (UnauthorizedAccessException ex)
+        catch (FileNotFoundException)
         {
-            throw new UnauthorizedAccessException($"{name} is read-only.", ex);
+            return;
         }
+
+        File.SetUnixFileMode(temporary, mode);
     }
 
     private static void DeleteQuietly(string temporary)

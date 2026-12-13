@@ -212,7 +212,7 @@ public sealed class SqlEditorResultViewTests : IDisposable
     private async Task<(MainWindowViewModel Shell, MainWindow Window)> ShowAsync()
     {
         var file = _folder.CreateDatabase("orders.db", null, "orders");
-        var shell = new MainWindowViewModel([new WorkspaceFeature(), new SqlEditorFeature(static _ => Task.FromResult(true))]);
+        var shell = new MainWindowViewModel([new WorkspaceFeature(), new SqlEditorFeature(static _ => Task.FromResult(true), confirmSave: SqlEditorPrompts.DontSave)]);
         var window = new MainWindow { DataContext = shell, RequestedThemeVariant = ThemeVariant.Light };
         window.Show();
         try

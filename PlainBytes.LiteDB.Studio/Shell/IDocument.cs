@@ -20,6 +20,17 @@ public interface ICloseGuard
 {
     /// <summary>Returns false to keep the document open. Runs on the UI thread and may ask the user.</summary>
     Task<bool> CanCloseAsync();
+
+    /// <summary>
+    /// Tells the document that a close it may have agreed to was cancelled, by itself or by
+    /// another document, so it forgets what it was told for that close, such as Don't save, and
+    /// asks again next time. The host calls it on the UI thread, on every guard still open, when
+    /// closing a tab, a database or the window stops. Does nothing unless the document remembers
+    /// such answers.
+    /// </summary>
+    void CloseCancelled()
+    {
+    }
 }
 
 /// <summary>

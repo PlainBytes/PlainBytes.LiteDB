@@ -38,7 +38,7 @@ public partial class ConfirmCloseDialog : Window
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var dialog = new ConfirmCloseDialog(query.Title);
+        var dialog = new ConfirmCloseDialog(query.Name);
         if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { IsVisible: true } owner })
         {
             await dialog.ShowDialog(owner);

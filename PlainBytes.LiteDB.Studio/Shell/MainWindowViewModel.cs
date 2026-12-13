@@ -109,6 +109,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IStudioShell
         if (RefusalFor((document as IDatabaseDocument)?.Database) is { } after)
         {
             ShowError(after);
+            // Never shown, so the host won't dispose it: what it started, such as a worker, ends here.
+            _ = DisposeRefusedAsync(document);
             throw new InvalidOperationException(after);
         }
 
@@ -122,6 +124,27 @@ public sealed partial class MainWindowViewModel : ObservableObject, IStudioShell
     }
 
     public Task<bool> CloseDocumentAsync(IDocument document) => DocumentHost.CloseAsync(document);
+
+    /// <summary>Disposes a document that was created but refused, reporting what that throws in the error banner.</summary>
+    private async Task DisposeRefusedAsync(IDocument document)
+    {
+        try
+        {
+            switch (document)
+            {
+                case IAsyncDisposable asyncDisposable:
+                    await asyncDisposable.DisposeAsync();
+                    break;
+                case IDisposable disposable:
+                    disposable.Dispose();
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            ReportError(ex);
+        }
+    }
 
     public void ShowError(string message) => ErrorBanner.Show(message);
 
@@ -202,6 +225,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IStudioShell
 
                     if (!closed)
                     {
+                        // The tabs of the database that agreed and are still open ask again next time.
+                        DocumentHostViewModel.CloseCancelled(DocumentsOf(database));
                         if (firstError is not null)
                         {
                             ExceptionDispatchInfo.Throw(firstError);

@@ -395,7 +395,7 @@ public sealed class SqlEditorRunTests : IDisposable
     private async Task<(MainWindowViewModel Shell, MainWindow Window)> ShowAsync(ConnectionType connection = ConnectionType.Direct)
     {
         var file = _folder.CreateDatabase("orders.db", null, "orders");
-        var shell = new MainWindowViewModel([new WorkspaceFeature(), new SqlEditorFeature(null)]);
+        var shell = new MainWindowViewModel([new WorkspaceFeature(), new SqlEditorFeature(null, confirmSave: SqlEditorPrompts.DontSave)]);
         var window = new MainWindow { DataContext = shell, RequestedThemeVariant = ThemeVariant.Light };
         window.Show();
         try

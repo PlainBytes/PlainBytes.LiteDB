@@ -32,7 +32,8 @@ public interface ISqlTextEditor
 /// <see cref="History"/>, as the text that ran: the selection, the current statement or the whole
 /// text; never the parameters. A tab opened from a script file, or saved to one, is titled by the
 /// file's name, with <see cref="ModifiedMark"/> while its text differs from what was last opened
-/// or saved, and saves back in the file's own encoding form.
+/// or saved, and saves back in the file's own encoding form. Closing a tab with such changes
+/// asks first whether to save them, before it asks about an open transaction.
 /// </summary>
 public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, IDatabaseDocument, ICloseGuard, IAsyncDisposable
 {
@@ -56,7 +57,10 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     public const string ModifiedMark = "•";
 
     private readonly Func<SqlEditorViewModel, Task<bool>> _confirmClose;
+    private readonly Func<SqlEditorViewModel, Task<UnsavedChoice>> _confirmSave;
+    private readonly Func<SqlEditorViewModel, Task<bool>> _saveToClose;
     private string _savedText;
+    private string? _droppedText;
     private Task? _run;
     private CancellationTokenSource? _stopRun;
     private Task<bool>? _asking;
@@ -78,6 +82,15 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     /// <param name="format">
     /// How the file the text was opened from is written, which a save keeps; null for a new script.
     /// </param>
+    /// <param name="confirmSave">
+    /// Asks what to do with unsaved changes when the tab closes. Null shows the
+    /// <see cref="ConfirmSaveDialog"/>.
+    /// </param>
+    /// <param name="saveToClose">
+    /// Saves the tab when the user chose Save on closing, true once saved; false, such as when the
+    /// user cancels picking a file or the save fails, keeps the tab. Null saves to
+    /// <see cref="FilePath"/> and keeps a tab without one.
+    /// </param>
     public SqlEditorViewModel(
         DatabaseService database,
         int number,
@@ -85,7 +98,9 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         string? filePath = null,
         Func<SqlEditorViewModel, Task<bool>>? confirmClose = null,
         QueryHistoryStore? history = null,
-        SqlScriptFormat? format = null)
+        SqlScriptFormat? format = null,
+        Func<SqlEditorViewModel, Task<UnsavedChoice>>? confirmSave = null,
+        Func<SqlEditorViewModel, Task<bool>>? saveToClose = null)
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(number);
@@ -97,6 +112,8 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         FilePath = filePath;
         ScriptFormat = format ?? SqlScriptFormat.New;
         _confirmClose = confirmClose ?? ConfirmCloseDialog.ShowAsync;
+        _confirmSave = confirmSave ?? ConfirmSaveDialog.ShowAsync;
+        _saveToClose = saveToClose ?? SaveToOwnFileAsync;
         Completions = new SqlCompletionSource(SampleFieldsAsync);
 
         ParametersText = string.Empty;
@@ -134,14 +151,13 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     /// database's file name, and <see cref="ModifiedMark"/> while there are unsaved changes, such
     /// as <c>daily.sql · orders.db •</c>.
     /// </summary>
-    public string Title
-    {
-        get
-        {
-            var name = FilePath is { } path ? Path.GetFileName(path) : $"Query {Number}";
-            return IsModified ? $"{name} · {DatabaseName} {ModifiedMark}" : $"{name} · {DatabaseName}";
-        }
-    }
+    public string Title => IsModified ? $"{Name} {ModifiedMark}" : Name;
+
+    /// <summary>
+    /// The tab's name, as the prompts give it: the script's file name, or <c>Query</c> and the
+    /// tab's number, then the database's file name, such as <c>daily.sql · orders.db</c>.
+    /// </summary>
+    public string Name => $"{(FilePath is { } path ? Path.GetFileName(path) : $"Query {Number}")} · {DatabaseName}";
 
     /// <summary>The SQL in the editor.</summary>
     [ObservableProperty]
@@ -150,7 +166,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
 
     /// <summary>The file the text was opened from or saved to, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Title))]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(Name))]
     public partial string? FilePath { get; private set; }
 
     /// <summary>
@@ -408,13 +424,20 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     }
 
     /// <summary>
-    /// Closes at once without an open transaction. With one, asks whether to roll it back; on yes
-    /// it stops a running run before its next statement, rolls back and closes. Cancel keeps the
-    /// tab and the transaction. Asks made while one is open share its answer.
+    /// Closes at once without unsaved changes or an open transaction. With changes, asks first
+    /// whether to save them: Save saves, asking for a file when the tab has none, and Don't save
+    /// goes on; Cancel, a cancelled file pick or a failed save keep the tab. Then, with an open
+    /// transaction, asks whether to roll it back; on yes it stops a running run before its next
+    /// statement, rolls back and closes. Cancel keeps the tab and the transaction. Asks made
+    /// while one is open, such as closing the tab while its database closes, share its answer.
+    /// Don't save is remembered for the text it was given on: asked again while the text is still
+    /// that and no transaction is open, the tab closes at once, so the window can ask every tab
+    /// again after a slow one, and only what changed since asks again. A close that is cancelled,
+    /// here or by another tab, forgets it (<see cref="CloseCancelled"/>).
     /// </summary>
     public Task<bool> CanCloseAsync()
     {
-        if (_disposed || !IsInTransaction)
+        if (_disposed || (!HasChangesToAsk && !IsInTransaction))
         {
             return Task.FromResult(true);
         }
@@ -479,6 +502,26 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     {
         try
         {
+            if (HasChangesToAsk)
+            {
+                var asked = Text;
+                var choice = await _confirmSave(this);
+                if (choice == UnsavedChoice.Cancel || (choice == UnsavedChoice.Save && !await _saveToClose(this)))
+                {
+                    return false;
+                }
+
+                if (choice == UnsavedChoice.DontSave)
+                {
+                    _droppedText = asked;
+                }
+            }
+
+            if (_disposed || !IsInTransaction)
+            {
+                return true;
+            }
+
             if (!await _confirmClose(this))
             {
                 return false;
@@ -514,6 +557,36 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     }
 
     partial void OnTextChanged(string value) => ErrorLocation = null;
+
+    /// <summary>Forgets Don't save, so the next close asks about the changes again.</summary>
+    public void CloseCancelled() => _droppedText = null;
+
+    /// <summary>Whether closing asks about the changes: there are some, and not the ones Don't save was given on.</summary>
+    private bool HasChangesToAsk => IsModified && !string.Equals(Text, _droppedText, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Saves to the tab's own file to close; a tab without one, or a save that fails, stays. Only a
+    /// tab made without <c>saveToClose</c> uses it, such as in a test: the feature always passes
+    /// its own, which picks a file and shows a failure in the shell's error banner. A tab has no
+    /// shell to show this one's failure in, so it only keeps the tab.
+    /// </summary>
+    private static async Task<bool> SaveToOwnFileAsync(SqlEditorViewModel query)
+    {
+        if (query.FilePath is not { } path)
+        {
+            return false;
+        }
+
+        try
+        {
+            await query.SaveAsync(path);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return false;
+        }
+    }
 
     partial void OnIsRunningChanged(bool value) => History.CanRunChanged();
 
