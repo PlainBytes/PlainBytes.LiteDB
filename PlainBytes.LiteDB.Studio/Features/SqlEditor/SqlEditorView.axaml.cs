@@ -3,8 +3,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using AvaloniaEdit;
+using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
@@ -17,6 +19,8 @@ namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 /// view model. It underlines <see cref="SqlEditorViewModel.ErrorLocation"/>, and runs the
 /// statements on <see cref="SqlEditorFeature.RunGesture"/> and
 /// <see cref="SqlEditorFeature.RunCurrentStatementGesture"/> before the editor can take the keys.
+/// It offers the words of <see cref="SqlLanguage"/> in a completion window on
+/// <see cref="CompletionGesture"/> and when a word starts, outside strings and comments.
 /// </summary>
 public partial class SqlEditorView : UserControl
 {
@@ -25,6 +29,9 @@ public partial class SqlEditorView : UserControl
     private bool _syncing;
     private bool _attached;
     private bool _subscribed;
+    private bool _swallowSpace;
+    private CompletionWindow? _completion;
+    private StyleInclude? _completionStyles;
 
     public SqlEditorView()
     {
@@ -34,8 +41,16 @@ public partial class SqlEditorView : UserControl
         SqlText.TextArea.Caret.PositionChanged += (_, _) => ShowEditorState();
         SqlText.TextArea.SelectionChanged += (_, _) => ShowEditorState();
         SqlText.TextArea.TextView.BackgroundRenderers.Add(_underline);
+        SqlText.TextArea.TextEntering += OnTextEntering;
+        SqlText.TextArea.TextEntered += OnTextEntered;
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
     }
+
+    /// <summary>The shortcut that opens the completion window where the caret is.</summary>
+    public static KeyGesture CompletionGesture { get; } = new(Key.Space, KeyModifiers.Control);
+
+    /// <summary>The open completion window, or null.</summary>
+    public CompletionWindow? Completion => _completion;
 
     /// <summary>The error the editor underlines, or null.</summary>
     public SqlErrorLocation? UnderlinedError => _underline.Location;
@@ -78,6 +93,7 @@ public partial class SqlEditorView : UserControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _attached = false;
+        CloseCompletion();
         Unsubscribe();
         base.OnDetachedFromVisualTree(e);
     }
@@ -111,14 +127,31 @@ public partial class SqlEditorView : UserControl
         {
             ShowError();
         }
+        else if (e.PropertyName == nameof(SqlEditorViewModel.IsRunning) && _viewModel is { IsRunning: true })
+        {
+            // A run from the Query menu's shortcuts or the menu itself closes the window too.
+            CloseCompletion();
+        }
     }
 
     /// <summary>
     /// Runs on the run shortcuts anywhere in the tab, tunnelling, so the editor can't take the
-    /// keys first. Outside the tab the main window's bindings of the Query menu run them.
+    /// keys first, and closes an open completion window first. Outside the tab the main window's
+    /// bindings of the Query menu run them. In the editor the completion shortcut opens the
+    /// completion window.
     /// </summary>
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
+        _swallowSpace = false;
+        if (CompletionGesture.Matches(e) && SqlText.TextArea.IsKeyboardFocusWithin)
+        {
+            e.Handled = true;
+            // Some platforms send the space as text too; the editor must not type it.
+            _swallowSpace = true;
+            ShowCompletion();
+            return;
+        }
+
         if (_viewModel is not { } query)
         {
             return;
@@ -127,12 +160,147 @@ public partial class SqlEditorView : UserControl
         if (SqlEditorFeature.RunGesture.Matches(e))
         {
             e.Handled = true;
+            CloseCompletion();
             _ = query.RunAsync();
         }
         else if (SqlEditorFeature.RunCurrentStatementGesture.Matches(e))
         {
             e.Handled = true;
+            CloseCompletion();
             _ = query.RunCurrentStatementAsync();
+        }
+    }
+
+    /// <summary>
+    /// Keeps the completion shortcut's space out of the text, and closes the completion window
+    /// when a character that can't be part of a word is typed.
+    /// </summary>
+    private void OnTextEntering(object? sender, TextInputEventArgs e)
+    {
+        if (_swallowSpace && e.Text == " ")
+        {
+            _swallowSpace = false;
+            e.Handled = true;
+            return;
+        }
+
+        if (_completion is not null && !string.IsNullOrEmpty(e.Text) && !e.Text.All(SqlCompletion.IsWordPart))
+        {
+            CloseCompletion();
+        }
+    }
+
+    /// <summary>
+    /// Opens the completion window when a typed character starts a word, and closes it when
+    /// nothing in it matches the word any more.
+    /// </summary>
+    private void OnTextEntered(object? sender, TextInputEventArgs e)
+    {
+        if (_completion is { } completion)
+        {
+            if (completion.CompletionList.CurrentList.Count == 0)
+            {
+                CloseCompletion();
+            }
+
+            return;
+        }
+
+        if (e.Text is not { Length: 1 } typed || !SqlCompletion.IsWordStart(typed[0]))
+        {
+            return;
+        }
+
+        var caret = SqlText.CaretOffset;
+        var document = SqlText.Document;
+        if (caret >= 2 && SqlCompletion.IsWordPart(document.GetCharAt(caret - 2)))
+        {
+            return;
+        }
+
+        ShowCompletion();
+    }
+
+    /// <summary>
+    /// Opens the completion window on the word that ends at the caret, with the words that start
+    /// with it. Nothing opens inside a string or a comment, or when no word matches.
+    /// </summary>
+    private void ShowCompletion()
+    {
+        var text = SqlText.Document.Text;
+        var caret = SqlText.CaretOffset;
+        if (SqlCompletion.IsInStringOrComment(text, caret))
+        {
+            return;
+        }
+
+        var start = SqlCompletion.WordStart(text, caret);
+        // After @ comes a parameter and after . a field, neither a keyword nor a function.
+        if (start > 0 && text[start - 1] is '@' or '.')
+        {
+            return;
+        }
+
+        var prefix = text[start..caret];
+        var items = SqlCompletion.For(prefix);
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        CloseCompletion();
+        var completion = new CompletionWindow(SqlText.TextArea)
+        {
+            StartOffset = start,
+            EndOffset = caret,
+            CloseWhenCaretAtBeginning = start < caret,
+        };
+        foreach (var item in items)
+        {
+            completion.CompletionList.CompletionData.Add(item);
+        }
+
+        // The window's logical parent is the top level, not this view, so it doesn't see the
+        // AvaloniaEdit theme the view includes. It gets the theme itself, one window at a time.
+        var styles = _completionStyles ??= new StyleInclude(new Uri("avares://PlainBytes.LiteDB.Studio/"))
+        {
+            Source = new Uri("avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml"),
+        };
+        completion.Styles.Add(styles);
+        // Without attaching the list again it is styled only on a later dispatcher pass, and until
+        // then it has no list box, so CompletionList.SelectItem below throws a null reference.
+        // Drop this once AvaloniaEdit or Avalonia styles a popup's content when its styles change.
+        var list = completion.CompletionList;
+        completion.Child = null;
+        completion.Child = list;
+        completion.Closed += (_, _) =>
+        {
+            completion.Styles.Remove(styles);
+            if (_completion == completion)
+            {
+                _completion = null;
+            }
+        };
+        _completion = completion;
+        completion.Show();
+        // The list builds its list box, which the selection below needs, from its template.
+        completion.CompletionList.ApplyTemplate();
+        if (prefix.Length > 0)
+        {
+            completion.CompletionList.SelectItem(prefix);
+        }
+        else
+        {
+            completion.CompletionList.SelectedItem = items[0];
+        }
+    }
+
+    private void CloseCompletion()
+    {
+        if (_completion is { } completion)
+        {
+            _completion = null;
+            completion.Close();
         }
     }
 
