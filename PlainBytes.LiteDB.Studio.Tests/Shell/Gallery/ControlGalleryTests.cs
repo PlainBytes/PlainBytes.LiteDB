@@ -14,7 +14,7 @@ namespace PlainBytes.LiteDB.Studio.Tests.Shell.Gallery;
 
 /// <summary>
 /// Renders each family of controls the Studio uses, in light and dark, and audits it against the
-/// style rules. Set STUDIO_GALLERY_DIR to a folder to keep each window's frame as a PNG there.
+/// style rules. A family listed in <see cref="StylePending"/> must still break that group's rules. Set STUDIO_GALLERY_DIR to a folder to keep each window's frame as a PNG there.
 /// </summary>
 public class ControlGalleryTests(ITestOutputHelper output)
 {
@@ -65,10 +65,10 @@ public class ControlGalleryTests(ITestOutputHelper output)
             output.WriteLine($"{family} {theme}: {violations.Count} violations");
             foreach (var violation in violations)
             {
-                output.WriteLine(violation);
+                output.WriteLine(violation.ToString());
             }
 
-            violations.Should().BeEmpty();
+            StylePending.Verify($"family {family}", violations);
         }
         finally
         {

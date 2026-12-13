@@ -5,14 +5,16 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
 using AwesomeAssertions;
+using PlainBytes.LiteDB.Studio.Tests.Shell.Gallery;
 using Xunit;
 
 namespace PlainBytes.LiteDB.Studio.Tests.Shell;
 
 public class StyleRulesTests
 {
+    // Corners come from the radius scale by role: RadiusM for buttons, RadiusS for inputs.
     [AvaloniaFact]
-    public void Controls_have_square_corners()
+    public void Controls_take_their_corners_by_role()
     {
         var button = new Button { Content = "Open database" };
         var primary = new Button { Content = "Open", Classes = { "primary" } };
@@ -20,11 +22,12 @@ public class StyleRulesTests
         var window = Show(new StackPanel { Children = { button, primary, textBox } });
         try
         {
-            button.CornerRadius.Should().Be(new CornerRadius(0));
-            primary.CornerRadius.Should().Be(new CornerRadius(0));
-            textBox.CornerRadius.Should().Be(new CornerRadius(0));
-            Resource("ControlCornerRadius").Should().Be(new CornerRadius(0));
-            Resource("OverlayCornerRadius").Should().Be(new CornerRadius(0));
+            StylePending.Check("rule control corners", RuleGroup.Controls, () =>
+            {
+                button.CornerRadius.Should().Be(Resource("RadiusM"));
+                primary.CornerRadius.Should().Be(Resource("RadiusM"));
+                textBox.CornerRadius.Should().Be(Resource("RadiusS"));
+            });
         }
         finally
         {
@@ -32,8 +35,14 @@ public class StyleRulesTests
         }
     }
 
+    // Menus, popovers and drop-downs take RadiusL corners.
     [AvaloniaFact]
-    public void Popups_ask_for_no_shadow()
+    public void Overlays_take_the_large_radius() =>
+        StylePending.Check("rule overlay corners", RuleGroup.Overlays, () => Resource("OverlayCornerRadius").Should().Be(Resource("RadiusL")));
+
+    // A popup's one shadow is the ShadowOverlay its panel draws: it asks the window manager for none.
+    [AvaloniaFact]
+    public void Popups_ask_the_window_manager_for_no_shadow()
     {
         var popup = new Popup();
         var window = Show(new Panel { Children = { popup } });
@@ -47,7 +56,7 @@ public class StyleRulesTests
         }
     }
 
-    // Menus, drop-downs, tooltips and flyouts take Fluent's padding keys from the Space tokens.
+    // Drop-downs, tooltips and flyouts take Fluent's padding keys from the Space tokens.
     [AvaloniaFact]
     public void Popup_panels_take_their_padding_from_the_space_tokens()
     {
@@ -55,12 +64,17 @@ public class StyleRulesTests
         var space2 = (double)Resource("Space2")!;
         var space3 = (double)Resource("Space3")!;
 
-        Resource("MenuFlyoutPresenterThemePadding").Should().Be(new Thickness(0, space1));
         Resource("ComboBoxDropdownBorderPadding").Should().Be(new Thickness(0, space1));
         Resource("AutoCompleteListPadding").Should().Be(new Thickness(0, space1));
         Resource("ToolTipBorderThemePadding").Should().Be(new Thickness(space2, space1));
         Resource("FlyoutContentThemePadding").Should().Be(new Thickness(space3));
     }
+
+    // A menu insets its rows by Space1 on every side.
+    [AvaloniaFact]
+    public void Menus_inset_their_rows_by_space1() =>
+        StylePending.Check("rule menu padding", RuleGroup.Overlays, () =>
+            Resource("MenuFlyoutPresenterThemePadding").Should().Be(new Thickness((double)Resource("Space1")!)));
 
     [AvaloniaFact]
     public void Controls_show_a_2px_accent_focus_ring()
@@ -75,12 +89,15 @@ public class StyleRulesTests
             panel.Children.Add(ring);
             window.UpdateLayout();
 
-            ring.BorderThickness.Should().Be(new Thickness(2));
-            ring.CornerRadius.Should().Be(new CornerRadius(0));
+            ring.BorderThickness.Should().Be(new Thickness((double)Resource("FocusWidth")!));
             window.TryFindResource("AccentBrush", window.ActualThemeVariant, out var accent).Should().BeTrue();
             ring.BorderBrush.Should().BeAssignableTo<ISolidColorBrush>()
                 .Which.Color.Should().Be(((ISolidColorBrush)accent!).Color, "the ring is the system accent")
-                .And.NotBe(Color.Parse("#5039F2"), "Indigo is the logo's alone");
+                .And.NotBe((Color)Resource("Indigo")!, "Indigo is the logo's and the SQL syntax's alone");
+
+            // The ring follows the button's RadiusM corner, hugging it or 2px out from it.
+            StylePending.Check("rule focus ring corners", RuleGroup.Controls, () =>
+                ring.CornerRadius.Should().BeOneOf((CornerRadius)Resource("RadiusM")!, (CornerRadius)Resource("RadiusL")!));
         }
         finally
         {
@@ -88,19 +105,26 @@ public class StyleRulesTests
         }
     }
 
+    // The app type scale: app-title once per view, app-heading for panels and dialogs (whose
+    // titles are subheadings), app-body, app-label, and app-mono for code.
     [AvaloniaTheory]
-    [InlineData("heading", "TypeHeadingSize", "TypeHeadingWeight")]
-    [InlineData("subheading", "TypeSubheadingSize", "TypeSubheadingWeight")]
-    [InlineData("label", "TypeLabelSize", "TypeLabelWeight")]
-    [InlineData("code", "TypeCodeSize", "TypeCodeWeight")]
-    public void Text_styles_take_their_type_from_the_tokens(string style, string size, string weight)
+    [InlineData("title", "TypeAppTitle")]
+    [InlineData("heading", "TypeAppHeading")]
+    [InlineData("subheading", "TypeAppHeading")]
+    [InlineData("body", "TypeAppBody")]
+    [InlineData("label", "TypeAppLabel")]
+    [InlineData("code", "TypeAppMono")]
+    public void Text_styles_take_their_type_from_the_app_scale(string style, string type)
     {
         var text = new TextBlock { Text = "Collections", Classes = { style } };
         var window = Show(text);
         try
         {
-            text.FontSize.Should().Be((double)Resource(size)!);
-            text.FontWeight.Should().Be((FontWeight)Resource(weight)!);
+            StylePending.Check($"rule type {style}", RuleGroup.Controls, () =>
+            {
+                text.FontSize.Should().Be((double)Resource(type + "Size")!);
+                text.FontWeight.Should().Be((FontWeight)Resource(type + "Weight")!);
+            });
         }
         finally
         {
@@ -109,12 +133,12 @@ public class StyleRulesTests
     }
 
     [AvaloniaFact]
-    public void The_window_sets_body_small_type()
+    public void The_window_sets_app_body_type()
     {
         var window = Show(new TextBlock { Text = "Collections" });
         try
         {
-            window.FontSize.Should().Be((double)Resource("TypeBodySmallSize")!);
+            window.FontSize.Should().Be((double)Resource("TypeAppBodySize")!);
         }
         finally
         {

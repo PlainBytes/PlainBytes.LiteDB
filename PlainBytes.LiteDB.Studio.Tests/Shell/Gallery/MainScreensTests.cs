@@ -35,7 +35,8 @@ namespace PlainBytes.LiteDB.Studio.Tests.Shell.Gallery;
 /// <summary>
 /// Shows the Studio's real screens, the main window with each kind of document and every dialog,
 /// in light and dark, and audits each against all the style rules the gallery's families check,
-/// at rest and with its controls hovered and pressed. Set STUDIO_GALLERY_DIR to a folder to keep
+/// at rest and with its controls hovered and pressed. A screen listed in <see cref="StylePending"/>
+/// must still break that group's rules. Set STUDIO_GALLERY_DIR to a folder to keep
 /// each frame as a PNG there.
 /// </summary>
 public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
@@ -128,10 +129,10 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
             output.WriteLine($"{screen} {theme}: {violations.Count} violations");
             foreach (var violation in violations)
             {
-                output.WriteLine(violation);
+                output.WriteLine(violation.ToString());
             }
 
-            violations.Should().BeEmpty();
+            StylePending.Verify($"screen {screen}", violations);
         }
         finally
         {

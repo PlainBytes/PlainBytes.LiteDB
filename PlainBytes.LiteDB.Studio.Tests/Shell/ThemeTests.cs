@@ -14,23 +14,23 @@ public class ThemeTests
     public static TheoryData<string, string, string> Brushes => new()
     {
         { "Light", "SurfaceBrush", "#FFFFFF" },
-        { "Light", "SurfaceSunkenBrush", "#F4F3F8" },
-        { "Light", "InkBrush", "#14121F" },
-        { "Light", "InkMutedBrush", "#5C5970" },
-        { "Light", "LineBrush", "#DEDCEA" },
-        { "Light", "LineStrongBrush", "#8B88A3" },
-        { "Light", "IndigoBrush", "#5039F2" },
+        { "Light", "SurfaceSunkenBrush", "#F5F5F6" },
+        { "Light", "InkBrush", "#18181B" },
+        { "Light", "InkMutedBrush", "#5F5F67" },
+        { "Light", "LineBrush", "#E4E4E7" },
+        { "Light", "LineStrongBrush", "#8A8A93" },
+        { "Light", "IndigoBrush", "#4F46D8" },
         { "Light", "OnIndigoBrush", "#FFFFFF" },
-        { "Light", "SignalFailBrush", "#B4380A" },
-        { "Dark", "SurfaceBrush", "#0F0E17" },
-        { "Dark", "SurfaceSunkenBrush", "#191826" },
-        { "Dark", "InkBrush", "#ECE9F7" },
-        { "Dark", "InkMutedBrush", "#A7A3BF" },
-        { "Dark", "LineBrush", "#2C2A42" },
-        { "Dark", "LineStrongBrush", "#6E6A8A" },
-        { "Dark", "IndigoBrush", "#8C7DFF" },
-        { "Dark", "OnIndigoBrush", "#0F0E17" },
-        { "Dark", "SignalFailBrush", "#FF8A5C" },
+        { "Light", "SignalFailBrush", "#C03A2B" },
+        { "Dark", "SurfaceBrush", "#18181B" },
+        { "Dark", "SurfaceSunkenBrush", "#1F1F23" },
+        { "Dark", "InkBrush", "#EDEDEF" },
+        { "Dark", "InkMutedBrush", "#A1A1AA" },
+        { "Dark", "LineBrush", "#2E2E33" },
+        { "Dark", "LineStrongBrush", "#6C6C75" },
+        { "Dark", "IndigoBrush", "#9B95F7" },
+        { "Dark", "OnIndigoBrush", "#18181B" },
+        { "Dark", "SignalFailBrush", "#F2826F" },
     };
 
     [AvaloniaTheory]
@@ -54,8 +54,8 @@ public class ThemeTests
     }
 
     [AvaloniaTheory]
-    [InlineData("Light", "#FFFFFF", "#14121F")]
-    [InlineData("Dark", "#0F0E17", "#ECE9F7")]
+    [InlineData("Light", "#FFFFFF", "#18181B")]
+    [InlineData("Dark", "#18181B", "#EDEDEF")]
     public void The_main_window_uses_surface_and_ink(string variant, string surface, string ink)
     {
         var window = new MainWindow { RequestedThemeVariant = Variant(variant) };

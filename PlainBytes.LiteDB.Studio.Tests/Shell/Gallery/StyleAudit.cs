@@ -17,8 +17,9 @@ using Avalonia.VisualTree;
 namespace PlainBytes.LiteDB.Studio.Tests.Shell.Gallery;
 
 /// <summary>
-/// Checks a shown <see cref="ControlGallery"/> against the PlainBytes style rules, in its visual
-/// tree (overlay popups included) and in its rendered frame, and lists every place that breaks one.
+/// Checks a shown <see cref="ControlGallery"/> against the PlainBytes.Ui app rules, in its visual
+/// tree (overlay popups included) and in its rendered frame, and lists every place that breaks one,
+/// in the <see cref="RuleGroup"/> of the rule. Expected values come from the token resources.
 /// Each family is audited over its own subjects only, so it passes once its own rules are met.
 /// </summary>
 public sealed class StyleAudit
@@ -55,11 +56,14 @@ public sealed class StyleAudit
 
     private readonly ControlGallery _gallery;
     private readonly Window _window;
-    private readonly List<string> _violations = [];
+    private readonly List<StyleViolation> _violations = [];
     private readonly HashSet<string> _seen = [];
     private readonly HashSet<string> _shown = [];
     private GalleryStage _stage = new("none");
     private readonly Dictionary<string, IBrush> _brushes = [];
+
+    // The group the findings being made belong to.
+    private RuleGroup _group = RuleGroup.Holds;
 
     /// <summary>Starts an audit of a gallery shown in a window.</summary>
     public StyleAudit(ControlGallery gallery, Window window)
@@ -73,22 +77,11 @@ public sealed class StyleAudit
         }
     }
 
-    /// <summary>
-    /// The generic rules over a whole tree, hidden visuals included: no corner radius, no
-    /// rounded rectangle, no ellipse and no shadow anywhere. For screens where every family is
-    /// restyled, such as the main window.
-    /// </summary>
-    public static IReadOnlyList<string> AuditGeneric(Visual root) =>
-        GenericViolations(root.GetSelfAndVisualDescendants()).Distinct().ToList();
-
     /// <summary>Checks the window in one of the gallery's stages, with that stage's popups open.</summary>
     public void Check(GalleryStage stage)
     {
         _stage = stage;
-        foreach (var violation in GenericViolations(_gallery.GenericScope(stage)))
-        {
-            Note(violation);
-        }
+        CheckGeneric(_gallery.GenericScope(stage));
 
         switch (_gallery.Family)
         {
@@ -120,7 +113,9 @@ public sealed class StyleAudit
                 CheckPopups();
                 CheckScrollBars();
                 CheckSplitters();
+                _group = RuleGroup.Holds;
                 CheckNoIndigo(_window, nested: true);
+                CheckNoFluentBlue(_window);
                 break;
         }
     }
@@ -129,8 +124,9 @@ public sealed class StyleAudit
     /// The violations every stage found, each once, with the path of the visual that breaks the
     /// rule, and the things the gallery should have shown but no stage did.
     /// </summary>
-    public IReadOnlyList<string> Finish()
+    public IReadOnlyList<StyleViolation> Finish()
     {
+        _group = RuleGroup.Holds;
         var expected = _gallery.Family switch
         {
             GalleryFamily.Lists => ListKinds.Select(kind => kind.Name).Concat(ListStates),
@@ -145,52 +141,115 @@ public sealed class StyleAudit
         return _violations;
     }
 
-    // No rounding, no ellipses and no shadows, hidden visuals included, so a part that shows
-    // only on hover or press can't escape.
-    private static IEnumerable<string> GenericViolations(IEnumerable<Visual> visuals)
+    // Corners on the radius scale and at most a quarter of the shorter side, so never a pill or a
+    // circle; no ellipses; and no shadow but ShadowOverlay, on the outermost surface of something
+    // that floats. Hidden visuals are included, so a part that shows only on hover or press can't
+    // escape.
+    private void CheckGeneric(IEnumerable<Visual> visuals)
     {
+        var scale = RadiusKeys.Select(Radius).ToArray();
+        var overlay = Token<BoxShadows>("ShadowOverlay");
         foreach (var visual in visuals)
         {
-            var (radius, shadow) = visual switch
+            _group = GroupOf(visual);
+            var radius = RadiusOf(visual);
+            double[] corners = [radius.TopLeft, radius.TopRight, radius.BottomRight, radius.BottomLeft];
+            if (corners.Any(corner => !scale.Any(step => Math.Abs(step - corner) < 0.01)))
             {
-                Border border => (border.CornerRadius, border.BoxShadow),
-                ContentPresenter presenter => (presenter.CornerRadius, presenter.BoxShadow),
-                TemplatedControl control => (control.CornerRadius, default(BoxShadows)),
-                _ => (default(CornerRadius), default(BoxShadows)),
-            };
-            if (IsRounded(radius))
-            {
-                yield return $"{PathOf(visual)}: CornerRadius {radius}";
+                Report(visual, $"CornerRadius {radius}, off the radius scale");
             }
 
-            if (shadow.Count > 0)
+            // The SplitView grip is 5px across with RadiusXs corners (split-view.css,
+            // .pb-split__grip), over a quarter of its width by design: CheckSplitters judges it.
+            double shorter = Math.Min(visual.Bounds.Width, visual.Bounds.Height);
+            if (shorter > 0 && corners.Max() > (shorter / 4) + 0.01 && !IsSplitViewGrip(visual))
             {
-                yield return $"{PathOf(visual)}: BoxShadow {shadow}";
-            }
-
-            if (visual is Rectangle rectangle && (rectangle.RadiusX > 0 || rectangle.RadiusY > 0))
-            {
-                yield return $"{PathOf(visual)}: Rectangle radius {rectangle.RadiusX},{rectangle.RadiusY}";
+                Report(visual, $"CornerRadius {radius} on a {shorter:0.#}px side: over a quarter of it");
             }
 
             if (visual is Ellipse)
             {
-                yield return $"{PathOf(visual)}: an Ellipse";
+                Report(visual, "an Ellipse");
+            }
+
+            // Edges that meet the window or another pane stay square: the sidebar, the pane
+            // bodies and their headers, grid cells, and a dialog window's root. Dialog windows
+            // are exempt from Dialog's RadiusL and ShadowOverlay: they keep the OS frame the
+            // person chose, so their root Border.dialog fills that frame square, takes no shadow
+            // (it doesn't float, so the shadow rule above reports one), and keeps its Surface fill
+            // and Line edge. These held before the restyle, so they are Holds. Status marks, tags
+            // and message bars aren't used in the Studio, so they have no role check.
+            if (PaneRole(visual) is { } pane && radius != default)
+            {
+                _group = RuleGroup.Holds;
+                Report(visual, $"{pane}: CornerRadius {radius}, not Radius0");
+            }
+
+            var shadow = visual switch
+            {
+                Border border => border.BoxShadow,
+                ContentPresenter presenter => presenter.BoxShadow,
+                _ => default,
+            };
+            if (shadow.Count > 0)
+            {
+                _group = RuleGroup.Overlays;
+                if (!IsFloatingSurface(visual))
+                {
+                    Report(visual, $"BoxShadow {shadow} on a surface that doesn't float");
+                }
+                else if (shadow.ToString() != overlay.ToString())
+                {
+                    Report(visual, $"BoxShadow {shadow}, not ShadowOverlay {overlay}");
+                }
             }
         }
     }
+
+    // The square role of a visual whose edges meet the window or another pane, or null.
+    private static string? PaneRole(Visual visual) => visual switch
+    {
+        Studio.Shell.Sidebar.SidebarView => "sidebar",
+        TreeView { Name: "Tree" } when visual.FindAncestorOfType<Studio.Shell.Sidebar.SidebarView>() is not null => "sidebar tree",
+        Studio.Shell.DocumentHostView => "document pane",
+        ContentControl when visual.GetVisualParent() is Panel { Name: "Pages" } => "pane body",
+        Border border when border.Classes.Contains("panel-header") => "pane header",
+        Border border when border.Classes.Contains("dialog") && border.FindAncestorOfType<Window>() is { } window && window.Content == border => "dialog root",
+        DataGridCell => "grid cell",
+        _ => null,
+    };
+
+    // The grip of a SplitView divider: 5 by 24px with RadiusXs corners, in a splitter.
+    private bool IsSplitViewGrip(Visual visual) =>
+        visual.FindAncestorOfType<GridSplitter>() is not null
+        && Math.Min(visual.Bounds.Width, visual.Bounds.Height) is > 4.99 and < 5.01
+        && Math.Max(visual.Bounds.Width, visual.Bounds.Height) is > 23.99 and < 24.01
+        && RadiusOf(visual) == new CornerRadius(Radius("RadiusXs"));
+
+    // Popups, menus, tooltips, the editor's search panel and splitters are step 13's; the rest
+    // of the controls step 12's.
+    private static RuleGroup GroupOf(Visual visual) =>
+        visual.GetSelfAndVisualAncestors().Any(v => v is OverlayPopupHost or PopupRoot or ToolTip or GridSplitter or AvaloniaEdit.Search.SearchPanel)
+            ? RuleGroup.Overlays
+            : RuleGroup.Controls;
+
+    // The host of something that floats over the window: a popup's, or the editor's search panel.
+    private static Visual? FloatingHost(Visual visual) =>
+        visual.GetSelfAndVisualAncestors().FirstOrDefault(v => v is OverlayPopupHost or PopupRoot or AvaloniaEdit.Search.SearchPanel);
+
+    // The outermost visual that draws in a floating host: no visual between it and the host draws.
+    private static bool IsFloatingSurface(Visual visual) =>
+        FloatingHost(visual) is { } host
+        && visual.GetVisualAncestors().TakeWhile(v => v != host).All(v => !Draws(v));
 
     // The app sets none of Fluent's accent keys, so they resolve to Fluent's or the platform's
     // values; the Studio's accent brushes are the system accent's shades; and nothing the gallery
     // shows draws in the Indigo token, which is the logo's and the SQL syntax's alone.
     private void CheckAccent()
     {
+        _group = RuleGroup.Holds;
         var variant = _window.ActualThemeVariant;
-        var fluent = Application.Current!.Styles.OfType<Avalonia.Themes.Fluent.FluentTheme>().Single();
-        Color Fluent(string key) =>
-            fluent.TryGetResource(key, variant, out var value) && value is Color color
-                ? color
-                : throw new InvalidOperationException($"Fluent has no colour {key}.");
+        Color Fluent(string key) => FluentColor(key);
 
         foreach (var key in AccentKeys)
         {
@@ -222,12 +281,49 @@ public sealed class StyleAudit
 
         // Accent shows its controls for context rather than as subjects, so the whole window.
         CheckNoIndigo(_window, nested: true);
+        CheckNoFluentBlue(_window);
     }
 
-    // Buttons: 40px, padding 18,0, Archivo 600 14px; secondary sunken with a strong edge and
-    // accent text on hover, primary accent and ink on hover, checked toggles accent in every
-    // state, disabled ones sunken with muted text whatever their kind. Segments take
-    // the size and type, an accent edge on hover and an accent fill when checked; inputs the size.
+    // Nothing draws in Fluent's accent ramp but through the Studio's accent brushes: the
+    // AccentBrush shade in full, or the system accent at the hover or selection tint's strength.
+    private void CheckNoFluentBlue(Visual root)
+    {
+        var allowed = AccentBrushes.Select(ThemeBrush).OfType<ISolidColorBrush>()
+            .Select(b => (Rgb: Color.FromRgb(b.Color.R, b.Color.G, b.Color.B), Alpha: b.Color.A / 255.0 * b.Opacity))
+            .ToList();
+        var ramp = AccentKeys
+            .Select(key => _window.TryFindResource(key, _window.ActualThemeVariant, out var value) && value is Color color ? (Color?)Color.FromRgb(color.R, color.G, color.B) : null)
+            .OfType<Color>()
+            .ToHashSet();
+        foreach (var visual in Visible(root))
+        {
+            var brushes = new[]
+            {
+                FillOf(visual),
+                EdgeOf(visual).Brush,
+                visual is Shape shape ? shape.Stroke : null,
+                visual is TextBlock text ? text.Foreground : null,
+            };
+            foreach (var brush in brushes.OfType<ISolidColorBrush>().Where(b => !IsTransparent(b)))
+            {
+                var rgb = Color.FromRgb(brush.Color.R, brush.Color.G, brush.Color.B);
+                double alpha = brush.Color.A / 255.0 * brush.Opacity;
+                if (ramp.Contains(rgb) && !allowed.Any(a => a.Rgb == rgb && Math.Abs(a.Alpha - alpha) < 0.01))
+                {
+                    Report(visual, $"{StateLabel}{Describe(brush)} is Fluent's accent, not one of the Studio's accent brushes");
+                }
+            }
+        }
+    }
+
+    // App buttons (AppButton): ControlM tall, Space3 side padding, app-label type, RadiusM
+    // corners. Secondary: sunken with a strong edge, SurfaceHover under the pointer. Primary: the
+    // accent, a step towards ink under the pointer. A checked toggle keeps the accent in every
+    // state. Disabled: sunken with a Line edge and muted text, whatever the kind. Icon buttons
+    // (IconButton): square, no fill at rest, SurfaceHover under the pointer. Segments (the
+    // PaneHeader's segmented switch): ControlS tall, RadiusS, the checked one SurfaceRaised with a
+    // strong edge. Inputs (Field): ControlM tall, RadiusS, app-body type, the surface with a
+    // strong edge, and an accent edge when focused.
     private void CheckButtons()
     {
         var sunken = ThemeColor("SurfaceSunken");
@@ -237,19 +333,37 @@ public sealed class StyleAudit
         var ink = ThemeColor("Ink");
         var inkMuted = ThemeColor("InkMuted");
         var surface = ThemeColor("Surface");
+        var surfaceHover = ThemeColor("SurfaceHover");
+        double space3 = Token<double>("Space3");
 
         // ToggleButton, RadioButton and CheckBox are Buttons too. An unchecked ToggleButton is a
-        // secondary button; check boxes are choices. Icon buttons and the editor search panel's
-        // toggles are exempt from size and type, but not from the generic checks.
-        foreach (var button in Placed<Button>().Where(c => c is not CheckBox && !IsChoiceRadio(c) && !IsExemptButton(c)))
+        // secondary button; check boxes are choices. The editor search panel's toggles are exempt
+        // from size and type, but not from the generic checks.
+        foreach (var button in Placed<Button>().Where(c => c is not CheckBox && !IsChoiceRadio(c) && !IsSearchPanelButton(c)))
         {
-            CheckHeight(button);
-            CheckType(button);
+            _group = RuleGroup.Holds;
             CheckNoIndigo(button);
+
+            _group = RuleGroup.Controls;
+            bool icon = button.Classes.Contains("icon");
             if (button is RadioButton segment)
             {
-                CheckSegment(segment, accent, onAccent);
+                CheckSegment(segment);
                 continue;
+            }
+
+            CheckHeight(button, square: icon);
+            ExpectCorners(button, "RadiusM", icon ? "icon button" : "button");
+            if (icon)
+            {
+                CheckIconButton(button);
+                continue;
+            }
+
+            CheckType(button, "TypeAppLabel");
+            if (button.Padding != new Thickness(space3, 0))
+            {
+                Report(button, $"padding {button.Padding}, not Space3,0");
             }
 
             var chrome = Chrome(button);
@@ -259,57 +373,71 @@ public sealed class StyleAudit
                 continue;
             }
 
-            if (button.Padding != new Thickness(18, 0))
-            {
-                Report(button, $"padding {button.Padding}, not 18,0,18,0");
-            }
-
             bool primary = button.Classes.Contains("primary");
             bool isChecked = button is ToggleButton { IsChecked: true };
             switch (_stage.State)
             {
-                // Disabled, primary or not and in every state: the secondary fill and edge, with
-                // muted text, and no grey Fluent fill.
+                // Disabled, primary or not and in every state: sunken with a Line edge and muted
+                // text, and no grey Fluent fill.
                 case var _ when !button.IsEffectivelyEnabled:
                     ExpectFill(chrome, sunken, "SurfaceSunken");
-                    ExpectEdge(chrome, button, strong, "LineStrong");
+                    ExpectEdge(chrome, button, ThemeColor("Line"), "Line");
                     ExpectText(button, inkMuted, "InkMuted");
                     break;
 
                 // A checked toggle keeps its look under the pointer.
                 case var _ when isChecked:
                 case GalleryState.Rest when primary:
+                    _group = RuleGroup.Holds;
                     ExpectFill(chrome, accent, "AccentBrush");
                     ExpectText(button, onAccent, "OnAccentBrush");
                     break;
                 case GalleryState.Rest:
                     ExpectFill(chrome, sunken, "SurfaceSunken");
                     ExpectEdge(chrome, button, strong, "LineStrong");
+                    ExpectText(button, ink, "Ink");
                     break;
+
                 // Pressed looks the same as hover.
                 case GalleryState.Hover or GalleryState.Pressed when primary:
-                    ExpectFill(chrome, ink, "Ink");
-                    ExpectText(button, surface, "Surface");
+                    ExpectPrimaryHover(chrome);
+                    ExpectText(button, onAccent, "OnAccentBrush");
                     break;
                 case GalleryState.Hover or GalleryState.Pressed:
-                    ExpectFill(chrome, sunken, "SurfaceSunken");
-                    ExpectText(button, accent, "AccentBrush");
+                    ExpectFill(chrome, surfaceHover, "SurfaceHover");
+                    ExpectText(button, ink, "Ink");
                     break;
             }
         }
 
         foreach (var input in Placed<Control>().Where(c => c is TextBox or ComboBox or AutoCompleteBox))
         {
+            // A box inside another input is its part.
+            bool part = input.FindAncestorOfType<AutoCompleteBox>() is not null || input.FindAncestorOfType<ComboBox>() is not null;
+
             // A one-line input is as tall as a button; a multi-line editor, such as a JSON box,
             // as tall as its dialog gives it.
-            if (input is not TextBox { AcceptsReturn: true })
+            _group = RuleGroup.Controls;
+            if (!part && input is not TextBox { AcceptsReturn: true })
             {
                 CheckHeight(input);
             }
 
+            if (!part && input is TemplatedControl field)
+            {
+                ExpectCorners(field, "RadiusS", "input");
+                bool mono = field.FontFamily.ToString().Contains("Mono", StringComparison.Ordinal);
+                double size = Token<double>(mono ? "TypeAppMonoSize" : "TypeAppBodySize");
+                if (Math.Abs(field.FontSize - size) > 0.01)
+                {
+                    Report(field, $"FontSize {field.FontSize}, not {(mono ? "TypeAppMonoSize" : "TypeAppBodySize")} {size}");
+                }
+            }
+
             // An enabled input stands on the surface in every state, with no grey Fluent fill, and
-            // shows a 1px line-strong edge at rest. A box inside another input is its part.
-            if (!input.IsEffectivelyEnabled || input.FindAncestorOfType<AutoCompleteBox>() is not null || input.FindAncestorOfType<ComboBox>() is not null)
+            // shows a 1px line-strong edge at rest.
+            _group = RuleGroup.Holds;
+            if (!input.IsEffectivelyEnabled || part)
             {
                 continue;
             }
@@ -359,34 +487,77 @@ public sealed class StyleAudit
         }
 
         // A disabled drop-down's text is muted, as disabled items' and buttons' is.
+        _group = RuleGroup.Holds;
         foreach (var combo in Placed<ComboBox>().Where(c => !c.IsEffectivelyEnabled))
         {
             ExpectText(combo, inkMuted, "InkMuted");
         }
     }
 
-    // A segment: checked fills with the accent and accent-paired text in every state; unchecked
-    // shows an accent edge under the pointer.
-    private void CheckSegment(RadioButton segment, Color accent, Color onAccent)
+    // An icon button: no fill at rest, SurfaceHover under the pointer or pressed.
+    private void CheckIconButton(Button button)
     {
-        var chrome = Chrome(segment);
+        if (!button.IsEffectivelyEnabled)
+        {
+            return;
+        }
+
+        var fills = Visible(button).Where(v => v is Border or ContentPresenter or Panel && !IsTransparent(FillOf(v))).ToList();
+        if (_stage.State == GalleryState.Rest)
+        {
+            foreach (var fill in fills)
+            {
+                Report(fill, $"fill {Describe(FillOf(fill))}, not none");
+            }
+        }
+        else if (!fills.Any(v => IsColor(FillOf(v), ThemeColor("SurfaceHover"))))
+        {
+            Report(button, $"{StateLabel}no SurfaceHover fill");
+        }
+    }
+
+    // The primary button under the pointer darkens a step: Fluent's SystemAccentColorDark2 by
+    // day, SystemAccentColorLight1 by night, one step from AccentBrush's shade.
+    private void ExpectPrimaryHover(Visual chrome)
+    {
+        var key = _window.ActualThemeVariant == ThemeVariant.Dark ? "SystemAccentColorLight1" : "SystemAccentColorDark2";
+        ExpectFill(chrome, FluentColor(key), key);
+    }
+
+    // A colour of Fluent's own theme for the window's variant, as the platform leaves it.
+    private Color FluentColor(string key)
+    {
+        var fluent = Application.Current!.Styles.OfType<Avalonia.Themes.Fluent.FluentTheme>().Single();
+        return fluent.TryGetResource(key, _window.ActualThemeVariant, out var value) && value is Color color
+            ? color
+            : throw new InvalidOperationException($"Fluent has no colour {key}.");
+    }
+
+    // A segment of the segmented switch: ControlS tall, RadiusS, 12px labels in the label
+    // weight; checked, SurfaceRaised with a 1px LineStrong edge and ink text; unchecked, muted
+    // text at rest.
+    private void CheckSegment(RadioButton segment)
+    {
+        CheckHeight(segment, height: "ControlS");
+        ExpectCorners(segment, "RadiusS", "segment");
+        CheckType(segment, size: "TypeAppCaptionSize", weight: "TypeAppLabelWeight");
         if (segment.IsChecked == true)
         {
-            if (chrome is null)
+            if (Chrome(segment) is not { } chrome)
             {
                 Report(segment, $"{StateLabel}no visual draws its fill");
             }
             else
             {
-                ExpectFill(chrome, accent, "AccentBrush");
+                ExpectFill(chrome, ThemeColor("SurfaceRaised"), "SurfaceRaised");
+                ExpectEdge(chrome, segment, ThemeColor("LineStrong"), "LineStrong");
             }
 
-            ExpectText(segment, onAccent, "OnAccentBrush");
+            ExpectText(segment, ThemeColor("Ink"), "Ink");
         }
-        else if (_stage.State != GalleryState.Rest)
+        else if (_stage.State == GalleryState.Rest)
         {
-            var edged = Visible(segment).FirstOrDefault(v => EdgeOf(v).Width > 0) ?? segment;
-            ExpectEdge(edged, segment, accent, "AccentBrush");
+            ExpectText(segment, ThemeColor("InkMuted"), "InkMuted");
         }
     }
 
@@ -398,15 +569,18 @@ public sealed class StyleAudit
         }
     }
 
-    // Square boxes. Checked: an accent box with an on-accent glyph, or a 10px accent square mark.
+    // Square boxes with RadiusXs corners. Checked: an accent box with an on-accent glyph, or a
+    // 10px accent square mark.
     // Indeterminate: an accent box with an on-accent bar. Unchecked: no accent. On hover the box
     // edge is the accent. Disabled ones are muted in every state.
     private void CheckChoices()
     {
         var accent = BrushColor("AccentBrush");
         var onAccent = BrushColor("OnAccentBrush");
+        var xs = Radius("RadiusXs");
         foreach (var choice in Placed<ToggleButton>().Where(c => c is CheckBox || IsChoiceRadio(c)))
         {
+            _group = RuleGroup.Holds;
             CheckNoIndigo(choice);
 
             var marks = Visible(choice).Where(v => v != choice && !IsInContent(v, choice)).ToList();
@@ -419,10 +593,18 @@ public sealed class StyleAudit
                 continue;
             }
 
-            if (box is Ellipse || IsRounded(RadiusOf(box)))
+            if (box is Ellipse)
             {
                 Report(box, "the box is not square");
             }
+
+            _group = RuleGroup.Controls;
+            if (RadiusOf(box) != new CornerRadius(xs))
+            {
+                Report(box, $"the box's CornerRadius {RadiusOf(box)}, not RadiusXs {xs}");
+            }
+
+            _group = RuleGroup.Holds;
 
             if (!choice.IsEffectivelyEnabled)
             {
@@ -492,7 +674,7 @@ public sealed class StyleAudit
             {
                 var mark = marks.FirstOrDefault(v => v is Border or Rectangle
                     && Math.Abs(v.Bounds.Width - 10) < 0.5 && Math.Abs(v.Bounds.Height - 10) < 0.5
-                    && IsColor(FillOf(v), accent) && !IsRounded(RadiusOf(v)));
+                    && IsColor(FillOf(v), accent) && RadiusOf(v).TopLeft <= xs && v is not Ellipse);
                 if (mark is null)
                 {
                     Report(choice, "no filled 10px AccentBrush square mark");
@@ -546,19 +728,52 @@ public sealed class StyleAudit
     }
 
     // Selected items fill with the accent selection tint in every state; other items show
-    // nothing, or the accent hover tint while hovered or pressed. Menu bar and menu items use the
-    // hover tint or nothing, open or not. The selected tab has ink text, an accent pipe and no
+    // nothing, or SurfaceHover while hovered or pressed. Menu bar and menu items use SurfaceHover
+    // or nothing, open or not. List, tree and menu rows take RadiusM corners, grid rows none, and
+    // menu rows are ControlM tall. The selected tab has ink text, an accent underline and no
     // fill. Lists stand on the surface.
     private void CheckLists()
     {
         var subjects = _gallery.Subjects(_stage).ToList();
         var selected = ThemeBrush("AccentSelectedBrush");
-        var hover = ThemeBrush("AccentHoverBrush");
+        var hover = new ImmutableSolidColorBrush(ThemeColor("SurfaceHover"));
         var ink = ThemeColor("Ink");
         var items = subjects.SelectMany(Visible).OfType<Control>()
             .Where(c => c is ListBoxItem and not TabStripItem or TreeViewItem or DataGridRow or MenuItem).Distinct().ToList();
         foreach (var item in items)
         {
+            // Menu rows in a menu are step 13's; menu bar items and list rows step 12's.
+            var restyle = item is MenuItem { Parent: not Menu } ? RuleGroup.Overlays : RuleGroup.Controls;
+            _group = restyle;
+            // Grid and tree rows keep square corners (DataTable, FileTree); menu rows take RadiusS
+            // (Menu); list rows RadiusM (DataTable's pb-list).
+            switch (item)
+            {
+                // Square grid and tree rows held before the restyle, so they are Holds.
+                case DataGridRow:
+                    _group = RuleGroup.Holds;
+                    ExpectCorners((TemplatedControl)item, "Radius0", "grid row");
+                    _group = restyle;
+                    break;
+                case TreeViewItem:
+                    _group = RuleGroup.Holds;
+                    ExpectCorners((TemplatedControl)item, "Radius0", "tree row");
+                    _group = restyle;
+                    break;
+                case MenuItem { Parent: not Menu }:
+                    ExpectCorners((TemplatedControl)item, "RadiusS", "menu row");
+                    break;
+                default:
+                    ExpectCorners((TemplatedControl)item, "RadiusM", "row");
+                    break;
+            }
+
+            if (item is MenuItem { Parent: not Menu })
+            {
+                CheckHeight(item);
+            }
+
+            _group = RuleGroup.Holds;
             bool hovered = item.Classes.Contains(":pointerover") || item.Classes.Contains(":pressed");
             bool isSelected = item switch
             {
@@ -591,10 +806,12 @@ public sealed class StyleAudit
                     Report(item, $"{StateLabel}menu text {Describe(TextColorOf(menuItem))}, not {(menuItem.IsEffectivelyEnabled ? "Ink" : "InkMuted")}");
                 }
 
-                // An open menu bar item shows the hover tint.
+                // An open menu bar item shows the hover fill.
                 if (menuItem is { Parent: Menu, IsSubMenuOpen: true } && !SelectionFills(item).Any(v => SameEffectiveColor(v, item, hover)))
                 {
-                    Report(item, $"{StateLabel}open, but no AccentHoverBrush fill");
+                    _group = restyle;
+                    Report(item, $"{StateLabel}open, but no SurfaceHover fill");
+                    _group = RuleGroup.Holds;
                 }
             }
             else if (hovered)
@@ -630,9 +847,10 @@ public sealed class StyleAudit
             else
             {
                 bool hoverAllowed = hovered || item is MenuItem;
+                _group = hoverAllowed ? restyle : RuleGroup.Holds;
                 foreach (var fill in fills.Where(v => !(hoverAllowed && SameEffectiveColor(v, item, hover))))
                 {
-                    Report(fill, $"{StateLabel}fill {DescribeEffective(fill, item)}, not {(hoverAllowed ? $"Transparent or AccentHoverBrush {Describe(hover)}" : "Transparent")}");
+                    Report(fill, $"{StateLabel}fill {DescribeEffective(fill, item)}, not {(hoverAllowed ? $"Transparent or SurfaceHover {Describe(hover)}" : "Transparent")}");
                 }
             }
         }
@@ -640,6 +858,7 @@ public sealed class StyleAudit
         CheckTabs(subjects);
         CheckColumnHeaders(subjects, hover);
 
+        _group = RuleGroup.Holds;
         var surface = ThemeColor("Surface");
         foreach (var list in subjects.SelectMany(Visible).OfType<TemplatedControl>().Where(c => c is ListBox or TreeView or DataGrid).Distinct())
         {
@@ -651,8 +870,8 @@ public sealed class StyleAudit
         }
     }
 
-    // Column headers stand on the surface: no tint at rest, the accent hover tint or nothing
-    // while hovered or pressed, and separators in Line or none.
+    // Column headers stand on the surface: no tint at rest, SurfaceHover or nothing while hovered
+    // or pressed, and separators in Line or none.
     private void CheckColumnHeaders(IEnumerable<Control> subjects, IBrush hover)
     {
         var surface = ThemeColor("Surface");
@@ -674,6 +893,7 @@ public sealed class StyleAudit
             // its separator rules are.
             foreach (var visual in Visible(header).Where(v => v is Border or Panel or ContentPresenter or Rectangle && !IsTransparent(FillOf(v))))
             {
+                _group = hovered ? RuleGroup.Controls : RuleGroup.Holds;
                 if (Math.Min(visual.Bounds.Width, visual.Bounds.Height) <= 1.01)
                 {
                     if (!IsColor(FillOf(visual), line))
@@ -683,19 +903,29 @@ public sealed class StyleAudit
                 }
                 else if (!IsColor(FillOf(visual), surface) && !(hovered && SameEffectiveColor(visual, header, hover)))
                 {
-                    Report(visual, $"{StateLabel}header fill {DescribeEffective(visual, header)}, not {(hovered ? "Surface, Transparent or AccentHoverBrush" : "Surface or Transparent")}");
+                    Report(visual, $"{StateLabel}header fill {DescribeEffective(visual, header)}, not {(hovered ? "Surface, Transparent or SurfaceHover" : "Surface or Transparent")}");
                 }
             }
         }
     }
 
-    // The selected tab: ink text, an accent pipe at most 4px thick, and no other fill.
+    // Tabs (Tabs): ControlM tall in app-label type. The selected tab: ink text, a 2px accent
+    // underline, and no other fill. The others: muted text and nothing drawn behind it.
     private void CheckTabs(IEnumerable<Control> subjects)
     {
         var ink = ThemeColor("Ink");
         var accent = BrushColor("AccentBrush");
-        foreach (var tab in subjects.SelectMany(Visible).OfType<TabStripItem>().Where(t => t.IsSelected).Distinct())
+        var tabs = subjects.SelectMany(Visible).OfType<TabStripItem>().Distinct().ToList();
+        foreach (var tab in tabs)
         {
+            _group = RuleGroup.Controls;
+            CheckHeight(tab);
+            CheckType(tab, "TypeAppLabel");
+        }
+
+        foreach (var tab in tabs.Where(t => t.IsSelected))
+        {
+            _group = RuleGroup.Holds;
             _shown.Add("selected tab");
             if (!IsColor(TextColorOf(tab), ink))
             {
@@ -704,9 +934,15 @@ public sealed class StyleAudit
 
             var fills = Visible(tab).Where(v => v != tab && !IsTransparent(FillOf(v))).ToList();
             bool IsPipe(Visual v) => IsColor(FillOf(v), accent) && Math.Min(v.Bounds.Width, v.Bounds.Height) <= 4;
-            if (!fills.Any(IsPipe))
+            if (fills.FirstOrDefault(IsPipe) is not { } pipe)
             {
-                Report(tab, $"{StateLabel}no AccentBrush pipe");
+                Report(tab, $"{StateLabel}no AccentBrush underline");
+            }
+            else if (Math.Abs(Math.Min(pipe.Bounds.Width, pipe.Bounds.Height) - 2) > 0.01)
+            {
+                _group = RuleGroup.Controls;
+                Report(pipe, $"{StateLabel}underline {Math.Min(pipe.Bounds.Width, pipe.Bounds.Height)}px, not 2");
+                _group = RuleGroup.Holds;
             }
 
             foreach (var fill in fills.Where(v => !IsPipe(v)))
@@ -715,8 +951,9 @@ public sealed class StyleAudit
             }
         }
 
-        // A tab that isn't selected draws nothing behind its text: no fill and no pipe.
-        var unselected = subjects.SelectMany(Visible).OfType<TabStripItem>().Where(t => !t.IsSelected).Distinct().ToList();
+        // A tab that isn't selected draws nothing behind its text: no fill and no underline.
+        _group = RuleGroup.Holds;
+        var unselected = tabs.Where(t => !t.IsSelected).ToList();
         if (!_gallery.IsScreen && unselected.Count == 0 && subjects.SelectMany(Visible).OfType<TabStrip>().Any())
         {
             Note("TabStrip: no unselected tab shown");
@@ -727,6 +964,14 @@ public sealed class StyleAudit
             foreach (var fill in Visible(tab).Where(v => v != tab && !IsTransparent(FillOf(v))))
             {
                 Report(fill, $"{StateLabel}unselected tab fill {Describe(FillOf(fill))}, not none");
+            }
+
+            bool hovered = tab.Classes.Contains(":pointerover") || tab.Classes.Contains(":pressed");
+            if (!hovered && !IsColor(TextColorOf(tab), ThemeColor("InkMuted")))
+            {
+                _group = RuleGroup.Controls;
+                Report(tab, $"{StateLabel}unselected text {Describe(TextColorOf(tab))}, not InkMuted");
+                _group = RuleGroup.Holds;
             }
         }
     }
@@ -827,13 +1072,17 @@ public sealed class StyleAudit
         return (light + 0.05) / (dark + 0.05);
     }
 
-    // Every popup stands on the surface with a 1px line edge, and asks for no shadow.
+    // Every popup floats (Menu, Dialog): SurfaceRaised with a 1px Line edge, RadiusL corners and
+    // ShadowOverlay. A tooltip (IconButton): an Ink fill with Surface text, RadiusS corners and
+    // ShadowOverlay. None asks the window manager for a shadow of its own.
     private void CheckPopups()
     {
-        var surface = ThemeColor("Surface");
+        var raised = ThemeColor("SurfaceRaised");
         var line = ThemeColor("Line");
+        var overlay = Token<BoxShadows>("ShadowOverlay");
         foreach (var popup in _stage.Popups)
         {
+            _group = RuleGroup.Holds;
             var root = popup.Root();
             if (root is null || TopLevel.GetTopLevel(root) != _window || !root.IsEffectivelyVisible)
             {
@@ -842,7 +1091,14 @@ public sealed class StyleAudit
             }
 
             _shown.Add(popup.Name);
+            CheckGlyphContrast(popup.Name, root);
+            if (root.GetLogicalAncestors().OfType<Popup>().FirstOrDefault() is { WindowManagerAddShadowHint: true })
+            {
+                Report(root, $"{popup.Name}: the popup asks the window manager for a shadow");
+            }
 
+            _group = RuleGroup.Overlays;
+            bool tip = root is ToolTip;
             var chrome = Chrome(root);
             if (chrome is null)
             {
@@ -850,29 +1106,46 @@ public sealed class StyleAudit
             }
             else
             {
-                ExpectFill(chrome, surface, $"{popup.Name}: Surface");
-                ExpectEdge(chrome, root, line, $"{popup.Name}: Line");
+                if (tip)
+                {
+                    ExpectFill(chrome, ThemeColor("Ink"), $"{popup.Name}: Ink");
+                }
+                else
+                {
+                    ExpectFill(chrome, raised, $"{popup.Name}: SurfaceRaised");
+                    ExpectEdge(chrome, root, line, $"{popup.Name}: Line");
+                }
+
+                string key = tip ? "RadiusS" : "RadiusL";
+                if (RadiusOf(chrome) != new CornerRadius(Radius(key)))
+                {
+                    Report(chrome, $"{popup.Name}: CornerRadius {RadiusOf(chrome)}, not {key} {Radius(key)}");
+                }
+
+                var shadow = chrome switch
+                {
+                    Border border => border.BoxShadow,
+                    ContentPresenter presenter => presenter.BoxShadow,
+                    _ => default,
+                };
+                if (shadow.ToString() != overlay.ToString())
+                {
+                    Report(chrome, $"{popup.Name}: BoxShadow {(shadow.Count == 0 ? "none" : shadow.ToString())}, not ShadowOverlay");
+                }
             }
 
-            // A tooltip's text is ink on the surface.
-            if (root is ToolTip tip)
+            // A tooltip's text is the surface on its ink fill.
+            if (root is ToolTip toolTip)
             {
-                ExpectText(tip, ThemeColor("Ink"), $"{popup.Name}: Ink");
+                ExpectText(toolTip, ThemeColor("Surface"), $"{popup.Name}: Surface");
             }
 
-            CheckGlyphContrast(popup.Name, root);
-
-            // The search panel's expander toggle shows the hover tint under the pointer or pressed.
+            // The search panel's expander toggle shows SurfaceHover under the pointer or pressed.
             if (_stage.State != GalleryState.Rest
                 && root.GetVisualDescendants().OfType<ToggleButton>().FirstOrDefault(t => t.Name == "Expander") is { IsEffectivelyVisible: true } expander
-                && !Visible(expander).Any(v => SameEffectiveColor(v, expander, ThemeBrush("AccentHoverBrush"))))
+                && !Visible(expander).Any(v => SameEffectiveColor(v, expander, new ImmutableSolidColorBrush(ThemeColor("SurfaceHover")))))
             {
-                Report(expander, $"{StateLabel}{popup.Name}: no AccentHoverBrush fill");
-            }
-
-            if (root.GetLogicalAncestors().OfType<Popup>().FirstOrDefault() is { WindowManagerAddShadowHint: true })
-            {
-                Report(root, $"{popup.Name}: the popup asks for a shadow");
+                Report(expander, $"{StateLabel}{popup.Name}: no SurfaceHover fill");
             }
         }
     }
@@ -881,6 +1154,7 @@ public sealed class StyleAudit
     // included, and a square line-strong thumb.
     private void CheckScrollBars()
     {
+        _group = RuleGroup.Holds;
         var strong = ThemeColor("LineStrong");
         var surface = ThemeColor("Surface");
         foreach (var scroller in _gallery.Scrollers)
@@ -980,6 +1254,15 @@ public sealed class StyleAudit
     // nothing or the surface; and no transitions.
     private void CheckScrollBar(ScrollBar bar, Color strong, Color surface)
     {
+        // Scroll bars meet the pane's edge: square, as the bar and its thumb.
+        foreach (var part in Visible(bar).Where(v => v is ScrollBar or Thumb || (v.FindAncestorOfType<Thumb>() is not null && Draws(v))))
+        {
+            if (RadiusOf(part) != default)
+            {
+                Report(part, $"CornerRadius {RadiusOf(part)}, not Radius0");
+            }
+        }
+
         double width = bar.Orientation == Orientation.Vertical ? bar.Bounds.Width : bar.Bounds.Height;
         if (Math.Abs(width - 8) > 0.01)
         {
@@ -1049,46 +1332,31 @@ public sealed class StyleAudit
         }
     }
 
-    // A 1px line rule along the splitter's whole length, in Line at rest and the accent under the
-    // pointer and while dragged, centred on a transparent hit area 7px across that takes 1px of
-    // the grid's layout, stands over the panes either side, and has no transitions.
+    // The divider of a SplitView: a transparent hit area 9px across that takes 1px of the grid's
+    // layout and stands over the panes either side; along its whole length, centred, a 1px Line
+    // rule at rest, 2px of the accent under the pointer and while dragged; in its middle a 5 by
+    // 24px grip with RadiusXs corners, the surface with a 1px LineStrong edge at rest, the accent
+    // under the pointer and while dragged; and no transitions.
     private void CheckSplitters()
     {
         bool hot = _stage.State != GalleryState.Rest;
         var expected = hot ? BrushColor("AccentBrush") : ThemeColor("Line");
         var name = hot ? "AccentBrush" : "Line";
-        var splitters = Placed<GridSplitter>().ToList();
-        foreach (var splitter in splitters)
+        double ruleWidth = hot ? 2 : 1;
+        double xs = Radius("RadiusXs");
+        foreach (var splitter in Placed<GridSplitter>().ToList())
         {
             bool columns = splitter.ResizeDirection == GridResizeDirection.Columns
                 || (splitter.ResizeDirection == GridResizeDirection.Auto && splitter.Bounds.Width <= splitter.Bounds.Height);
             double Across(Visual v) => columns ? v.Bounds.Width : v.Bounds.Height;
             double Along(Visual v) => columns ? v.Bounds.Height : v.Bounds.Width;
-            if (Math.Abs(Across(splitter) - 7) > 0.01)
-            {
-                Report(splitter, $"{StateLabel}hit area {Across(splitter)}px, not 7");
-            }
+            bool Centred(Visual v) => Math.Abs(BoundsIn(v, splitter).Center.X - (splitter.Bounds.Width / 2)) < 0.01
+                && Math.Abs(BoundsIn(v, splitter).Center.Y - (splitter.Bounds.Height / 2)) < 0.01;
 
+            _group = RuleGroup.Holds;
             if (!IsTransparent(splitter.Background))
             {
                 Report(splitter, $"hit area fill {Describe(splitter.Background)}, not transparent");
-            }
-
-            bool IsRule(Visual v) => IsColor(FillOf(v), expected) && Math.Abs(Across(v) - 1) < 0.01 && Math.Abs(Along(v) - Along(splitter)) < 0.5;
-            var fills = Visible(splitter).Where(v => !IsTransparent(FillOf(v))).ToList();
-            if (fills.FirstOrDefault(IsRule) is not { } rule)
-            {
-                Report(splitter, $"{StateLabel}no 1px {name} rule along its length");
-            }
-            else if (Math.Abs(BoundsIn(rule, splitter).Center.X - splitter.Bounds.Width / 2) > 0.01
-                || Math.Abs(BoundsIn(rule, splitter).Center.Y - splitter.Bounds.Height / 2) > 0.01)
-            {
-                Report(rule, $"{StateLabel}the rule is off the hit area's centre");
-            }
-
-            foreach (var fill in fills.Where(v => !IsRule(v)))
-            {
-                Report(fill, $"{StateLabel}fill {Describe(FillOf(fill))} {Across(fill)}px across and {Along(fill)}px along, not a 1px {name} rule along the splitter");
             }
 
             foreach (var animated in splitter.GetSelfAndVisualDescendants().OfType<Animatable>().Where(a => a.Transitions is { Count: > 0 }))
@@ -1096,21 +1364,74 @@ public sealed class StyleAudit
                 Report((Visual)animated, "has transitions");
             }
 
-            if (splitter.Parent is Grid grid)
+            if (splitter.Parent is Grid layout)
             {
                 double taken = columns
-                    ? grid.ColumnDefinitions[Grid.GetColumn(splitter)].ActualWidth
-                    : grid.RowDefinitions[Grid.GetRow(splitter)].ActualHeight;
+                    ? layout.ColumnDefinitions[Grid.GetColumn(splitter)].ActualWidth
+                    : layout.RowDefinitions[Grid.GetRow(splitter)].ActualHeight;
                 if (Math.Abs(taken - 1) > 0.01)
                 {
                     Report(splitter, $"{StateLabel}takes {taken}px of the grid's layout, not 1");
                 }
+            }
 
-                // The outer pixels of the hit area find the splitter, not the pane under them.
+            _group = RuleGroup.Overlays;
+            if (Math.Abs(Across(splitter) - 9) > 0.01)
+            {
+                Report(splitter, $"{StateLabel}hit area {Across(splitter)}px, not 9");
+            }
+
+            bool IsRule(Visual v) => IsColor(FillOf(v), expected) && Math.Abs(Across(v) - ruleWidth) < 0.01 && Math.Abs(Along(v) - Along(splitter)) < 0.5;
+            bool IsGrip(Visual v) => Math.Abs(Across(v) - 5) < 0.01 && Math.Abs(Along(v) - 24) < 0.01;
+            var fills = Visible(splitter).Where(v => v != splitter && Draws(v)).ToList();
+            if (fills.FirstOrDefault(IsRule) is not { } rule)
+            {
+                Report(splitter, $"{StateLabel}no {ruleWidth}px {name} rule along its length");
+            }
+            else if (!Centred(rule))
+            {
+                Report(rule, $"{StateLabel}the rule is off the hit area's centre");
+            }
+
+            if (fills.FirstOrDefault(IsGrip) is not { } grip)
+            {
+                Report(splitter, $"{StateLabel}no 5 by 24px grip");
+            }
+            else
+            {
+                if (!Centred(grip))
+                {
+                    Report(grip, $"{StateLabel}the grip is off the hit area's centre");
+                }
+
+                if (RadiusOf(grip) != new CornerRadius(xs))
+                {
+                    Report(grip, $"the grip's CornerRadius {RadiusOf(grip)}, not RadiusXs {xs}");
+                }
+
+                if (hot)
+                {
+                    ExpectFill(grip, expected, "grip: AccentBrush");
+                }
+                else
+                {
+                    ExpectFill(grip, ThemeColor("Surface"), "grip: Surface");
+                    ExpectEdge(grip, splitter, ThemeColor("LineStrong"), "grip: LineStrong");
+                }
+            }
+
+            foreach (var fill in fills.Where(v => !IsRule(v) && !IsGrip(v) && !v.GetVisualAncestors().Any(IsGrip)))
+            {
+                Report(fill, $"{StateLabel}fill {Describe(FillOf(fill))} {Across(fill)}px across and {Along(fill)}px along, not the rule or the grip");
+            }
+
+            // The outer pixels of the hit area find the splitter, not the pane under them.
+            if (splitter.Parent is Grid)
+            {
                 var origin = splitter.TranslatePoint(default, _window) ?? default;
                 var outer = columns
-                    ? new[] { origin + new Point(0.5, splitter.Bounds.Height / 2), origin + new Point(6.5, splitter.Bounds.Height / 2) }
-                    : new[] { origin + new Point(splitter.Bounds.Width / 2, 0.5), origin + new Point(splitter.Bounds.Width / 2, 6.5) };
+                    ? new[] { origin + new Point(0.5, splitter.Bounds.Height / 2), origin + new Point(8.5, splitter.Bounds.Height / 2) }
+                    : new[] { origin + new Point(splitter.Bounds.Width / 2, 0.5), origin + new Point(splitter.Bounds.Width / 2, 8.5) };
                 foreach (var point in outer)
                 {
                     var hit = _window.InputHitTest(point) as Visual;
@@ -1123,29 +1444,60 @@ public sealed class StyleAudit
         }
     }
 
-    private void CheckHeight(Control control)
+    // App controls are ControlM tall, or ControlS in the dense rows of a list, tree or grid;
+    // a square one, such as an icon button, as wide as it is tall.
+    private void CheckHeight(Control control, bool square = false, string? height = null)
     {
-        if (Math.Abs(control.Bounds.Height - 40) > 0.5)
+        height ??= control.GetVisualAncestors().Any(a => a is ListBoxItem or TreeViewItem or DataGridRow) ? "ControlS" : "ControlM";
+        double want = Token<double>(height);
+        if (Math.Abs(control.Bounds.Height - want) > 0.5)
         {
-            Report(control, $"{StateLabel}{control.Bounds.Height}px tall, not 40");
+            Report(control, $"{StateLabel}{control.Bounds.Height}px tall, not {height} {want}");
+        }
+
+        if (square && Math.Abs(control.Bounds.Width - control.Bounds.Height) > 0.5)
+        {
+            Report(control, $"{StateLabel}{control.Bounds.Width}px wide, not square");
         }
     }
 
-    private void CheckType(TemplatedControl control)
+    // The type of an app type style, such as TypeAppLabel: its size and weight, in Archivo.
+    private void CheckType(TemplatedControl control, string style) =>
+        CheckType(control, style + "Size", style + "Weight");
+
+    private void CheckType(TemplatedControl control, string size, string weight)
     {
-        if (control.FontWeight != FontWeight.SemiBold)
+        if (control.FontWeight != Token<FontWeight>(weight))
         {
-            Report(control, $"FontWeight {control.FontWeight}, not 600");
+            Report(control, $"FontWeight {control.FontWeight}, not {weight} {Token<FontWeight>(weight)}");
         }
 
-        if (control.FontSize != 14)
+        if (Math.Abs(control.FontSize - Token<double>(size)) > 0.01)
         {
-            Report(control, $"FontSize {control.FontSize}, not 14");
+            Report(control, $"FontSize {control.FontSize}, not {size} {Token<double>(size)}");
         }
 
         if (!FontManager.Current.TryGetGlyphTypeface(new Typeface(control.FontFamily), out var face) || face.FamilyName != "Archivo")
         {
             Report(control, $"FontFamily {control.FontFamily}, not Archivo");
+        }
+    }
+
+    // A control's corners for its role: its own CornerRadius, and that of the visual that draws
+    // its fill when that covers the whole control.
+    private void ExpectCorners(TemplatedControl control, string key, string role)
+    {
+        var want = new CornerRadius(Radius(key));
+        if (control.CornerRadius != want)
+        {
+            Report(control, $"{role}: CornerRadius {control.CornerRadius}, not {key} {want.TopLeft}");
+        }
+
+        if (Chrome(control) is { } chrome && chrome != control
+            && Math.Abs(chrome.Bounds.Width - control.Bounds.Width) < 0.5 && Math.Abs(chrome.Bounds.Height - control.Bounds.Height) < 0.5
+            && RadiusOf(chrome) != want)
+        {
+            Report(chrome, $"{StateLabel}{role}: CornerRadius {RadiusOf(chrome)}, not {key} {want.TopLeft}");
         }
     }
 
@@ -1212,6 +1564,16 @@ public sealed class StyleAudit
     private IEnumerable<T> Placed<T>() where T : Control =>
         _gallery.Subjects(_stage).SelectMany(Visible).OfType<T>().Where(c => c.TemplatedParent is null).Distinct();
 
+    // The radius scale, from square to the largest corner.
+    private static readonly string[] RadiusKeys = ["Radius0", "RadiusXs", "RadiusS", "RadiusM", "RadiusL"];
+
+    private T Token<T>(string key) =>
+        _window.TryFindResource(key, _window.ActualThemeVariant, out var value) && value is T token
+            ? token
+            : throw new InvalidOperationException($"The token {key} is missing or not a {typeof(T).Name}.");
+
+    private double Radius(string key) => Token<CornerRadius>(key).TopLeft;
+
     private Color ThemeColor(string key) =>
         _window.TryFindResource(key, _window.ActualThemeVariant, out var value) && value is Color color
             ? color
@@ -1254,9 +1616,9 @@ public sealed class StyleAudit
 
     private void Note(string violation)
     {
-        if (_seen.Add(violation))
+        if (_seen.Add($"{_group}: {violation}"))
         {
-            _violations.Add(violation);
+            _violations.Add(new StyleViolation(_group, violation));
         }
     }
 
@@ -1363,9 +1725,9 @@ public sealed class StyleAudit
     private static bool IsInNestedContainer(Visual visual, Visual container) =>
         visual != container && visual.GetSelfAndVisualAncestors().TakeWhile(v => v != container).Any(v => v is TreeViewItem or ListBoxItem or DataGridRow or MenuItem);
 
-    // Icon buttons, and the toggles of the editor's search panel, found by their place in it.
-    private static bool IsExemptButton(Control button) =>
-        button.Classes.Contains("icon") || button.FindAncestorOfType<AvaloniaEdit.Search.SearchPanel>() is not null;
+    // The toggles of the editor's search panel, found by their place in it.
+    private static bool IsSearchPanelButton(Control button) =>
+        button.FindAncestorOfType<AvaloniaEdit.Search.SearchPanel>() is not null;
 
     // A radio button drawn as a choice, with a box and a mark, rather than as a segment.
     private static bool IsChoiceRadio(Control control) => control is RadioButton && !control.Classes.Contains("segment");
@@ -1374,9 +1736,6 @@ public sealed class StyleAudit
         control is ListBoxItem && control.FindAncestorOfType<AvaloniaEdit.CodeCompletion.CompletionList>() is not null;
 
     private static bool IsSquare(Rect bounds) => bounds.Width > 0 && Math.Abs(bounds.Width - bounds.Height) < 0.5;
-
-    private static bool IsRounded(CornerRadius radius) =>
-        radius.TopLeft > 0 || radius.TopRight > 0 || radius.BottomRight > 0 || radius.BottomLeft > 0;
 
     private static bool IsTransparent(IBrush? brush) =>
         brush is null || brush.Opacity == 0 || brush is ISolidColorBrush { Color.A: 0 };

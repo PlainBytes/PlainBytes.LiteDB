@@ -98,15 +98,15 @@ public sealed class SqlHighlightingTests : IDisposable
 
             select.VisualLength.Should().Be("SELECT".Length);
             select.TextRunProperties.ForegroundBrush.Should().BeAssignableTo<ISolidColorBrush>()
-                .Which.Color.Should().Be(Color.Parse("#5039F2"));
+                .Which.Color.Should().Be(Color.Parse("#4F46D8"));
             orders.TextRunProperties.ForegroundBrush.Should().BeAssignableTo<ISolidColorBrush>()
-                .Which.Color.Should().Be(Color.Parse("#14121F"), "a collection name is plain ink");
+                .Which.Color.Should().Be(Color.Parse("#18181B"), "a collection name is plain ink");
             limit.TextRunProperties.ForegroundBrush.Should().BeAssignableTo<ISolidColorBrush>()
-                .Which.Color.Should().Be(Color.Parse("#14121F"), "a number is ink, so magenta stays the one accent");
+                .Which.Color.Should().Be(Color.Parse("#18181B"), "a number is ink, so magenta stays the one accent");
             text.TextRunProperties.ForegroundBrush.Should().BeAssignableTo<ISolidColorBrush>()
-                .Which.Color.Should().Be(Color.Parse("#BD00AD"), "a string is the magenta accent");
+                .Which.Color.Should().Be(Color.Parse("#B0279F"), "a string is the magenta accent");
             view.Editor.Background.Should().BeAssignableTo<ISolidColorBrush>()
-                .Which.Color.Should().Be(Color.Parse("#F4F3F8"), "code sits on the sunken surface");
+                .Which.Color.Should().Be(Color.Parse("#F5F5F6"), "code sits on the sunken surface");
             view.Editor.FontFamily.Name.Should().Be("JetBrains Mono");
         }
         finally
