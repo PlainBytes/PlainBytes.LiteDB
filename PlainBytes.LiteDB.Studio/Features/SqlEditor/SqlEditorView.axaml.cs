@@ -10,6 +10,7 @@ using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
+using Avalonia.VisualTree;
 
 namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 
@@ -22,7 +23,9 @@ namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 /// It offers the words of <see cref="SqlLanguage"/> in a completion window on
 /// <see cref="CompletionGesture"/> and when a word starts, outside strings and comments. While
 /// it shows its tab it is the tab's <see cref="SqlEditorViewModel.Editor"/>, so Run again and
-/// Insert from the history change the text as edits that can be undone.
+/// Insert from the history change the text as edits that can be undone. The history panel can be
+/// dragged wider or narrower, down to <see cref="HistoryMinWidth"/>, and Enter or a double-click on
+/// one of its queries runs it again.
 /// </summary>
 public partial class SqlEditorView : UserControl, ISqlTextEditor
 {
@@ -34,6 +37,7 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
     private bool _swallowSpace;
     private CompletionWindow? _completion;
     private StyleInclude? _completionStyles;
+    private GridLength _historyWidth = new(HistoryStartWidth);
 
     /// <summary>The keywords and functions, while the view has no tab.</summary>
     private static readonly SqlCompletionSource Fallback = new();
@@ -49,7 +53,16 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
         SqlText.TextArea.TextEntering += OnTextEntering;
         SqlText.TextArea.TextEntered += OnTextEntered;
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
+        HistoryList.DoubleTapped += OnHistoryDoubleTapped;
+        // The list box may take Enter for its own selection first.
+        HistoryList.AddHandler(KeyDownEvent, OnHistoryKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
     }
+
+    /// <summary>The history panel's width when it first shows.</summary>
+    public const double HistoryStartWidth = 320;
+
+    /// <summary>The narrowest the history panel can be dragged.</summary>
+    public const double HistoryMinWidth = 200;
 
     /// <summary>The shortcut that opens the completion window where the caret is.</summary>
     public static KeyGesture CompletionGesture { get; } = new(Key.Space, KeyModifiers.Control);
@@ -80,6 +93,7 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
         ShowText();
         ShowEditorState();
         ShowError();
+        ShowHistoryColumn();
     }
 
     /// <summary>
@@ -93,6 +107,7 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
         Subscribe();
         ShowText();
         ShowError();
+        ShowHistoryColumn();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -108,6 +123,7 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
         if (_viewModel is not null && !_subscribed)
         {
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _viewModel.History.PropertyChanged += OnHistoryPropertyChanged;
             _viewModel.Editor = this;
             _subscribed = true;
         }
@@ -118,6 +134,7 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
         if (_viewModel is not null && _subscribed)
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _viewModel.History.PropertyChanged -= OnHistoryPropertyChanged;
             if (_viewModel.Editor == this)
             {
                 _viewModel.Editor = null;
@@ -142,6 +159,66 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
             // A run from the Query menu's shortcuts or the menu itself closes the window too.
             CloseCompletion();
         }
+    }
+
+    private void OnHistoryPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(QueryHistoryViewModel.IsOpen))
+        {
+            ShowHistoryColumn();
+        }
+    }
+
+    /// <summary>
+    /// Gives the history column the panel's width while it shows, so the splitter can drag it,
+    /// and none while it is off, keeping the width dragged to for when it shows again.
+    /// </summary>
+    private void ShowHistoryColumn()
+    {
+        var column = EditorGrid.ColumnDefinitions[2];
+        if (_viewModel?.History.IsOpen == true)
+        {
+            column.MinWidth = HistoryMinWidth;
+            column.Width = _historyWidth;
+            return;
+        }
+
+        if (column.Width is { IsAbsolute: true, Value: > 0 } width)
+        {
+            _historyWidth = width;
+        }
+
+        column.MinWidth = 0;
+        column.Width = new GridLength(0);
+    }
+
+    /// <summary>A double-click on a query of the history runs it again.</summary>
+    private void OnHistoryDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Visual source && source.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not null)
+        {
+            e.Handled = RunAgainFromHistory();
+        }
+    }
+
+    /// <summary>Enter on the picked query of the history runs it again.</summary>
+    private void OnHistoryKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None)
+        {
+            e.Handled = RunAgainFromHistory();
+        }
+    }
+
+    private bool RunAgainFromHistory()
+    {
+        if (_viewModel?.History.RunAgainCommand is not { } command || !command.CanExecute(null))
+        {
+            return false;
+        }
+
+        command.Execute(null);
+        return true;
     }
 
     /// <summary>

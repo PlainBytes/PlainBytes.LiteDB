@@ -245,6 +245,67 @@ public sealed class SqlEditorHistoryTests : IDisposable
         }
     }
 
+    [AvaloniaFact]
+    public async Task Run_again_is_off_while_the_tab_runs()
+    {
+        var (shell, window, _) = await ShowAsync();
+        try
+        {
+            var (query, _) = OpenQuery(shell, window, "SELECT 1;");
+            await query.RunAsync();
+            await query.History.Pending;
+            query.History.Selected = query.History.Entries[0];
+            query.History.RunAgainCommand.CanExecute(null).Should().BeTrue();
+            var changes = 0;
+            query.History.RunAgainCommand.CanExecuteChanged += (_, _) => changes++;
+
+            var run = query.RunAsync();
+            query.IsRunning.Should().BeTrue();
+            query.History.RunAgainCommand.CanExecute(null).Should().BeFalse();
+            await run;
+
+            query.History.RunAgainCommand.CanExecute(null).Should().BeTrue();
+            changes.Should().BeGreaterThanOrEqualTo(2, "the button is told when the run starts and ends");
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_picked_query_stays_picked_when_its_run_again_merges_with_it()
+    {
+        var (shell, window, _) = await ShowAsync();
+        try
+        {
+            var (query, _) = OpenQuery(shell, window, "SELECT 1;");
+            await query.RunAsync();
+            await query.History.Pending;
+            var first = query.History.Entries[0];
+            query.History.Selected = first;
+
+            await query.History.RunAgainCommand.ExecuteAsync(null);
+            await query.History.Pending;
+
+            query.History.Entries.Should().ContainSingle("the store merges a run of the newest query again");
+            query.History.Entries[0].Should().NotBeSameAs(first);
+            query.History.Selected.Should().BeSameAs(query.History.Entries[0]);
+
+            // A pick that is gone from the list is dropped.
+            query.Text = "SELECT 2;";
+            await query.RunAsync();
+            await query.History.Pending;
+            query.History.Selected.Should().BeSameAs(query.History.Entries[1], "the picked entry is still there, now second");
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
     private static List<string> Sqls(SqlEditorViewModel query) => query.History.Entries.Select(item => item.Sql).ToList();
 
     private async Task<(MainWindowViewModel Shell, MainWindow Window, QueryHistoryStore Store)> ShowAsync(

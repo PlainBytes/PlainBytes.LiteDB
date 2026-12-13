@@ -30,7 +30,9 @@ public interface ISqlTextEditor
 /// A write from another tab or the sidebar doesn't drop them, so they can be stale until then. Use it on the UI thread; only its
 /// worker touches the database. Each run that starts is recorded once in the
 /// <see cref="History"/>, as the text that ran: the selection, the current statement or the whole
-/// text; never the parameters.
+/// text; never the parameters. A tab opened from a script file, or saved to one, is titled by the
+/// file's name, with <see cref="ModifiedMark"/> while its text differs from what was last opened
+/// or saved, and saves back in the file's own encoding form.
 /// </summary>
 public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, IDatabaseDocument, ICloseGuard, IAsyncDisposable
 {
@@ -49,6 +51,9 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
 
     /// <summary>What the parameters box takes, shown while it is empty.</summary>
     public const string ParametersHintText = "[1, \"x\"] binds @0, @1; {\"name\": \"x\"} binds @name";
+
+    /// <summary>Ends the title while the text has changes that are not saved.</summary>
+    public const string ModifiedMark = "•";
 
     private readonly Func<SqlEditorViewModel, Task<bool>> _confirmClose;
     private string _savedText;
@@ -70,13 +75,17 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     /// the <see cref="ConfirmCloseDialog"/>.
     /// </param>
     /// <param name="history">The query history every tab shares, or null to keep none.</param>
+    /// <param name="format">
+    /// How the file the text was opened from is written, which a save keeps; null for a new script.
+    /// </param>
     public SqlEditorViewModel(
         DatabaseService database,
         int number,
         string? initialText = null,
         string? filePath = null,
         Func<SqlEditorViewModel, Task<bool>>? confirmClose = null,
-        QueryHistoryStore? history = null)
+        QueryHistoryStore? history = null,
+        SqlScriptFormat? format = null)
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(number);
@@ -86,6 +95,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         _savedText = initialText ?? string.Empty;
         Text = _savedText;
         FilePath = filePath;
+        ScriptFormat = format ?? SqlScriptFormat.New;
         _confirmClose = confirmClose ?? ConfirmCloseDialog.ShowAsync;
         Completions = new SqlCompletionSource(SampleFieldsAsync);
 
@@ -106,7 +116,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
             }
         };
 
-        History = new QueryHistoryViewModel(history, database.Options.Filename, RunAgainAsync, InsertAtCaret);
+        History = new QueryHistoryViewModel(history, database.Options.Filename, RunAgainAsync, InsertAtCaret, () => CanRun);
         _ = LoadCollectionsAsync();
         _ = History.LoadAsync();
     }
@@ -119,16 +129,38 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     /// <summary>The database's file name, such as <c>orders.db</c>.</summary>
     public string DatabaseName => Path.GetFileName(Database.Options.Filename);
 
-    public string Title => $"Query {Number} · {DatabaseName}";
+    /// <summary>
+    /// The tab header: the script's file name, or <c>Query</c> and the tab's number, then the
+    /// database's file name, and <see cref="ModifiedMark"/> while there are unsaved changes, such
+    /// as <c>daily.sql · orders.db •</c>.
+    /// </summary>
+    public string Title
+    {
+        get
+        {
+            var name = FilePath is { } path ? Path.GetFileName(path) : $"Query {Number}";
+            return IsModified ? $"{name} · {DatabaseName} {ModifiedMark}" : $"{name} · {DatabaseName}";
+        }
+    }
 
     /// <summary>The SQL in the editor.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsModified))]
+    [NotifyPropertyChangedFor(nameof(IsModified), nameof(Title))]
     public partial string Text { get; set; }
 
     /// <summary>The file the text was opened from or saved to, or null.</summary>
     [ObservableProperty]
-    public partial string? FilePath { get; set; }
+    [NotifyPropertyChangedFor(nameof(Title))]
+    public partial string? FilePath { get; private set; }
+
+    /// <summary>
+    /// How a save writes the script: as the file it was opened from was, or for a new script
+    /// UTF-8 without a byte order mark.
+    /// </summary>
+    public SqlScriptFormat ScriptFormat { get; private set; }
+
+    /// <summary>The file name a first save suggests: the script's own, or <c>Query 1.sql</c>.</summary>
+    public string SuggestedFileName => FilePath is { } path ? Path.GetFileName(path) : $"Query {Number}.{SqlScriptFile.Extension}";
 
     /// <summary>Whether the text changed since it was opened or last saved.</summary>
     public bool IsModified => !string.Equals(Text, _savedText, StringComparison.Ordinal);
@@ -316,10 +348,25 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     }
 
     /// <summary>Takes the current text as saved.</summary>
-    public void MarkSaved()
+    public void MarkSaved() => MarkSaved(Text);
+
+    /// <summary>
+    /// Writes the text to the script file at the path, in <see cref="ScriptFormat"/>, then takes
+    /// the text written as saved and the path as the tab's <see cref="FilePath"/>. Typing while
+    /// it writes leaves the tab modified. A failure is thrown and changes nothing.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The text has a character UTF-8 can't hold.</exception>
+    /// <exception cref="IOException">The file can't be written.</exception>
+    /// <exception cref="UnauthorizedAccessException">The file is read-only, or may not be written.</exception>
+    public async Task SaveAsync(string path)
     {
-        _savedText = Text;
-        OnPropertyChanged(nameof(IsModified));
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        // Two tabs on one file are not tied together: each saves its own text, and the last save wins.
+        var text = Text;
+        await SqlScriptFile.SaveAsync(path, text, ScriptFormat);
+        FilePath = path;
+        MarkSaved(text);
     }
 
     /// <summary>
@@ -400,6 +447,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
 
         _disposed = true;
         OnPropertyChanged(nameof(CanRun));
+        History.CanRunChanged();
         try
         {
             // Not CancelAsync: that cancels the run's linked token later, on the thread pool, and a
@@ -466,6 +514,15 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     }
 
     partial void OnTextChanged(string value) => ErrorLocation = null;
+
+    partial void OnIsRunningChanged(bool value) => History.CanRunChanged();
+
+    private void MarkSaved(string text)
+    {
+        _savedText = text;
+        OnPropertyChanged(nameof(IsModified));
+        OnPropertyChanged(nameof(Title));
+    }
 
     partial void OnSelectedResultChanged(StatementResult? value)
     {

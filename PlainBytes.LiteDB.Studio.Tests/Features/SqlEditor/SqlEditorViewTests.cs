@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -309,6 +310,9 @@ public sealed class SqlEditorViewTests : IDisposable
             texts.Should().Contain(text => text.Text == time && text.Classes.Contains("muted"));
             texts.Should().Contain(text => text.Text == "SELECT $ FROM orders LIMIT ten;" && text.Classes.Contains("error"), "a failed run shows in signal-fail");
             texts.Should().Contain(text => text.Text == "SELECT 1 …" && !text.Classes.Contains("error"));
+            texts.Where(text => text.Text == QueryHistoryItem.FailedText && text.IsEffectivelyVisible)
+                .Should().ContainSingle("a failed run says so in words, not only in colour")
+                .Which.Classes.Should().Contain("error");
 
             var runAgain = Named<Button>(view, "RunAgainButton");
             var insert = Named<Button>(view, "InsertButton");
@@ -322,6 +326,88 @@ public sealed class SqlEditorViewTests : IDisposable
             toggle.IsChecked = false;
             Dispatcher.UIThread.RunJobs();
             panel.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_history_panel_can_be_dragged_wider_and_keeps_its_width_while_hidden()
+    {
+        var (shell, window) = await ShowAsync(new QueryHistoryStore(_folder.File("query-history.json")));
+        try
+        {
+            var query = (SqlEditorViewModel)shell.OpenDocument(SqlEditorFeature.DocumentKind, DatabaseNode(shell));
+            Dispatcher.UIThread.RunJobs();
+            var view = ShowView(shell, window, query);
+            var column = Named<Grid>(view, "EditorGrid").ColumnDefinitions[2];
+            column.Width.Should().Be(new GridLength(0), "the panel is off");
+
+            query.History.IsOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            column.Width.Should().Be(new GridLength(SqlEditorView.HistoryStartWidth));
+            column.MinWidth.Should().Be(SqlEditorView.HistoryMinWidth);
+            Named<DockPanel>(view, "HistoryPanel").Bounds.Width.Should().Be(SqlEditorView.HistoryStartWidth);
+
+            // What the splitter does when dragged.
+            column.Width = new GridLength(410);
+            query.History.IsOpen = false;
+            Dispatcher.UIThread.RunJobs();
+            column.Width.Should().Be(new GridLength(0));
+            column.MinWidth.Should().Be(0);
+
+            query.History.IsOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            column.Width.Should().Be(new GridLength(410));
+            Named<DockPanel>(view, "HistoryPanel").Bounds.Width.Should().Be(410);
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Enter_or_a_double_click_on_a_history_entry_runs_it_again()
+    {
+        var (shell, window) = await ShowAsync(new QueryHistoryStore(_folder.File("query-history.json")));
+        try
+        {
+            var query = (SqlEditorViewModel)shell.OpenDocument(SqlEditorFeature.DocumentKind, DatabaseNode(shell));
+            Dispatcher.UIThread.RunJobs();
+            var view = ShowView(shell, window, query);
+            query.Text = "INSERT INTO orders VALUES {n: 1};";
+            await query.RunAsync();
+            query.Text = "SELECT COUNT(*) FROM orders;";
+            await query.RunAsync();
+            await query.History.Pending;
+            query.History.IsOpen = true;
+            Dispatcher.UIThread.RunJobs();
+
+            var list = Named<ListBox>(view, "HistoryList");
+            list.SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            list.ContainerFromIndex(1)!.Focus();
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
+            window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
+            await UiWait.UntilAsync(() => !query.IsRunning && query.Text == "INSERT INTO orders VALUES {n: 1};" && query.StatementResults.Count == 1);
+            await query.History.Pending;
+            (await query.Database.Worker.RunAsync(database => database.GetCollection("orders").Count())).Should().Be(3);
+
+            Dispatcher.UIThread.RunJobs();
+            var second = list.ContainerFromIndex(1).Should().BeOfType<ListBoxItem>().Subject;
+            list.SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            var text = second.GetVisualDescendants().OfType<TextBlock>().First();
+            var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+            var press = new PointerEventArgs(InputElement.PointerPressedEvent, text, pointer, window, default, 0, PointerPointProperties.None, KeyModifiers.None);
+            text.RaiseEvent(new TappedEventArgs(InputElement.DoubleTappedEvent, press));
+            await UiWait.UntilAsync(() => !query.IsRunning && query.Text == "SELECT COUNT(*) FROM orders;");
+            query.StatementResults.Should().ContainSingle().Which.IsError.Should().BeFalse();
         }
         finally
         {

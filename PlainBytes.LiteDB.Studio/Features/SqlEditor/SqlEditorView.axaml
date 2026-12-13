@@ -33,7 +33,8 @@
         drawn like the results view's own.
     -->
     <Grid RowDefinitions="*,Auto,1,*">
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto">
+        <!-- The history column's width is set in the code-behind: a width to drag while the panel shows, none while it is off. -->
+        <Grid x:Name="EditorGrid" Grid.Row="0" ColumnDefinitions="*,Auto,0">
             <!-- The text syncs with SqlEditorViewModel.Text in the code-behind: TextEditor.Text is not bindable. -->
             <ae:TextEditor x:Name="SqlText"
                            Grid.Column="0"
@@ -42,10 +43,12 @@
             <GridSplitter Grid.Column="1"
                           ResizeDirection="Columns"
                           IsVisible="{Binding History.IsOpen}" />
-            <!-- The queries run on this database, newest first: time and first line, failed ones in signal-fail. -->
+            <!--
+                The queries run on this database, newest first: time and first line, failed ones in
+                signal-fail and marked "failed". Enter or a double-click runs one again.
+            -->
             <DockPanel x:Name="HistoryPanel"
                        Grid.Column="2"
-                       Width="320"
                        DataContext="{Binding History}"
                        IsVisible="{Binding IsOpen}">
                 <Border Classes="panel-header" DockPanel.Dock="Top">
@@ -70,7 +73,14 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="sql:QueryHistoryItem">
                             <StackPanel>
-                                <TextBlock Classes="mono muted" Text="{Binding TimeText}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Classes="mono muted"
+                                               Margin="{DynamicResource ToolbarItemMargin}"
+                                               Text="{Binding TimeText}" />
+                                    <TextBlock Classes="label error"
+                                               Text="{x:Static sql:QueryHistoryItem.FailedText}"
+                                               IsVisible="{Binding Failed}" />
+                                </StackPanel>
                                 <TextBlock Classes="mono"
                                            Classes.error="{Binding Failed}"
                                            TextTrimming="CharacterEllipsis"

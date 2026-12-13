@@ -8,6 +8,9 @@ namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 /// <summary>One query of the history, as the panel lists it: when it ran, its first line, and whether it failed.</summary>
 public sealed class QueryHistoryItem
 {
+    /// <summary>Marks a query that failed, in words beside its time.</summary>
+    public const string FailedText = "failed";
+
     public QueryHistoryItem(QueryHistoryEntry entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
@@ -45,7 +48,8 @@ public sealed class QueryHistoryItem
 /// A SQL tab's history panel: the queries run on its database, newest first, from the store all
 /// tabs share. It loads when the tab opens and takes each run the tab records. Run again and
 /// Insert hand the picked query to the tab. The store works on the thread pool; the list changes
-/// on the UI thread.
+/// on the UI thread. Run again is off while the tab runs. A re-run of the picked query that the
+/// store merges with it keeps it picked.
 /// </summary>
 public sealed partial class QueryHistoryViewModel : ObservableObject
 {
@@ -53,12 +57,22 @@ public sealed partial class QueryHistoryViewModel : ObservableObject
     private readonly string _databasePath;
     private readonly Func<string, Task> _runAgain;
     private readonly Action<string> _insert;
+    private readonly Func<bool> _canRun;
 
     /// <param name="store">The store every tab shares, or null to keep no history.</param>
     /// <param name="databasePath">The database file the history is of.</param>
     /// <param name="runAgain">Puts the SQL in the editor and runs it.</param>
     /// <param name="insert">Puts the SQL at the editor's caret.</param>
-    public QueryHistoryViewModel(QueryHistoryStore? store, string databasePath, Func<string, Task> runAgain, Action<string> insert)
+    /// <param name="canRun">
+    /// Whether the tab can start a run now; null means always. Call <see cref="CanRunChanged"/>
+    /// when it changes.
+    /// </param>
+    public QueryHistoryViewModel(
+        QueryHistoryStore? store,
+        string databasePath,
+        Func<string, Task> runAgain,
+        Action<string> insert,
+        Func<bool>? canRun = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
         ArgumentNullException.ThrowIfNull(runAgain);
@@ -68,6 +82,7 @@ public sealed partial class QueryHistoryViewModel : ObservableObject
         _databasePath = databasePath;
         _runAgain = runAgain;
         _insert = insert;
+        _canRun = canRun ?? (static () => true);
     }
 
     /// <summary>Whether the tab keeps a history, so the History toggle shows.</summary>
@@ -115,9 +130,14 @@ public sealed partial class QueryHistoryViewModel : ObservableObject
         return Pending = ShowAsync(store.AddAsync(_databasePath, new QueryHistoryEntry(sql, ranAt, failed)));
     }
 
+    /// <summary>Checks again whether Run again is enabled, after the tab starts or ends a run.</summary>
+    public void CanRunChanged() => RunAgainCommand.NotifyCanExecuteChanged();
+
     private bool HasSelection => Selected is not null;
 
-    [RelayCommand(CanExecute = nameof(HasSelection))]
+    private bool CanRunAgain => HasSelection && _canRun();
+
+    [RelayCommand(CanExecute = nameof(CanRunAgain))]
     private Task RunAgainAsync() => Selected is { } item ? _runAgain(item.Sql) : Task.CompletedTask;
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
@@ -154,7 +174,9 @@ public sealed partial class QueryHistoryViewModel : ObservableObject
             Entries.Add(new QueryHistoryItem(entry));
         }
 
-        Selected = Entries.FirstOrDefault(item => item.Entry == selected);
+        // A run of the newest query again replaces it in the store with a newer entry: that one is the pick then.
+        Selected = Entries.FirstOrDefault(item => item.Entry == selected)
+            ?? (selected is not null && Entries.Count > 0 && string.Equals(Entries[0].Sql, selected.Sql, StringComparison.Ordinal) ? Entries[0] : null);
     }
 
     private static async Task<IReadOnlyList<QueryHistoryEntry>?> Known(Task<IReadOnlyList<QueryHistoryEntry>> reading) =>
