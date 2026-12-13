@@ -157,6 +157,13 @@ public sealed class ExportQueryTests : IAsyncLifetime
     [MemberData(nameof(ReadOnlySqlTests.Bypasses), MemberType = typeof(ReadOnlySqlTests))]
     public async Task Every_bypass_is_refused_in_words_and_writes_nothing(string sql, ReadOnlySqlRefusal refusal)
     {
+        await _database.Worker.RunAsync(database =>
+        {
+            database.GetCollection("people").InsertBulk(Enumerable.Range(1, 4).Select(id => new BsonDocument { ["_id"] = id, ["name"] = $"p{id}" }));
+            database.GetCollection("orders").Insert(new BsonDocument { ["_id"] = 1, ["a"] = 1 });
+            return 0;
+        });
+        var documents = await _database.Worker.RunAsync(ReadOnlySqlTests.Documents);
         var files = Files();
         var viewModel = Query(ReadOnlySqlTests.WithVictimFile(sql, _folder.File("victim.json")));
         viewModel.Filename = _folder.File("refused.json");
@@ -166,7 +173,8 @@ public sealed class ExportQueryTests : IAsyncLifetime
         // Empty SQL is asked for before it is checked.
         viewModel.Error.Should().Be(string.IsNullOrWhiteSpace(sql) ? ExportViewModel.NoSqlMessage : Message(refusal));
         (await _database.Worker.RunAsync(database => database.GetCollection("many").Count())).Should().Be(2500);
-        (await _database.GetCollectionsAsync()).User.Should().Equal("many");
+        (await _database.GetCollectionsAsync()).User.Should().Equal("many", "orders", "people");
+        (await _database.Worker.RunAsync(ReadOnlySqlTests.Documents)).Should().Be(documents);
         Files().Should().Equal(files);
     }
 

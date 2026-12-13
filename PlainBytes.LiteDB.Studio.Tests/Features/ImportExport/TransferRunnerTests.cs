@@ -78,7 +78,7 @@ public sealed class TransferRunnerTests : IAsyncLifetime
     [InlineData("SELECT $ FROM orders WHERE $.into = 'INTO'")]
     public void An_export_query_may_name_a_field_into(string sql)
     {
-        ExportSource.FromQuery(sql).Should().Be(new ExportSource.Query(sql));
+        ExportSource.FromQuery(sql).Should().BeOfType<ExportSource.Query>().Which.Sql.Should().Be(sql);
     }
 
     [Fact]

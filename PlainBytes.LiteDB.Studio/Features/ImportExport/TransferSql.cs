@@ -52,8 +52,15 @@ public abstract record ExportSource
     /// <summary>A collection, by a name SQL can write.</summary>
     public sealed record Collection(string Name) : ExportSource;
 
-    /// <summary>One SELECT, without a <c>;</c>.</summary>
-    public sealed record Query(string Sql) : ExportSource;
+    /// <summary>One SELECT, without a <c>;</c>, that <see cref="FromQuery"/> found only reads.</summary>
+    public sealed record Query : ExportSource
+    {
+        // Internal, and Sql has no init, so only FromQuery makes one, and with can't change it.
+        internal Query(string sql) => Sql = sql;
+
+        /// <summary>The SELECT.</summary>
+        public string Sql { get; }
+    }
 }
 
 /// <summary>
@@ -89,6 +96,8 @@ public static class TransferSql
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(options);
 
+        // System.Text.Json writes a lone UTF-16 surrogate as U+FFFD. That changes only a character
+        // inside the quoted string, so it can't change how the statement tokenizes.
         var from = source switch
         {
             ExportSource.Collection collection => collection.Name,

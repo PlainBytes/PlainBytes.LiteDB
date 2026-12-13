@@ -223,12 +223,15 @@ public sealed class ReadOnlySqlTests : IDisposable
         }
     }
 
+    /// <summary>Every collection with its documents, so a test can see that nothing was written.</summary>
+    internal static string Documents(ILiteDatabase database) =>
+        string.Join("\n", database.GetCollectionNames().Order(StringComparer.Ordinal)
+            .Select(name => name + "=" + string.Join(",", database.GetCollection(name).FindAll().Select(doc => JsonSerializer.Serialize(doc)))));
+
     /// <summary>Every collection with its documents, and the files in the folder.</summary>
     private string Snapshot(LiteDatabase database)
     {
-        var collections = database.GetCollectionNames().Order(StringComparer.Ordinal)
-            .Select(name => name + "=" + string.Join(",", database.GetCollection(name).FindAll().Select(doc => JsonSerializer.Serialize(doc))));
         var files = Directory.GetFiles(Path.GetDirectoryName(_folder.File("x"))!).Select(Path.GetFileName).Order(StringComparer.Ordinal);
-        return string.Join("\n", collections.Concat(files));
+        return string.Join("\n", files.Prepend(Documents(database)));
     }
 }
