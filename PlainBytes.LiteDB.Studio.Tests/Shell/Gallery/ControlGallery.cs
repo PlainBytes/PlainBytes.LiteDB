@@ -275,12 +275,19 @@ public sealed class ControlGallery
         Add("CheckedBox", new CheckBox { Content = "History", IsChecked = true });
         Add("RadioButton", new RadioButton { Content = "Shared", GroupName = "choices" });
         Add("CheckedRadio", new RadioButton { Content = "Direct", GroupName = "choices", IsChecked = true });
+        Add("IndeterminateBox", new CheckBox { Content = "Some", IsThreeState = true, IsChecked = null });
+        Add("DisabledBox", new CheckBox { Content = "Upgrade", IsEnabled = false });
+        Add("DisabledCheckedBox", new CheckBox { Content = "Ignore case", IsChecked = true, IsEnabled = false });
+        Add("DisabledRadio", new RadioButton { Content = "CSV", GroupName = "disabled-choices", IsEnabled = false });
+        Add("DisabledIndeterminateBox", new CheckBox { Content = "Some", IsThreeState = true, IsChecked = null, IsEnabled = false });
+        Add("DisabledCheckedRadio", new RadioButton { Content = "JSON", GroupName = "disabled-choices", IsChecked = true, IsEnabled = false });
         AddPointerStages(() => Placed<ToggleButton>().Where(c => c is CheckBox or RadioButton));
     }
 
     private void AddLists()
     {
-        Add("ListBox", new ListBox { ItemsSource = new[] { "customers", "orders", "products" }, SelectedIndex = 1, Width = 160 });
+        var list = new ListBox { ItemsSource = new[] { "customers", "orders", "products" }, SelectedIndex = 1, Width = 160 };
+        Add("ListBox", list);
         var tree = new TreeView { Width = 180 };
         var selected = new TreeViewItem { Header = "orders" };
         tree.ItemsSource = new[]
@@ -290,14 +297,21 @@ public sealed class ControlGallery
         };
         tree.SelectedItem = selected;
         Add("TreeView", tree);
-        Add("DataGrid", DataGridOf(selected: 1));
+        var grid = DataGridOf(selected: 1);
+        Add("DataGrid", grid);
         Add("TabStrip", new TabStrip { ItemsSource = new[] { "Query 1", "customers" }, SelectedIndex = 0 });
         var file = new MenuItem { Header = "File", ItemsSource = new object[] { new MenuItem { Header = "Open" }, new MenuItem { Header = "Close" } } };
         Add("Menu", new Menu { ItemsSource = new[] { file } });
 
-        // The tabs have no hover rule: only the items of lists, the tree, the grid and the menu bar hover.
+        // The tabs have no hover rule: only the items of lists, the tree, the grid and the menu bar,
+        // and the grid's column headers, hover.
         AddPointerStages(() => _subjects.SelectMany(s => s.GetVisualDescendants()).OfType<Control>()
-            .Where(c => c is ListBoxItem and not TabStripItem or TreeViewItem or DataGridRow || c is MenuItem { Parent: Menu }));
+            .Where(c => c is ListBoxItem and not TabStripItem or TreeViewItem or DataGridRow or DataGridColumnHeader || c is MenuItem { Parent: Menu }));
+
+        // The selected items while their list has focus, which Fluent draws apart from unfocused.
+        Stage("list-focus").Opens(() => Container(list, 1).FirstOrDefault()?.Focus(), () => { });
+        Stage("tree-focus").Opens(() => selected.Focus(), () => { });
+        Stage("grid-focus").Opens(() => grid.Focus(), () => { });
 
         // The drop-down with an unselected item hovered.
         var combo = AddComboBoxDropDown(Stage("combobox"), selectedIndex: 1);

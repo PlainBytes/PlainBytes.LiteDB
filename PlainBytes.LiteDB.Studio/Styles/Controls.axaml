@@ -292,7 +292,8 @@
         <Setter Property="Padding" Value="{DynamicResource ToolbarPadding}" />
     </Style>
 
-    <!-- Tables: label type for heads, hairlines between rows, no zebra fills and no outer box. -->
+    <!-- Tables: label type for heads, hairlines between rows, no zebra fills and no outer box. Row
+         hover and selection are in Lists.axaml. -->
     <Style Selector="DataGrid">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
@@ -304,14 +305,6 @@
     </Style>
     <Style Selector="DataGridRow">
         <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="DataGridRow:pointerover /template/ Rectangle#BackgroundRectangle">
-        <Setter Property="Fill" Value="{DynamicResource AccentHoverBrush}" />
-        <Setter Property="Opacity" Value="1" />
-    </Style>
-    <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
-        <Setter Property="Fill" Value="{DynamicResource AccentSelectedBrush}" />
-        <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="DataGridColumnHeader">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
@@ -326,7 +319,8 @@
         <Setter Property="Margin" Value="{DynamicResource GridCellPadding}" />
     </Style>
 
-    <!-- The JSON view of results: mono blocks with a hairline between them. -->
+    <!-- The JSON view of results: mono blocks with a hairline between them. Hover and selection
+         are the general list item rules in Lists.axaml. -->
     <Style Selector="ListBox.json">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="BorderThickness" Value="0" />
@@ -336,19 +330,14 @@
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="{DynamicResource JsonEntryPadding}" />
     </Style>
-    <Style Selector="ListBox.json > ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-    </Style>
-    <Style Selector="ListBox.json > ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AccentSelectedBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-    </Style>
 
     <!-- A message in place of a document's content, such as a loading state. -->
     <Style Selector="TextBlock.message">
         <Setter Property="Margin" Value="{DynamicResource MessagePadding}" />
     </Style>
+
+    <!-- Selection and hover in lists, the tree, the grid, drop-downs and menus. -->
+    <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Lists.axaml" />
 
     <!-- Splitters are hairlines. -->
     <Style Selector="GridSplitter">

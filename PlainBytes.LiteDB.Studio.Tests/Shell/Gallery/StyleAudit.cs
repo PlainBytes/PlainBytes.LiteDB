@@ -48,7 +48,8 @@ public sealed class StyleAudit
 
     // The states of items the Lists gallery shows besides the selected ones.
     private static readonly string[] ListStates =
-        ["hovered item", "hovered selected item", "hovered ComboBox item", "menu bar item", "hovered menu bar item", "open menu bar item", "hovered menu item", "selected tab"];
+        ["hovered item", "hovered selected item", "hovered ComboBox item", "menu bar item", "hovered menu bar item", "open menu bar item", "hovered menu item", "selected tab",
+            "hovered column header", "focused selected item"];
 
     private readonly ControlGallery _gallery;
     private readonly Window _window;
@@ -326,7 +327,8 @@ public sealed class StyleAudit
     }
 
     // Square boxes. Checked: an accent box with an on-accent glyph, or a 10px accent square mark.
-    // Unchecked: no accent. On hover the box edge is the accent.
+    // Indeterminate: an accent box with an on-accent bar. Unchecked: no accent. On hover the box
+    // edge is the accent. Disabled ones are muted in every state.
     private void CheckChoices()
     {
         var accent = BrushColor("AccentBrush");
@@ -350,6 +352,12 @@ public sealed class StyleAudit
                 Report(box, "the box is not square");
             }
 
+            if (!choice.IsEnabled)
+            {
+                CheckDisabledChoice(choice, box, marks);
+                continue;
+            }
+
             // Pressed looks the same as hover.
             if (_stage.State is GalleryState.Hover or GalleryState.Pressed)
             {
@@ -361,6 +369,21 @@ public sealed class StyleAudit
 
             if (_stage.State != GalleryState.Rest)
             {
+                continue;
+            }
+
+            if (choice is CheckBox && choice.IsChecked is null)
+            {
+                if (!IsColor(FillOf(box), accent))
+                {
+                    Report(box, $"indeterminate fill {Describe(FillOf(box))}, not AccentBrush");
+                }
+
+                if (!marks.Any(v => v is Shape && IsColor(FillOf(v), onAccent) && v.Bounds.Width > v.Bounds.Height))
+                {
+                    Report(choice, "no OnAccentBrush indeterminate bar");
+                }
+
                 continue;
             }
 
@@ -406,6 +429,50 @@ public sealed class StyleAudit
         }
     }
 
+    // A disabled choice, in every state: a sunken box with a line edge, or a line-strong box with
+    // a surface glyph when checked; a line-strong radio mark; muted label text; and no accent.
+    private void CheckDisabledChoice(ToggleButton choice, Visual box, List<Visual> marks)
+    {
+        var accent = BrushColor("AccentBrush");
+        var strong = ThemeColor("LineStrong");
+        bool filledCheck = choice is CheckBox && choice.IsChecked != false;
+        ExpectFill(box, filledCheck ? strong : ThemeColor("SurfaceSunken"), filledCheck ? "disabled: LineStrong" : "disabled: SurfaceSunken");
+        ExpectEdge(box, choice, filledCheck ? strong : ThemeColor("Line"), filledCheck ? "disabled: LineStrong" : "disabled: Line");
+        ExpectText(choice, ThemeColor("InkMuted"), "disabled: InkMuted");
+        foreach (var mark in marks.Where(v => HasColor(FillOf(v), accent) || HasColor(EdgeOf(v).Brush, accent)))
+        {
+            Report(mark, $"{StateLabel}disabled, but shows the accent");
+        }
+
+        if (choice is CheckBox && choice.IsChecked is null)
+        {
+            if (!marks.Any(v => v is Shape && IsColor(FillOf(v), ThemeColor("Surface")) && v.Bounds.Width > v.Bounds.Height))
+            {
+                Report(choice, $"{StateLabel}disabled: no Surface indeterminate bar");
+            }
+
+            return;
+        }
+
+        if (choice.IsChecked != true)
+        {
+            return;
+        }
+
+        if (choice is CheckBox)
+        {
+            var surface = ThemeColor("Surface");
+            if (!marks.Any(v => v is Shape shape && (IsColor(shape.Fill, surface) || IsColor(shape.Stroke, surface))))
+            {
+                Report(choice, $"{StateLabel}disabled: no Surface check glyph");
+            }
+        }
+        else if (!marks.Any(v => v is Border or Rectangle && Math.Abs(v.Bounds.Width - 10) < 0.5 && IsColor(FillOf(v), strong)))
+        {
+            Report(choice, $"{StateLabel}disabled: no 10px LineStrong mark");
+        }
+    }
+
     // Selected items fill with the accent selection tint in every state; other items show
     // nothing, or the accent hover tint while hovered or pressed. Menu bar and menu items use the
     // hover tint or nothing, open or not. The selected tab has ink text, an accent pipe and no
@@ -415,6 +482,7 @@ public sealed class StyleAudit
         var subjects = _gallery.Subjects(_stage).ToList();
         var selected = ThemeBrush("AccentSelectedBrush");
         var hover = ThemeBrush("AccentHoverBrush");
+        var ink = ThemeColor("Ink");
         var items = subjects.SelectMany(Visible).OfType<Control>()
             .Where(c => c is ListBoxItem and not TabStripItem or TreeViewItem or DataGridRow or MenuItem).Distinct().ToList();
         foreach (var item in items)
@@ -433,6 +501,12 @@ public sealed class StyleAudit
                 _shown.Add(name);
             }
 
+            // Selected while its list has focus: the focus is on the item, in it, or on its list.
+            if (isSelected && (item.IsKeyboardFocusWithin || item.GetVisualAncestors().OfType<Avalonia.Input.InputElement>().Any(a => a.IsFocused)))
+            {
+                _shown.Add("focused selected item");
+            }
+
             if (item is MenuItem menuItem)
             {
                 _shown.Add(menuItem.Parent is Menu ? (menuItem.IsSubMenuOpen ? "open menu bar item" : hovered ? "hovered menu bar item" : "menu bar item")
@@ -441,6 +515,13 @@ public sealed class StyleAudit
             else if (hovered)
             {
                 _shown.Add(item is ComboBoxItem ? "hovered ComboBox item" : isSelected ? "hovered selected item" : "hovered item");
+            }
+
+            // Items keep ink text in every state, so it doesn't shift on hover or selection. Menu
+            // items keep Fluent's.
+            if (item is TemplatedControl textual and not MenuItem && (isSelected || item is not DataGridRow) && !IsColor(TextColorOf(textual), ink))
+            {
+                Report(item, $"{StateLabel}{(isSelected ? "selected " : string.Empty)}text {Describe(TextColorOf(textual))}, not Ink");
             }
 
             var fills = SelectionFills(item);
@@ -467,6 +548,7 @@ public sealed class StyleAudit
         }
 
         CheckTabs(subjects);
+        CheckColumnHeaders(subjects, hover);
 
         var surface = ThemeColor("Surface");
         foreach (var list in subjects.SelectMany(Visible).OfType<TemplatedControl>().Where(c => c is ListBox or TreeView or DataGrid).Distinct())
@@ -475,6 +557,37 @@ public sealed class StyleAudit
             if (!IsColor(background, surface))
             {
                 Report(list, $"Background {Describe(list.Background)} on {Describe(background)}, not Surface");
+            }
+        }
+    }
+
+    // Column headers stand on the surface: no tint at rest, the accent hover tint or nothing
+    // while hovered or pressed, and separators in Line or none.
+    private void CheckColumnHeaders(IEnumerable<Control> subjects, IBrush hover)
+    {
+        var surface = ThemeColor("Surface");
+        var line = ThemeColor("Line");
+        foreach (var header in subjects.SelectMany(Visible).OfType<DataGridColumnHeader>().Distinct())
+        {
+            bool hovered = header.Classes.Contains(":pointerover") || header.Classes.Contains(":pressed");
+            if (hovered)
+            {
+                _shown.Add("hovered column header");
+            }
+
+            foreach (var visual in Visible(header).Where(v => !IsTransparent(FillOf(v))))
+            {
+                if (Math.Min(visual.Bounds.Width, visual.Bounds.Height) <= 1.01)
+                {
+                    if (!IsColor(FillOf(visual), line))
+                    {
+                        Report(visual, $"{StateLabel}separator {Describe(FillOf(visual))}, not Line");
+                    }
+                }
+                else if (!IsColor(FillOf(visual), surface) && !(hovered && SameEffectiveColor(visual, header, hover)))
+                {
+                    Report(visual, $"{StateLabel}header fill {DescribeEffective(visual, header)}, not {(hovered ? "Surface, Transparent or AccentHoverBrush" : "Surface or Transparent")}");
+                }
             }
         }
     }

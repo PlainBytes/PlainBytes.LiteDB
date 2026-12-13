@@ -24,7 +24,6 @@ public class ControlGalleryTests(ITestOutputHelper output)
     /// </summary>
     private static readonly HashSet<GalleryFamily> Pending =
     [
-        GalleryFamily.Lists,
         GalleryFamily.Popups,
         GalleryFamily.ScrollBars,
         GalleryFamily.Splitters,
