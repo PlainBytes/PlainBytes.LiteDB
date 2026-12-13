@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -330,6 +331,41 @@ public sealed class SqlEditorRunTests : IDisposable
         finally
         {
             gate.Set();
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Closing_a_tab_as_a_statement_finishes_stops_the_run_before_the_next_one()
+    {
+        var (shell, window) = await ShowAsync();
+        try
+        {
+            var (query, _) = OpenQuery(shell, window, "INSERT INTO orders VALUES {a: 1};\nINSERT INTO orders VALUES {a: 2};");
+            ValueTask closing = default;
+            var closed = false;
+
+            // The results grow inside the run's finished callback, on the UI thread, just before
+            // the run checks its token for the next statement: the tab closes right there.
+            query.StatementResults.CollectionChanged += (_, e) =>
+            {
+                if (!closed && e.Action == NotifyCollectionChangedAction.Add)
+                {
+                    closed = true;
+                    closing = query.DisposeAsync();
+                }
+            };
+
+            await query.RunAsync();
+            await closing;
+
+            query.StatementResults.Should().ContainSingle("closing stopped the run before statement 2");
+            (await query.Database.Worker.RunAsync(database => database.GetCollection("orders").Count()))
+                .Should().Be(2, "statement 2 did not write");
+        }
+        finally
+        {
             window.Close();
             await shell.ShutdownAsync();
         }

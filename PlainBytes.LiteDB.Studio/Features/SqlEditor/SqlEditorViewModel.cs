@@ -505,8 +505,9 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
                         ErrorLocation = location;
                     }
 
-                    // The run checks its token right after this. A closing tab stops it here
-                    // too, whether or not the linked token has caught up.
+                    // The run checks its token right after this. DisposeAsync's synchronous
+                    // Cancel() has already cancelled stop before it returns, so this matters only
+                    // if DisposeAsync runs off the UI thread and the linked token hasn't caught up.
                     if (_closing.IsCancellationRequested)
                     {
                         stop.Cancel();
