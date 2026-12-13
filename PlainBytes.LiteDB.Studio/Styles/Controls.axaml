@@ -16,6 +16,8 @@
                 <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Choices.axaml" />
                 <!-- The ScrollBar theme: flat, square and always shown. -->
                 <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/ScrollBars.axaml" />
+                <!-- The GridSplitter theme: a hairline on a wider grab area. -->
+                <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Splitters.axaml" />
             </ResourceDictionary.MergedDictionaries>
             <!-- Fluent reads these for its control templates. -->
             <CornerRadius x:Key="ControlCornerRadius">0</CornerRadius>
@@ -359,9 +361,4 @@
 
     <!-- Selection and hover in lists, the tree, the grid, drop-downs and menus. -->
     <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Lists.axaml" />
-
-    <!-- Splitters are hairlines. -->
-    <Style Selector="GridSplitter">
-        <Setter Property="Background" Value="{DynamicResource LineBrush}" />
-    </Style>
 </Styles>

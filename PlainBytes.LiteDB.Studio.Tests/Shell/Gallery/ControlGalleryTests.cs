@@ -18,15 +18,6 @@ namespace PlainBytes.LiteDB.Studio.Tests.Shell.Gallery;
 /// </summary>
 public class ControlGalleryTests(ITestOutputHelper output)
 {
-    /// <summary>
-    /// The families not restyled yet. Each still breaks a rule, and the test fails once it
-    /// doesn't, so it moves out of this set with the change that restyles it.
-    /// </summary>
-    private static readonly HashSet<GalleryFamily> Pending =
-    [
-        GalleryFamily.Splitters,
-    ];
-
     public static TheoryData<GalleryFamily, string> Families()
     {
         var data = new TheoryData<GalleryFamily, string>();
@@ -77,14 +68,7 @@ public class ControlGalleryTests(ITestOutputHelper output)
                 output.WriteLine(violation);
             }
 
-            if (Pending.Contains(family))
-            {
-                violations.Should().NotBeEmpty("restyled: remove it from Pending");
-            }
-            else
-            {
-                violations.Should().BeEmpty();
-            }
+            violations.Should().BeEmpty();
         }
         finally
         {

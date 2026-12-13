@@ -1,0 +1,56 @@
+<!--
+    Splitters as hairlines: a 1px line rule centred on a transparent grab area 7px across. The
+    rule turns to the accent under the pointer and while dragged, with no transitions.
+
+    The splitter takes 1px of layout, as the rule does: a negative margin of 3px on each side
+    takes back what the 7px minimum adds, so a fixed 1px column or row, or an Auto one, keeps the
+    panes 1px apart, and the grab area reaches 3px into each pane. A pane declared after the
+    splitter would draw over that reach and take its pointer, so the splitter stands on top. At
+    the sidebar's edge it covers 3px of the sidebar's 8px scroll bar, which keeps the other 5px.
+
+    GridSplitter sets its own cursor from its direction as the pointer enters it: SizeWestEast
+    between columns, SizeNorthSouth between rows.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ControlTheme x:Key="{x:Type GridSplitter}" TargetType="GridSplitter">
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="ZIndex" Value="1" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="MinWidth" Value="7" />
+        <Setter Property="Margin" Value="-3,0" />
+        <Setter Property="PreviewContent">
+            <Template>
+                <Rectangle Fill="{DynamicResource AccentBrush}" />
+            </Template>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Panel Background="{TemplateBinding Background}">
+                    <Border Name="PART_Rule"
+                            Width="1"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Stretch"
+                            Background="{DynamicResource LineBrush}" />
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^[ResizeDirection=Rows]">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="7" />
+            <Setter Property="Margin" Value="0,-3" />
+            <Style Selector="^ /template/ Border#PART_Rule">
+                <Setter Property="Width" Value="NaN" />
+                <Setter Property="Height" Value="1" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+        </Style>
+
+        <Style Selector="^:pointerover /template/ Border#PART_Rule, ^:pressed /template/ Border#PART_Rule">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

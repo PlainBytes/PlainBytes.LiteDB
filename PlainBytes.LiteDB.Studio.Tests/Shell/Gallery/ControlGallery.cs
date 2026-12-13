@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
@@ -521,21 +522,59 @@ public sealed class ControlGallery
         resized.Opens(() => last.Width = new DataGridLength(60), () => last.Width = new DataGridLength(1, DataGridLengthUnitType.Star));
     }
 
+    // A splitter between two panes in a fixed 1px column, one in an Auto row, and one in an
+    // Auto column after the pane it overlaps, as the SQL editor's history splitter is.
     private void AddSplitters()
     {
-        var columns = new Grid { Width = 240, Height = 120, ColumnDefinitions = new ColumnDefinitions("*,Auto,*") };
-        var columnSplitter = new GridSplitter { ResizeDirection = GridResizeDirection.Columns };
-        Grid.SetColumn(columnSplitter, 1);
-        columns.Children.Add(columnSplitter);
-        Show("ColumnSplitter", columns);
-        _subjects.Add(columnSplitter);
+        Splitter("ColumnSplitter", GridResizeDirection.Columns, "*,1,*");
+        Splitter("RowSplitter", GridResizeDirection.Rows, "*,Auto,*");
+        Splitter("AutoColumnSplitter", GridResizeDirection.Columns, "*,Auto,*");
 
-        var rows = new Grid { Width = 240, Height = 120, RowDefinitions = new RowDefinitions("*,Auto,*") };
-        var rowSplitter = new GridSplitter { ResizeDirection = GridResizeDirection.Rows };
-        Grid.SetRow(rowSplitter, 1);
-        rows.Children.Add(rowSplitter);
-        Show("RowSplitter", rows);
-        _subjects.Add(rowSplitter);
+        AddPointerStages(() => _subjects.OfType<GridSplitter>());
+    }
+
+    private void Splitter(string name, GridResizeDirection direction, string definitions)
+    {
+        bool columns = direction == GridResizeDirection.Columns;
+        var grid = new Grid { Width = 240, Height = 120 };
+        var splitter = new GridSplitter { ResizeDirection = direction };
+        if (columns)
+        {
+            grid.ColumnDefinitions = new ColumnDefinitions(definitions);
+        }
+        else
+        {
+            grid.RowDefinitions = new RowDefinitions(definitions);
+        }
+
+        // The panes are declared after the splitter, so they would draw over its reach.
+        grid.Children.Add(splitter);
+        foreach (var index in new[] { 0, 2 })
+        {
+            var pane = new Border { Background = Brushes.Transparent };
+            if (columns)
+            {
+                Grid.SetColumn(pane, index);
+            }
+            else
+            {
+                Grid.SetRow(pane, index);
+            }
+
+            grid.Children.Add(pane);
+        }
+
+        if (columns)
+        {
+            Grid.SetColumn(splitter, 1);
+        }
+        else
+        {
+            Grid.SetRow(splitter, 1);
+        }
+
+        Show(name, grid);
+        _subjects.Add(splitter);
     }
 
     // The search panel with its replace row open and Match case on, at rest, hovered and pressed,

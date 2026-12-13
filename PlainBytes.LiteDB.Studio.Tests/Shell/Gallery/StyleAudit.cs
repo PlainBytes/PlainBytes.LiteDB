@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml.MarkupExtensions;
@@ -970,10 +971,14 @@ public sealed class StyleAudit
         }
     }
 
-    // A 1px line rule along the splitter's whole length, on a hit area at least 7px across.
+    // A 1px line rule along the splitter's whole length, in Line at rest and the accent under the
+    // pointer and while dragged, centred on a transparent hit area 7px across that takes 1px of
+    // the grid's layout, stands over the panes either side, and has no transitions.
     private void CheckSplitters()
     {
-        var line = ThemeColor("Line");
+        bool hot = _stage.State != GalleryState.Rest;
+        var expected = hot ? BrushColor("AccentBrush") : ThemeColor("Line");
+        var name = hot ? "AccentBrush" : "Line";
         var splitters = _gallery.Subjects(_stage).OfType<GridSplitter>().ToList();
         foreach (var splitter in splitters)
         {
@@ -981,21 +986,61 @@ public sealed class StyleAudit
                 || (splitter.ResizeDirection == GridResizeDirection.Auto && splitter.Bounds.Width <= splitter.Bounds.Height);
             double Across(Visual v) => columns ? v.Bounds.Width : v.Bounds.Height;
             double Along(Visual v) => columns ? v.Bounds.Height : v.Bounds.Width;
-            if (Across(splitter) < 7)
+            if (Math.Abs(Across(splitter) - 7) > 0.01)
             {
-                Report(splitter, $"hit area {Across(splitter)}px, under 7");
+                Report(splitter, $"{StateLabel}hit area {Across(splitter)}px, not 7");
             }
 
-            bool IsRule(Visual v) => IsColor(FillOf(v), line) && Math.Abs(Across(v) - 1) < 0.01 && Math.Abs(Along(v) - Along(splitter)) < 0.5;
-            var fills = Visible(splitter).Where(v => !IsTransparent(FillOf(v))).ToList();
-            if (!fills.Any(IsRule))
+            if (!IsTransparent(splitter.Background))
             {
-                Report(splitter, "no 1px Line rule along its length");
+                Report(splitter, $"hit area fill {Describe(splitter.Background)}, not transparent");
+            }
+
+            bool IsRule(Visual v) => IsColor(FillOf(v), expected) && Math.Abs(Across(v) - 1) < 0.01 && Math.Abs(Along(v) - Along(splitter)) < 0.5;
+            var fills = Visible(splitter).Where(v => !IsTransparent(FillOf(v))).ToList();
+            if (fills.FirstOrDefault(IsRule) is not { } rule)
+            {
+                Report(splitter, $"{StateLabel}no 1px {name} rule along its length");
+            }
+            else if (Math.Abs(BoundsIn(rule, splitter).Center.X - splitter.Bounds.Width / 2) > 0.01
+                || Math.Abs(BoundsIn(rule, splitter).Center.Y - splitter.Bounds.Height / 2) > 0.01)
+            {
+                Report(rule, $"{StateLabel}the rule is off the hit area's centre");
             }
 
             foreach (var fill in fills.Where(v => !IsRule(v)))
             {
-                Report(fill, $"fill {Describe(FillOf(fill))} {Across(fill)}px across and {Along(fill)}px along, not a 1px Line rule along the splitter");
+                Report(fill, $"{StateLabel}fill {Describe(FillOf(fill))} {Across(fill)}px across and {Along(fill)}px along, not a 1px {name} rule along the splitter");
+            }
+
+            foreach (var animated in splitter.GetSelfAndVisualDescendants().OfType<Animatable>().Where(a => a.Transitions is { Count: > 0 }))
+            {
+                Report((Visual)animated, "has transitions");
+            }
+
+            if (splitter.Parent is Grid grid)
+            {
+                double taken = columns
+                    ? grid.ColumnDefinitions[Grid.GetColumn(splitter)].ActualWidth
+                    : grid.RowDefinitions[Grid.GetRow(splitter)].ActualHeight;
+                if (Math.Abs(taken - 1) > 0.01)
+                {
+                    Report(splitter, $"{StateLabel}takes {taken}px of the grid's layout, not 1");
+                }
+
+                // The outer pixels of the hit area find the splitter, not the pane under them.
+                var origin = splitter.TranslatePoint(default, _window) ?? default;
+                var outer = columns
+                    ? new[] { origin + new Point(0.5, splitter.Bounds.Height / 2), origin + new Point(6.5, splitter.Bounds.Height / 2) }
+                    : new[] { origin + new Point(splitter.Bounds.Width / 2, 0.5), origin + new Point(splitter.Bounds.Width / 2, 6.5) };
+                foreach (var point in outer)
+                {
+                    var hit = _window.InputHitTest(point) as Visual;
+                    if (hit is null || !hit.GetSelfAndVisualAncestors().Contains(splitter))
+                    {
+                        Report(splitter, $"{StateLabel}the hit area at {point} finds {hit?.GetType().Name ?? "nothing"}, not the splitter");
+                    }
+                }
             }
         }
     }
