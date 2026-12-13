@@ -1,3 +1,4 @@
+using System.Reflection;
 using AwesomeAssertions;
 using PlainBytes.LiteDB.Studio.Controls.DocumentResults;
 using Xunit;
@@ -140,6 +141,35 @@ public class ColumnSizerTests
 
             // A cell is cut at MaxLength with an ellipsis, so the estimate stops there too.
             DocumentCell.LengthHint(nested).Should().BeGreaterThanOrEqualTo(Math.Min(drawn, DocumentCell.MaxLength + 1), name);
+        }
+    }
+
+    [Fact]
+    public void Strings_are_counted_as_the_json_writer_escapes_every_char()
+    {
+        // DocumentCell copies JsonWriter's private rule for which chars it writes as they are.
+        var writers = typeof(JsonWriter).GetMethod("IsVerbatim", BindingFlags.NonPublic | BindingFlags.Static, [typeof(char)]);
+        var cells = typeof(DocumentCell).GetMethod("IsVerbatim", BindingFlags.NonPublic | BindingFlags.Static, [typeof(char)]);
+        writers.Should().NotBeNull("JsonWriter.IsVerbatim(char) in PlainBytes.LiteDB/Document/Json/JsonWriter.cs was renamed or removed; update DocumentCell.IsVerbatim to match its replacement");
+        cells.Should().NotBeNull("DocumentCell.IsVerbatim(char) was renamed or removed");
+
+        for (var code = 0; code <= char.MaxValue; code++)
+        {
+            var c = (char)code;
+            var verbatim = (bool)writers!.Invoke(null, [c])!;
+            if ((bool)cells!.Invoke(null, [c])! != verbatim)
+            {
+                throw new Xunit.Sdk.XunitException($"DocumentCell.IsVerbatim and JsonWriter.IsVerbatim disagree on U+{code:X4}.");
+            }
+
+            // And the whole count, escapes included, against what the writer writes: ["c"] and the comma the count adds.
+            var array = new BsonArray { new string(c, 1) };
+            var hint = DocumentCell.LengthHint(array);
+            var written = JsonSerializer.Serialize(array).Length;
+            if (hint != written + 1)
+            {
+                throw new Xunit.Sdk.XunitException($"U+{code:X4} is counted as {hint - 5} chars but written as {written - 4}.");
+            }
         }
     }
 

@@ -184,7 +184,12 @@ public sealed record DocumentCell(string Text, DocumentCellKind Kind)
         }
     }
 
-    /// <summary>Whether JsonWriter writes <paramref name="c"/> as it is; otherwise it escapes it, as <c>\uXXXX</c> unless it has a short escape.</summary>
+    /// <summary>
+    /// Whether JsonWriter writes <paramref name="c"/> as it is; otherwise it escapes it, as
+    /// <c>\uXXXX</c> unless it has a short escape. A copy of <c>IsVerbatim</c> in
+    /// PlainBytes.LiteDB/Document/Json/JsonWriter.cs, which is private; ColumnSizerTests checks
+    /// the two agree on every char.
+    /// </summary>
     private static bool IsVerbatim(char c)
     {
         if (c < 0x80)
