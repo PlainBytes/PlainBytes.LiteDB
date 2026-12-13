@@ -41,6 +41,9 @@ public static class SpacingResources
         resources["ToolbarPadding"] = new Thickness(space3, space2);
         resources["ToolbarItemMargin"] = new Thickness(0, 0, space3, 0);
         resources["JsonEntryPadding"] = new Thickness(space3, space2);
+        // A results grid's header and cells share it, so a cell's text lines up under its header
+        // and never meets the next column's.
+        resources["GridCellPadding"] = new Thickness(space3, 0);
         resources["MessagePadding"] = new Thickness(space4, space3);
         resources["FocusRingThickness"] = new Thickness(focus);
         // The ring sits FocusWidth out from the control: its offset plus its own width.

@@ -10,7 +10,7 @@
     <!-- The results toolbar's content: found here before the view locator, as the nearest template. -->
     <UserControl.DataTemplates>
         <DataTemplate DataType="fs:FileStorageToolbar">
-            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}">
+            <WrapPanel ItemSpacing="{DynamicResource Space2}" LineSpacing="{DynamicResource Space2}">
                 <Button x:Name="UploadButton"
                         Content="{x:Static fs:FileStorageToolbar.UploadHeader}"
                         Command="{Binding UploadCommand}" />
@@ -23,7 +23,7 @@
                 <Button x:Name="DeleteButton"
                         Content="{x:Static fs:FileStorageToolbar.DeleteHeader}"
                         Command="{Binding DeleteCommand}" />
-            </StackPanel>
+            </WrapPanel>
         </DataTemplate>
     </UserControl.DataTemplates>
 

@@ -323,6 +323,11 @@
         <Setter Property="FontSize" Value="{StaticResource TypeLabelSize}" />
         <Setter Property="LetterSpacing" Value="{StaticResource TypeLabelLetterSpacing}" />
         <Setter Property="FontWeight" Value="{StaticResource TypeLabelWeight}" />
+        <Setter Property="Padding" Value="{DynamicResource GridCellPadding}" />
+    </Style>
+    <!-- A results grid cell's text: the header's side padding, so it never meets the next column's. -->
+    <Style Selector="TextBlock.grid-cell">
+        <Setter Property="Margin" Value="{DynamicResource GridCellPadding}" />
     </Style>
 
     <!-- The JSON view of results: mono blocks with a hairline between them. -->

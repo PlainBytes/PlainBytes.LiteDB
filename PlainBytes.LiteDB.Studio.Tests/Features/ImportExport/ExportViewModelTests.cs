@@ -81,6 +81,17 @@ public sealed class ExportViewModelTests : IAsyncLifetime
     }
 
     [Fact]
+    public void The_file_shows_by_its_name()
+    {
+        var viewModel = Create();
+
+        viewModel.Filename = _folder.File("suppliers.csv");
+
+        viewModel.FileText.Should().Be("suppliers.csv");
+        viewModel.Filename.Should().Be(_folder.File("suppliers.csv"), "the full path is still the one written");
+    }
+
+    [Fact]
     public async Task Changing_the_format_changes_the_chosen_file_extension()
     {
         var viewModel = Create();
@@ -89,7 +100,7 @@ public sealed class ExportViewModelTests : IAsyncLifetime
 
         viewModel.IsCsv = true;
         viewModel.Filename.Should().Be(_folder.File("out.csv"));
-        viewModel.FileText.Should().Be(_folder.File("out.csv"));
+        viewModel.FileText.Should().Be("out.csv");
 
         viewModel.Filename = _folder.File("out.txt");
         viewModel.IsJson = true;

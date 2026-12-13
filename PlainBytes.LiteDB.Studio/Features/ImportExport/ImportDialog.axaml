@@ -58,7 +58,12 @@
                                     Content="Choose file…"
                                     Margin="{DynamicResource InlineButtonMargin}"
                                     Command="{Binding BrowseCommand}" />
-                            <TextBlock x:Name="FileText" Classes="mono" VerticalAlignment="Center" Text="{Binding FileText}" />
+                            <TextBlock x:Name="FileText"
+                                       Classes="mono"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       Text="{Binding FileText}"
+                                       ToolTip.Tip="{Binding Filename}" />
                         </DockPanel>
                     </StackPanel>
 

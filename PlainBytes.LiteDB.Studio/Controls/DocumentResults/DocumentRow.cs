@@ -38,14 +38,31 @@ public sealed class DocumentRow
         return _cells[index] ??= Format(index);
     }
 
-    private DocumentCell Format(int index)
+    /// <summary>
+    /// About how long the text of the cell at <paramref name="index"/> is, without formatting it
+    /// (see <see cref="DocumentCell.LengthHint"/>), so sizing a column can rank many cells cheaply.
+    /// </summary>
+    internal int LengthHint(int index)
+    {
+        if (index < 0 || index >= _columns.Count)
+        {
+            return 0;
+        }
+
+        return _cells?[index] is { } cell ? cell.Text.Length : DocumentCell.LengthHint(ValueAt(index));
+    }
+
+    private DocumentCell Format(int index) => DocumentCell.From(ValueAt(index));
+
+    /// <summary>The value in the column at <paramref name="index"/>; null when the document has no such key.</summary>
+    private BsonValue? ValueAt(int index)
     {
         if (IsScalar)
         {
-            return DocumentCell.From(Value);
+            return Value;
         }
 
         // BSON keys compare ignoring case, as the columns do.
-        return Value.AsDocument.TryGetValue(_columns[index], out var value) ? DocumentCell.From(value) : DocumentCell.Missing;
+        return Value.AsDocument.TryGetValue(_columns[index], out var value) ? value : null;
     }
 }

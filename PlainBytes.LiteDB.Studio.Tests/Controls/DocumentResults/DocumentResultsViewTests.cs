@@ -1,7 +1,9 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -354,6 +356,175 @@ public class DocumentResultsViewTests
         finally
         {
             window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Columns_fit_a_sample_of_their_cells_and_keep_text_apart()
+    {
+        const int Long = 5_000;
+        var longText = string.Join(' ', Enumerable.Repeat("a value much wider than the cap", 12));
+        var values = Enumerable.Range(0, 10_000).Select(i => (BsonValue)new BsonDocument
+        {
+            ["_id"] = i,
+            ["name"] = i switch
+            {
+                0 => "a",
+                1 => "a longer name",
+                700 => "the longest name in the sample",
+                Long => longText,
+                _ => $"n{i}",
+            },
+            ["note"] = i % 3 == 0 ? BsonValue.Null : "note",
+        }).ToList();
+        var results = new DocumentResultsViewModel();
+        var view = new DocumentResultsView { DataContext = results };
+        var window = new Window { RequestedThemeVariant = ThemeVariant.Light, Content = view, Width = 900, Height = 400 };
+        window.Show();
+        try
+        {
+            Fastest(() => results.Show([]), () =>
+            {
+                results.Show(values);
+                window.UpdateLayout();
+            }).Should().BeLessThan(3_000, "showing 10,000 rows and sizing their columns");
+            var grid = view.GetVisualDescendants().OfType<DataGrid>().Single();
+            grid.Columns.Select(column => column.Header).Should().Equal("_id", "name", "note");
+            var padding = (Avalonia.Thickness)Avalonia.Application.Current!.FindResource("GridCellPadding")!;
+            padding.Left.Should().BeGreaterThan(0);
+            var header = grid.GetVisualDescendants().OfType<DataGridColumnHeader>().First(header => header.Content as string == "name");
+            header.Padding.Should().Be(padding);
+
+            ShouldKeepTextInsideCells(grid, padding);
+
+            // The name column fits the longest name in the sample, not the longer one past it.
+            var name = grid.Columns[1];
+            var nameCell = CellText(grid, results.Rows[0], 1);
+            name.Width.IsAbsolute.Should().BeTrue();
+            name.CanUserResize.Should().BeTrue();
+            name.ActualWidth.Should().BeGreaterThanOrEqualTo(TextWidth(nameCell, "the longest name in the sample") + padding.Left + padding.Right)
+                .And.BeLessThanOrEqualTo(DocumentResultsView.MaxColumnWidth);
+            var id = CellText(grid, results.Rows[0], 0);
+            id.Classes.Should().Contain("mono");
+            grid.Columns[0].ActualWidth.Should().BeGreaterThanOrEqualTo(TextWidth(id, "999") + padding.Left + padding.Right);
+
+            // No room is kept for a sort icon: the _id column is about its content and padding wide.
+            var idHeader = grid.GetVisualDescendants().OfType<DataGridColumnHeader>().First(header => header.Content as string == "_id")
+                .GetVisualDescendants().OfType<TextBlock>().First();
+            var idContent = Math.Max(TextWidth(id, "999"), TextWidth(idHeader, "_id"));
+            grid.Columns[0].ActualWidth.Should().BeApproximately(idContent + padding.Left + padding.Right, 3);
+            var widths = grid.Columns.Select(column => column.ActualWidth).ToList();
+
+            grid.ScrollIntoView(results.Rows[700], name);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            CellText(grid, results.Rows[700], 1).TextLayout.TextLines[0].HasCollapsed.Should().BeFalse("the sample measured it");
+
+            grid.ScrollIntoView(results.Rows[Long], name);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            grid.Columns.Select(column => column.ActualWidth).Should().Equal(widths, "columns don't grow as rows scroll in");
+            var cut = CellText(grid, results.Rows[Long], 1);
+            cut.Text.Should().Be(longText);
+            cut.TextLayout.TextLines[0].HasCollapsed.Should().BeTrue("text wider than the cap is cut with an ellipsis");
+            ShouldKeepTextInsideCells(grid, padding);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_wide_nested_result_sizes_quickly_and_the_same_columns_keep_their_widths()
+    {
+        var keys = Enumerable.Range(0, 200).Select(i => $"c{i:000}").ToList();
+
+        // One array in every cell: the cost is in formatting it, not in building the test data.
+        var items = new BsonArray(Enumerable.Range(0, 30).Select(n => (BsonValue)new BsonDocument { ["n"] = n, ["s"] = "ab" }));
+        List<BsonValue> Page(int offset) => Enumerable.Range(offset, 1_200).Select(i =>
+        {
+            var document = new BsonDocument { ["_id"] = i };
+            foreach (var key in keys)
+            {
+                document[key] = items;
+            }
+
+            return (BsonValue)document;
+        }).ToList();
+        var first = Page(0);
+        var next = Page(1_200);
+        var results = new DocumentResultsViewModel();
+        var view = new DocumentResultsView { DataContext = results };
+        var window = new Window { Content = view, Width = 900, Height = 400 };
+        window.Show();
+        try
+        {
+            Fastest(() => results.Show([]), () =>
+            {
+                results.Show(first);
+                window.UpdateLayout();
+            }).Should().BeLessThan(3_000, "showing and sizing 200 columns of nested arrays");
+            var grid = view.GetVisualDescendants().OfType<DataGrid>().Single();
+            grid.Columns.Should().HaveCount(201);
+            grid.Columns[1].ActualWidth.Should().Be(DocumentResultsView.MaxColumnWidth, "the arrays are wider than the cap");
+
+            grid.Columns[2].Width = new DataGridLength(123);
+            var columns = grid.Columns.ToList();
+            results.Show(next);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            // Sizing sets every column's width, so a kept width shows it didn't run.
+            grid.Columns.Should().Equal(columns, "the same columns are not rebuilt");
+            grid.Columns[2].ActualWidth.Should().Be(123, "the same columns are not sized again, so a dragged width survives");
+            results.Rows[0].Value["_id"].AsInt32.Should().Be(1_200);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static TextBlock CellText(DataGrid grid, DocumentRow row, int column) =>
+        grid.GetVisualDescendants().OfType<DataGridRow>().Single(shown => shown.DataContext == row && shown.IsVisible)
+            .GetVisualDescendants().OfType<DataGridCell>().Select(cell => cell.Content).OfType<TextBlock>()
+            .Single(text => text.IsEffectivelyVisible && grid.Columns.IndexOf(DataGridColumn.GetColumnContainingElement(text)) == column);
+
+    private static double TextWidth(TextBlock text, string value) =>
+        new TextLayout(value, new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch), text.FontSize, null,
+            letterSpacing: text.LetterSpacing).WidthIncludingTrailingWhitespace;
+
+    /// <summary>
+    /// Every shown cell's text lies inside its cell less the padding, and the texts of neighbouring
+    /// cells are at least the padding apart.
+    /// </summary>
+    private static void ShouldKeepTextInsideCells(DataGrid grid, Avalonia.Thickness padding)
+    {
+        var rows = grid.GetVisualDescendants().OfType<DataGridRow>().Where(row => row.IsEffectivelyVisible).ToList();
+        rows.Should().NotBeEmpty();
+        foreach (var row in rows)
+        {
+            var texts = new List<(double Left, double Right)>();
+            // A recycled cell can keep text that is no longer drawn.
+            foreach (var cell in row.GetVisualDescendants().OfType<DataGridCell>()
+                         .Where(cell => cell.IsEffectivelyVisible && cell.Bounds.Width > 0 && cell.Content is TextBlock { IsEffectivelyVisible: true } text && text.GetVisualParent() is not null))
+            {
+                var text = (TextBlock)cell.Content!;
+                var cellLeft = cell.TranslatePoint(default, grid)!.Value.X;
+                var textLeft = text.TranslatePoint(default, grid)!.Value.X;
+                var textRight = textLeft + Math.Max(text.Bounds.Width, text.TextLayout.WidthIncludingTrailingWhitespace);
+                textLeft.Should().BeGreaterThanOrEqualTo(cellLeft + padding.Left - 0.5, "text starts after the cell's padding");
+                textRight.Should().BeLessThanOrEqualTo(cellLeft + cell.Bounds.Width - padding.Right + 0.5, "text ends before the cell's padding");
+                texts.Add((textLeft, textRight));
+            }
+
+            texts.Should().HaveCount(3, "each row shows its three cells");
+            texts.Sort();
+            for (var index = 1; index < texts.Count; index++)
+            {
+                (texts[index].Left - texts[index - 1].Right).Should().BeGreaterThanOrEqualTo(padding.Left + padding.Right - 0.5, "neighbouring texts keep apart");
+            }
         }
     }
 
