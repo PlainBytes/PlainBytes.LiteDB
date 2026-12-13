@@ -1,0 +1,538 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using AvaloniaEdit;
+using AvaloniaEdit.CodeCompletion;
+using PlainBytes.LiteDB.Studio.Features.SqlEditor;
+
+namespace PlainBytes.LiteDB.Studio.Tests.Shell.Gallery;
+
+/// <summary>The groups of controls the gallery shows, one window each.</summary>
+public enum GalleryFamily
+{
+    Accent,
+    Buttons,
+    Choices,
+    Lists,
+    Popups,
+    ScrollBars,
+    Splitters,
+}
+
+/// <summary>A popup the gallery opened, and the control it shows, found once it is open.</summary>
+public sealed record GalleryPopup(string Name, Func<Control?> Root);
+
+/// <summary>A control that scrolls, and the orientations of the scroll bars it should show.</summary>
+public sealed record GalleryScroller(Control Scroller, params Orientation[] Bars);
+
+/// <summary>The pointer state a stage puts the family's controls in.</summary>
+public enum GalleryState
+{
+    Rest,
+    Hover,
+    Pressed,
+}
+
+/// <summary>
+/// A state of the gallery: the popups it opens together. A popup that needs focus, such as the
+/// completion window or the auto-complete list, closes when another control takes it, so those
+/// open in stages of their own, one after the other.
+/// </summary>
+public sealed class GalleryStage(string name, GalleryState state = GalleryState.Rest)
+{
+    private readonly List<Action> _openers = [];
+    private readonly List<Action> _closers = [];
+    private readonly List<GalleryPopup> _popups = [];
+
+    public string Name { get; } = name;
+
+    /// <summary>
+    /// Hover and pressed stages force the :pointerover or :pressed pseudo-class on the family's
+    /// controls and on their template parts, as a pointer over them would set it.
+    /// </summary>
+    public GalleryState State { get; } = state;
+
+    /// <summary>The popups this stage opens, by name.</summary>
+    public IReadOnlyList<GalleryPopup> Popups => _popups;
+
+    /// <summary>Opens the stage's popups. The window must be showing.</summary>
+    public void Open()
+    {
+        foreach (var open in _openers)
+        {
+            open();
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
+    /// <summary>Closes the popups <see cref="Open"/> opened.</summary>
+    public void Close()
+    {
+        foreach (var close in Enumerable.Reverse(_closers))
+        {
+            close();
+        }
+
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    internal void Opens(Action open, Action close)
+    {
+        _openers.Add(open);
+        _closers.Add(close);
+    }
+
+    internal void Shows(string name, Func<Control?> root) => _popups.Add(new GalleryPopup(name, root));
+}
+
+/// <summary>A row of the gallery's data grid.</summary>
+public sealed record GalleryRow(string Name, int Count);
+
+/// <summary>
+/// One panel of the controls the Studio uses, built for a family of style rules. The panel
+/// is shown in a window first; each of its <see cref="Stages"/> then opens some of its popups,
+/// which headless windows host in their overlay layer, so they are in the window's tree and frame,
+/// or puts its controls in a pointer state. Only the family's subjects are audited, so a family
+/// passes once its own rules are met, whatever the other controls on show still look like.
+/// </summary>
+public sealed class ControlGallery
+{
+    private readonly List<GalleryStage> _stages = [];
+    private readonly List<Control> _subjects = [];
+    private readonly List<GalleryScroller> _scrollers = [];
+    private readonly WrapPanel _panel = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(16) };
+
+    private ControlGallery(GalleryFamily family)
+    {
+        Family = family;
+    }
+
+    public GalleryFamily Family { get; }
+
+    public Control Content => _panel;
+
+    /// <summary>The gallery's states, in order. There is always at least one.</summary>
+    public IReadOnlyList<GalleryStage> Stages => _stages;
+
+    /// <summary>Every popup the stages open.</summary>
+    public IEnumerable<GalleryPopup> Popups => _stages.SelectMany(stage => stage.Popups);
+
+    /// <summary>The scrollers of the scroll bar family, with the bars each should show.</summary>
+    public IReadOnlyList<GalleryScroller> Scrollers => _scrollers;
+
+    /// <summary>
+    /// The controls the family's rules are about in a stage: the ones it placed as subjects, and
+    /// the stage's open popups. The other controls are on show only to put the subjects in context.
+    /// </summary>
+    public IEnumerable<Control> Subjects(GalleryStage stage) =>
+        _subjects.Concat(stage.Popups.Select(popup => popup.Root()).OfType<Control>().Where(root => TopLevel.GetTopLevel(root) is not null));
+
+    /// <summary>The visuals the generic checks walk in a stage, hidden ones included.</summary>
+    public IEnumerable<Visual> GenericScope(GalleryStage stage) => Family switch
+    {
+        // A list's own parts belong to Lists: only its scroll bars belong here.
+        GalleryFamily.ScrollBars => _scrollers.SelectMany(s => s.Scroller.GetVisualDescendants().OfType<ScrollBar>())
+            .SelectMany(bar => bar.GetSelfAndVisualDescendants()),
+
+        // Scroll bars inside a subject belong to ScrollBars, which audits them on their own.
+        _ => Subjects(stage).SelectMany(subject => subject.GetSelfAndVisualDescendants()
+            .Where(v => !v.GetSelfAndVisualAncestors().TakeWhile(a => a != subject).Any(a => a is ScrollBar))),
+    };
+
+    public static ControlGallery For(GalleryFamily family)
+    {
+        var gallery = new ControlGallery(family);
+        switch (family)
+        {
+            case GalleryFamily.Accent:
+                gallery.AddAccent();
+                break;
+            case GalleryFamily.Buttons:
+                gallery.AddButtons();
+                break;
+            case GalleryFamily.Choices:
+                gallery.AddChoices();
+                break;
+            case GalleryFamily.Lists:
+                gallery.AddLists();
+                break;
+            case GalleryFamily.Popups:
+                gallery.AddPopups();
+                break;
+            case GalleryFamily.ScrollBars:
+                gallery.AddScrollBars();
+                break;
+            case GalleryFamily.Splitters:
+                gallery.AddSplitters();
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(family), family, null);
+        }
+
+        if (gallery._stages.Count == 0)
+        {
+            gallery.Stage("plain");
+        }
+
+        return gallery;
+    }
+
+    private GalleryStage Stage(string name, GalleryState state = GalleryState.Rest)
+    {
+        var stage = new GalleryStage(name, state);
+        _stages.Add(stage);
+        return stage;
+    }
+
+    // A hover and a pressed stage over the controls the targets name, once the window shows.
+    private void AddPointerStages(Func<IEnumerable<Control>> targets)
+    {
+        if (_stages.Count == 0)
+        {
+            Stage("rest");
+        }
+
+        foreach (var (name, state, pseudoClass) in new[] { ("hover", GalleryState.Hover, ":pointerover"), ("pressed", GalleryState.Pressed, ":pressed") })
+        {
+            var stage = Stage(name, state);
+            stage.Opens(() => Force(targets(), pseudoClass, true), () => Force(targets(), pseudoClass, false));
+        }
+    }
+
+    // Sets the pseudo-class on each control and on the parts of its template, but not on the
+    // items it holds, as a pointer over the control, rather than over one of its items, would.
+    private static void Force(IEnumerable<Control> controls, string pseudoClass, bool on)
+    {
+        foreach (var control in controls.ToList())
+        {
+            // A pointer over a menu item selects it, and Fluent draws a menu bar item's hover
+            // from :selected, so the item is selected as well.
+            if (control is MenuItem item && pseudoClass == ":pointerover")
+            {
+                item.IsSelected = on;
+            }
+
+            var parts = control.GetSelfAndVisualDescendants().OfType<StyledElement>()
+                .Where(part => part == control || !((Visual)part).GetVisualAncestors().TakeWhile(a => a != control)
+                    .Prepend((Visual)part).Any(a => a is ListBoxItem or TreeViewItem or DataGridRow));
+            foreach (var part in parts)
+            {
+                ((IPseudoClasses)part.Classes).Set(pseudoClass, on);
+            }
+        }
+    }
+
+    private IEnumerable<T> Placed<T>() where T : Control =>
+        _subjects.SelectMany(subject => subject.GetSelfAndVisualDescendants()).OfType<T>().Where(c => c.TemplatedParent is null);
+
+    // Controls that take the accent colour in Fluent: checked, selected and focused states.
+    private void AddAccent()
+    {
+        // Accent's rules are the accent keys and the frame's pixels: none of these is a subject.
+        Show("PrimaryButton", new Button { Content = "Run", Classes = { "primary" } });
+        Show("CheckedToggle", new ToggleButton { Content = "Wrap", IsChecked = true });
+        Show("CheckedBox", new CheckBox { Content = "Indent", IsChecked = true });
+        Show("CheckedRadio", new RadioButton { Content = "Grid", GroupName = "accent", IsChecked = true });
+        Show("Segments", Segments("accent-segment"));
+        var focused = new TextBox { Text = "selected text", Width = 180 };
+        Show("FocusedTextBox", focused);
+        Show("ComboBox", new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, SelectedIndex = 0, Width = 160 });
+        Show("ListBox", new ListBox { ItemsSource = new[] { "customers", "orders", "products" }, SelectedIndex = 1, Width = 160 });
+        Show("TabStrip", new TabStrip { ItemsSource = new[] { "Query 1", "customers" }, SelectedIndex = 0 });
+        Show("DataGrid", DataGridOf(selected: 1));
+        Stage("focus").Opens(
+            () =>
+            {
+                focused.Focus();
+                focused.SelectAll();
+            },
+            () => { });
+    }
+
+    private void AddButtons()
+    {
+        Add("SecondaryButton", new Button { Content = "Refresh" });
+        Add("PrimaryButton", new Button { Content = "Run", Classes = { "primary" } });
+        Add("IconButton", new Button { Content = "x", Classes = { "icon" } });
+        Add("ToggleButton", new ToggleButton { Content = "Wrap" });
+        Add("Segments", Segments("buttons-segment"));
+        Add("TextBox", new TextBox { Text = "customers", Width = 160 });
+        Add("ComboBox", new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, SelectedIndex = 0, Width = 160 });
+        Add("AutoCompleteBox", new AutoCompleteBox { ItemsSource = new[] { "en-US", "hu-HU" }, Width = 160 });
+        AddPointerStages(() => Placed<Button>().Where(b => b is not CheckBox));
+    }
+
+    private void AddChoices()
+    {
+        Add("CheckBox", new CheckBox { Content = "Indent" });
+        Add("CheckedBox", new CheckBox { Content = "History", IsChecked = true });
+        Add("RadioButton", new RadioButton { Content = "Shared", GroupName = "choices" });
+        Add("CheckedRadio", new RadioButton { Content = "Direct", GroupName = "choices", IsChecked = true });
+        AddPointerStages(() => Placed<ToggleButton>().Where(c => c is CheckBox or RadioButton));
+    }
+
+    private void AddLists()
+    {
+        Add("ListBox", new ListBox { ItemsSource = new[] { "customers", "orders", "products" }, SelectedIndex = 1, Width = 160 });
+        var tree = new TreeView { Width = 180 };
+        var selected = new TreeViewItem { Header = "orders" };
+        tree.ItemsSource = new[]
+        {
+            new TreeViewItem { Header = "Collections", IsExpanded = true, ItemsSource = new[] { new TreeViewItem { Header = "customers" }, selected } },
+            new TreeViewItem { Header = "System" },
+        };
+        tree.SelectedItem = selected;
+        Add("TreeView", tree);
+        Add("DataGrid", DataGridOf(selected: 1));
+        Add("TabStrip", new TabStrip { ItemsSource = new[] { "Query 1", "customers" }, SelectedIndex = 0 });
+        var file = new MenuItem { Header = "File", ItemsSource = new object[] { new MenuItem { Header = "Open" }, new MenuItem { Header = "Close" } } };
+        Add("Menu", new Menu { ItemsSource = new[] { file } });
+
+        // The tabs have no hover rule: only the items of lists, the tree, the grid and the menu bar hover.
+        AddPointerStages(() => _subjects.SelectMany(s => s.GetVisualDescendants()).OfType<Control>()
+            .Where(c => c is ListBoxItem and not TabStripItem or TreeViewItem or DataGridRow || c is MenuItem { Parent: Menu }));
+
+        // The drop-down with an unselected item hovered.
+        var combo = AddComboBoxDropDown(Stage("combobox"), selectedIndex: 1);
+        _stages[^1].Opens(
+            () => Force(Container(combo, 0), ":pointerover", true),
+            () => Force(Container(combo, 0), ":pointerover", false));
+
+        // The menu bar's item open, with the first item of its menu hovered.
+        var menu = Stage("menu");
+        menu.Opens(
+            () =>
+            {
+                file.Open();
+                Dispatcher.UIThread.RunJobs();
+                Force(Container(file, 0), ":pointerover", true);
+            },
+            () =>
+            {
+                Force(Container(file, 0), ":pointerover", false);
+                file.Close();
+            });
+        menu.Shows("menu item", () => Container(file, 0).FirstOrDefault());
+
+        AddCompletion(Stage("completion"));
+    }
+
+    private static IEnumerable<Control> Container(ItemsControl items, int index) =>
+        items.ContainerFromIndex(index) is { } container ? [container] : [];
+
+    // The menus, the drop-down and the search panel stay open together. The tooltip, the
+    // auto-complete list and the completion window each open alone: the tooltip doesn't open
+    // while a menu is open, and the other two close when focus moves elsewhere.
+    private void AddPopups()
+    {
+        var tip = Stage("tooltip");
+        var tipped = new Button { Content = "Tip", [ToolTip.TipProperty] = "Close tab" };
+        Show("ToolTipTarget", tipped);
+        tip.Opens(() => ToolTip.SetIsOpen(tipped, true), () => ToolTip.SetIsOpen(tipped, false));
+        tip.Shows("ToolTip", () => TopLevel.GetTopLevel(tipped)?.GetVisualDescendants().OfType<ToolTip>().FirstOrDefault());
+
+        // Built in code, as the sidebar builds its own. It opens last, as it takes focus.
+        var target = new Border { Width = 120, Height = 40, Child = new TextBlock { Text = "Context menu target" } };
+        Show("ContextMenuTarget", target);
+        var context = new ContextMenu { Placement = PlacementMode.Bottom };
+        context.Items.Add(new MenuItem { Header = "Rename" });
+        context.Items.Add(new MenuItem { Header = "Drop" });
+
+        var menus = Stage("menus");
+        var search = Editor("SELECT * FROM customers");
+        Show("SearchPanel", search);
+        menus.Opens(
+            () =>
+            {
+                search.SearchPanel.SearchPattern = "customers";
+                search.SearchPanel.Open();
+            },
+            () => search.SearchPanel.Close());
+        menus.Shows("SearchPanel", () => search.SearchPanel);
+
+        AddComboBoxDropDown(menus, selectedIndex: 0);
+
+        var submenu = new MenuItem { Header = "Recent", ItemsSource = new[] { new MenuItem { Header = "orders.db" } } };
+        var file = new MenuItem { Header = "File", ItemsSource = new object[] { new MenuItem { Header = "Open" }, submenu } };
+        Show("Menu", new Menu { ItemsSource = new[] { file } });
+        menus.Opens(
+            () =>
+            {
+                file.Open();
+                Dispatcher.UIThread.RunJobs();
+                submenu.Open();
+            },
+            file.Close);
+        menus.Shows("Menu", () => PopupChild(file));
+        menus.Shows("Submenu", () => PopupChild(submenu));
+        menus.Opens(() => context.Open(target), context.Close);
+        menus.Shows("ContextMenu", () => context);
+
+        var autoComplete = new AutoCompleteBox
+        {
+            ItemsSource = new[] { "en-US", "en-GB", "hu-HU" },
+            MinimumPrefixLength = 1,
+            MinimumPopulateDelay = TimeSpan.Zero,
+            Width = 160,
+        };
+        Show("AutoCompleteBox", autoComplete);
+        var suggestions = Stage("autocomplete");
+        suggestions.Opens(
+            () =>
+            {
+                autoComplete.Focus();
+                autoComplete.Text = "en";
+                Dispatcher.UIThread.RunJobs();
+                autoComplete.IsDropDownOpen = true;
+            },
+            () => autoComplete.IsDropDownOpen = false);
+        suggestions.Shows("AutoCompleteBox", () => PopupChild(autoComplete));
+
+        AddCompletion(Stage("completion"));
+    }
+
+    private void AddScrollBars()
+    {
+        var viewer = new ScrollViewer
+        {
+            Width = 200,
+            Height = 160,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = new Border { Width = 800, Height = 800 },
+        };
+        Show("ScrollViewer", viewer);
+        _scrollers.Add(new GalleryScroller(viewer, Orientation.Horizontal, Orientation.Vertical));
+        var list = new ListBox { ItemsSource = Enumerable.Range(1, 40).Select(i => $"document {i}").ToArray(), Width = 160, Height = 160 };
+        Show("ListBox", list);
+        _scrollers.Add(new GalleryScroller(list, Orientation.Vertical));
+        var grid = DataGridOf(selected: -1, rows: 40);
+        grid.Width = 200;
+        grid.Height = 160;
+        Show("DataGrid", grid);
+        _scrollers.Add(new GalleryScroller(grid, Orientation.Vertical));
+    }
+
+    private void AddSplitters()
+    {
+        var columns = new Grid { Width = 240, Height = 120, ColumnDefinitions = new ColumnDefinitions("*,Auto,*") };
+        var columnSplitter = new GridSplitter { ResizeDirection = GridResizeDirection.Columns };
+        Grid.SetColumn(columnSplitter, 1);
+        columns.Children.Add(columnSplitter);
+        Show("ColumnSplitter", columns);
+        _subjects.Add(columnSplitter);
+
+        var rows = new Grid { Width = 240, Height = 120, RowDefinitions = new RowDefinitions("*,Auto,*") };
+        var rowSplitter = new GridSplitter { ResizeDirection = GridResizeDirection.Rows };
+        Grid.SetRow(rowSplitter, 1);
+        rows.Children.Add(rowSplitter);
+        Show("RowSplitter", rows);
+        _subjects.Add(rowSplitter);
+    }
+
+    private ComboBox AddComboBoxDropDown(GalleryStage stage, int selectedIndex)
+    {
+        var combo = new ComboBox { ItemsSource = new[] { "Shared", "Direct", "Read only" }, SelectedIndex = selectedIndex, Width = 160 };
+        Show("ComboBox", combo);
+        stage.Opens(() => combo.IsDropDownOpen = true, () => combo.IsDropDownOpen = false);
+        stage.Shows("ComboBox", () => PopupChild(combo));
+        return combo;
+    }
+
+    // The completion window, opened as the SQL editor opens it.
+    private void AddCompletion(GalleryStage stage)
+    {
+        var editor = Editor("SEL");
+        Show("Completion", editor);
+        CompletionWindow? completion = null;
+        stage.Opens(OpenCompletion, () => completion?.Close());
+        stage.Shows("Completion", () => completion?.Child as Control);
+
+        void OpenCompletion()
+        {
+            editor.TextArea.Focus();
+            editor.CaretOffset = editor.Document.TextLength;
+            completion = new CompletionWindow(editor.TextArea) { StartOffset = 0, EndOffset = editor.CaretOffset };
+            foreach (var word in new[] { "SELECT", "SELECT_ALL", "SET" })
+            {
+                completion.CompletionList.CompletionData.Add(new SqlCompletionData(word, SqlCompletionKind.Keyword));
+            }
+
+            // As SqlEditorView does: the window's logical parent is the top level, so it takes the
+            // AvaloniaEdit theme itself, and attaches its list again to get its template at once.
+            completion.Styles.Add(AvaloniaEditTheme());
+            var list = completion.CompletionList;
+            completion.Child = null;
+            completion.Child = list;
+            completion.Show();
+            completion.CompletionList.ApplyTemplate();
+            completion.CompletionList.SelectItem("SEL");
+        }
+    }
+
+    private static TextEditor Editor(string text)
+    {
+        var editor = new TextEditor { Width = 260, Height = 120, Classes = { "sql" } };
+        editor.Document.Text = text;
+        // The SQL editor view's own styles, which its editor sees.
+        editor.Styles.Add(AvaloniaEditTheme());
+        editor.Styles.Add(new StyleInclude(new Uri("avares://PlainBytes.LiteDB.Studio/"))
+        {
+            Source = new Uri("avares://PlainBytes.LiteDB.Studio/Features/SqlEditor/Styles/SqlEditorStyles.axaml"),
+        });
+        return editor;
+    }
+
+    private static StyleInclude AvaloniaEditTheme() => new(new Uri("avares://PlainBytes.LiteDB.Studio/"))
+    {
+        Source = new Uri("avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml"),
+    };
+
+    private static StackPanel Segments(string group) => new()
+    {
+        Orientation = Orientation.Horizontal,
+        Children =
+        {
+            new RadioButton { Content = "Grid", GroupName = group, IsChecked = true, Classes = { "segment" } },
+            new RadioButton { Content = "JSON", GroupName = group, Classes = { "segment" } },
+        },
+    };
+
+    private static DataGrid DataGridOf(int selected, int rows = 3)
+    {
+        var items = Enumerable.Range(1, rows).Select(i => new GalleryRow($"document {i}", i * 10)).ToArray();
+        var grid = new DataGrid { ItemsSource = items, AutoGenerateColumns = true, Width = 240, Height = 140 };
+        if (selected >= 0)
+        {
+            grid.SelectedIndex = selected;
+        }
+
+        return grid;
+    }
+
+    private static Control? PopupChild(Control owner) =>
+        owner.GetVisualDescendants().OfType<Popup>().FirstOrDefault()?.Child as Control;
+
+    // Places a subject of the family's rules.
+    private void Add(string name, Control control)
+    {
+        Show(name, control);
+        _subjects.Add(control);
+    }
+
+    // Places a control that is on show for context, or that opens a subject.
+    private void Show(string name, Control control)
+    {
+        control.Name = name;
+        _panel.Children.Add(new StackPanel
+        {
+            Margin = new Thickness(8),
+            Spacing = 4,
+            Children = { new TextBlock { Text = name }, control },
+        });
+    }
+}

@@ -1,0 +1,961 @@
+using System.Runtime.InteropServices;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
+using Avalonia.Layout;
+using Avalonia.LogicalTree;
+using Avalonia.Markup.Xaml.MarkupExtensions;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+
+namespace PlainBytes.LiteDB.Studio.Tests.Shell.Gallery;
+
+/// <summary>
+/// Checks a shown <see cref="ControlGallery"/> against the PlainBytes style rules, in its visual
+/// tree (overlay popups included) and in its rendered frame, and lists every place that breaks one.
+/// Each family is audited over its own subjects only, so it passes once its own rules are met.
+/// </summary>
+public sealed class StyleAudit
+{
+    /// <summary>The Fluent accent blues, and the colours between them and anything else, sit in these hues.</summary>
+    public const double FluentBlueHueMin = 195;
+    public const double FluentBlueHueMax = 220;
+    public const double FluentBlueSaturationMin = 0.25;
+
+    /// <summary>
+    /// The least chroma, out of 255, a pixel needs to count as near the Fluent blues. Hue is noise
+    /// on near-greys, such as the anti-aliased edge between two dark surfaces.
+    /// </summary>
+    public const int FluentBlueChromaMin = 20;
+
+    public static readonly string[] AccentKeys =
+    [
+        "SystemAccentColor",
+        "SystemAccentColorLight1",
+        "SystemAccentColorLight2",
+        "SystemAccentColorLight3",
+        "SystemAccentColorDark1",
+        "SystemAccentColorDark2",
+        "SystemAccentColorDark3",
+    ];
+
+    // The lists whose selection the gallery shows.
+    private static readonly (string Name, Func<Control, bool> Is)[] ListKinds =
+    [
+        ("selected ListBox item", c => c is ListBoxItem and not ComboBoxItem && !IsCompletionItem(c)),
+        ("selected ComboBox item", c => c is ComboBoxItem),
+        ("selected TreeView item", c => c is TreeViewItem),
+        ("selected DataGrid row", c => c is DataGridRow),
+        ("selected completion item", IsCompletionItem),
+    ];
+
+    // The states of items the Lists gallery shows besides the selected ones.
+    private static readonly string[] ListStates =
+        ["hovered item", "hovered selected item", "hovered ComboBox item", "menu bar item", "hovered menu bar item", "open menu bar item", "hovered menu item", "selected tab"];
+
+    private readonly ControlGallery _gallery;
+    private readonly Window _window;
+    private readonly List<string> _violations = [];
+    private readonly HashSet<string> _seen = [];
+    private readonly HashSet<string> _shown = [];
+    private GalleryStage _stage = new("none");
+    private Bitmap? _frame;
+    private readonly Dictionary<string, IBrush> _brushes = [];
+
+    /// <summary>Starts an audit of a gallery shown in a window.</summary>
+    public StyleAudit(ControlGallery gallery, Window window)
+    {
+        _gallery = gallery;
+        _window = window;
+        if (gallery.Family == GalleryFamily.Lists)
+        {
+            // Before any stage opens a popup that the probe's window could close by taking focus.
+            ThemeBrush("IndigoSelectedBrush");
+            ThemeBrush("IndigoHoverBrush");
+        }
+    }
+
+    /// <summary>
+    /// The generic rules over a whole tree, hidden visuals included: no corner radius, no
+    /// rounded rectangle, no ellipse and no shadow anywhere. For screens where every family is
+    /// restyled, such as the main window.
+    /// </summary>
+    public static IReadOnlyList<string> AuditGeneric(Visual root) =>
+        GenericViolations(root.GetSelfAndVisualDescendants()).Distinct().ToList();
+
+    /// <summary>Checks the window in one of the gallery's stages, with that stage's popups open.</summary>
+    public void Check(GalleryStage stage, Bitmap? frame)
+    {
+        _stage = stage;
+        _frame = frame;
+        foreach (var violation in GenericViolations(_gallery.GenericScope(stage)))
+        {
+            Note(violation);
+        }
+
+        switch (_gallery.Family)
+        {
+            case GalleryFamily.Accent:
+                CheckAccent();
+                break;
+            case GalleryFamily.Buttons:
+                CheckButtons();
+                break;
+            case GalleryFamily.Choices:
+                CheckChoices();
+                break;
+            case GalleryFamily.Lists:
+                CheckLists();
+                break;
+            case GalleryFamily.Popups:
+                CheckPopups();
+                break;
+            case GalleryFamily.ScrollBars:
+                CheckScrollBars();
+                break;
+            case GalleryFamily.Splitters:
+                CheckSplitters();
+                break;
+        }
+    }
+
+    /// <summary>
+    /// The violations every stage found, each once, with the path of the visual that breaks the
+    /// rule, and the things the gallery should have shown but no stage did.
+    /// </summary>
+    public IReadOnlyList<string> Finish()
+    {
+        var expected = _gallery.Family switch
+        {
+            GalleryFamily.Lists => ListKinds.Select(kind => kind.Name).Concat(ListStates),
+            GalleryFamily.Popups => _gallery.Popups.Select(popup => popup.Name),
+            _ => [],
+        };
+        foreach (var name in expected.Where(name => !_shown.Contains(name)))
+        {
+            Note($"gallery: {name} never shown");
+        }
+
+        return _violations;
+    }
+
+    /// <summary>Whether a colour is at or near one of the Fluent accent blues.</summary>
+    /// <remarks>
+    /// Indigo and its blends with the neutral tokens stay out of this range (a test checks that),
+    /// but blends of SignalOk green with InkMuted or Line fall in it, such as anti-aliased
+    /// SignalOk text. A gallery that shows SignalOk could report false hits.
+    /// </remarks>
+    public static bool IsNearFluentBlue(Color color)
+    {
+        int max = Math.Max(color.R, Math.Max(color.G, color.B));
+        int min = Math.Min(color.R, Math.Min(color.G, color.B));
+        int chroma = max - min;
+        if (chroma < FluentBlueChromaMin)
+        {
+            return false;
+        }
+
+        double saturation = (double)chroma / max;
+        double hue = max == color.R ? 60.0 * ((color.G - color.B) / (double)chroma % 6)
+            : max == color.G ? 60.0 * ((color.B - color.R) / (double)chroma + 2)
+            : 60.0 * ((color.R - color.G) / (double)chroma + 4);
+        if (hue < 0)
+        {
+            hue += 360;
+        }
+
+        return saturation >= FluentBlueSaturationMin && hue >= FluentBlueHueMin && hue <= FluentBlueHueMax;
+    }
+
+    // No rounding, no ellipses and no shadows, hidden visuals included, so a part that shows
+    // only on hover or press can't escape.
+    private static IEnumerable<string> GenericViolations(IEnumerable<Visual> visuals)
+    {
+        foreach (var visual in visuals)
+        {
+            var (radius, shadow) = visual switch
+            {
+                Border border => (border.CornerRadius, border.BoxShadow),
+                ContentPresenter presenter => (presenter.CornerRadius, presenter.BoxShadow),
+                TemplatedControl control => (control.CornerRadius, default(BoxShadows)),
+                _ => (default(CornerRadius), default(BoxShadows)),
+            };
+            if (IsRounded(radius))
+            {
+                yield return $"{PathOf(visual)}: CornerRadius {radius}";
+            }
+
+            if (shadow.Count > 0)
+            {
+                yield return $"{PathOf(visual)}: BoxShadow {shadow}";
+            }
+
+            if (visual is Rectangle rectangle && (rectangle.RadiusX > 0 || rectangle.RadiusY > 0))
+            {
+                yield return $"{PathOf(visual)}: Rectangle radius {rectangle.RadiusX},{rectangle.RadiusY}";
+            }
+
+            if (visual is Ellipse)
+            {
+                yield return $"{PathOf(visual)}: an Ellipse";
+            }
+        }
+    }
+
+    // The seven accent keys are the theme's indigo, and no pixel is near a Fluent blue.
+    private void CheckAccent()
+    {
+        var indigo = ThemeColor("Indigo");
+        foreach (var key in AccentKeys)
+        {
+            if (!_window.TryFindResource(key, _window.ActualThemeVariant, out var value) || value is not Color color)
+            {
+                Note($"resource {key}: not a Color");
+            }
+            else if (color != indigo)
+            {
+                Note($"resource {key}: {color}, not Indigo {indigo}");
+            }
+        }
+
+        if (_frame is null)
+        {
+            Note("frame: nothing was rendered");
+            return;
+        }
+
+        // The pixel scan is Accent's alone. Mind IsNearFluentBlue's caveat: anti-aliased
+        // SignalOk next to InkMuted or Line falls in the range, so keep SignalOk out of this window.
+        var (count, first) = FluentBluePixels(_frame);
+        if (count > 0)
+        {
+            Note($"frame: {count} pixels near the Fluent blues, the first at {first}");
+        }
+    }
+
+    // Buttons: 40px, Archivo 600 14px; secondary sunken with a strong edge and indigo text on
+    // hover, primary indigo and ink on hover. Segments take the size and type; inputs the size.
+    private void CheckButtons()
+    {
+        var sunken = ThemeColor("SurfaceSunken");
+        var strong = ThemeColor("LineStrong");
+        var indigo = ThemeColor("Indigo");
+        var onIndigo = ThemeColor("OnIndigo");
+        var ink = ThemeColor("Ink");
+
+        // ToggleButton, RadioButton and CheckBox are Buttons too. An unchecked ToggleButton is a
+        // secondary button; check boxes are choices. Icon buttons and the editor search panel's
+        // toggles are exempt from size and type, but not from the generic checks.
+        foreach (var button in Placed<Button>().Where(c => c is not CheckBox && !IsExemptButton(c)))
+        {
+            CheckHeight(button);
+            CheckType(button);
+            if (_stage.State != GalleryState.Rest)
+            {
+                CheckNoFluentBlue(button);
+            }
+
+            if (button is RadioButton)
+            {
+                continue;
+            }
+
+            var chrome = Chrome(button);
+            if (chrome is null)
+            {
+                Report(button, $"{StateLabel}no visual draws its fill");
+                continue;
+            }
+
+            bool primary = button.Classes.Contains("primary");
+            switch (_stage.State)
+            {
+                case GalleryState.Rest when primary:
+                    ExpectFill(chrome, indigo, "Indigo");
+                    if (!IsColor(TextColorOf(button), onIndigo))
+                    {
+                        Report(button, $"text {Describe(TextColorOf(button))}, not OnIndigo");
+                    }
+
+                    break;
+                case GalleryState.Rest:
+                    ExpectFill(chrome, sunken, "SurfaceSunken");
+                    ExpectEdge(chrome, button, strong, "LineStrong");
+                    break;
+                // Pressed looks the same as hover.
+                case GalleryState.Hover or GalleryState.Pressed when primary:
+                    ExpectFill(chrome, ink, "Ink");
+                    break;
+                case GalleryState.Hover or GalleryState.Pressed:
+                    ExpectFill(chrome, sunken, "SurfaceSunken");
+                    if (!IsColor(TextColorOf(button), indigo))
+                    {
+                        Report(button, $"{StateLabel}text {Describe(TextColorOf(button))}, not Indigo");
+                    }
+
+                    break;
+            }
+        }
+
+        foreach (var input in Placed<Control>().Where(c => c is TextBox or ComboBox or AutoCompleteBox))
+        {
+            CheckHeight(input);
+        }
+    }
+
+    // Square boxes. Checked: an indigo box with an on-indigo glyph, or a 10px indigo square mark.
+    // Unchecked: no indigo. On hover the box edge is indigo.
+    private void CheckChoices()
+    {
+        var indigo = ThemeColor("Indigo");
+        var onIndigo = ThemeColor("OnIndigo");
+        foreach (var choice in Placed<ToggleButton>().Where(c => c is CheckBox or RadioButton))
+        {
+            if (_stage.State != GalleryState.Rest)
+            {
+                CheckNoFluentBlue(choice);
+            }
+
+            var marks = Visible(choice).Where(v => v != choice && !IsInContent(v, choice)).ToList();
+            var box = marks.Where(v => IsSquare(v.Bounds) && v.Bounds.Width is >= 12 and <= 24 && Draws(v))
+                .OrderByDescending(v => v.Bounds.Width)
+                .FirstOrDefault();
+            if (box is null)
+            {
+                Report(choice, $"{StateLabel}no square box between 12 and 24px");
+                continue;
+            }
+
+            if (box is Ellipse || IsRounded(RadiusOf(box)))
+            {
+                Report(box, "the box is not square");
+            }
+
+            // Pressed looks the same as hover.
+            if (_stage.State is GalleryState.Hover or GalleryState.Pressed)
+            {
+                if (!SameBounds(box, choice).Any(v => IsColor(EdgeOf(v).Brush, indigo) && EdgeOf(v).Width > 0))
+                {
+                    Report(box, $"{StateLabel}edge {Describe(EdgeOf(box).Brush)}, not Indigo");
+                }
+            }
+
+            if (_stage.State != GalleryState.Rest)
+            {
+                continue;
+            }
+
+            if (choice.IsChecked != true)
+            {
+                foreach (var mark in marks.Where(v => HasColor(FillOf(v), indigo)))
+                {
+                    Report(mark, choice is CheckBox ? "unchecked, but filled Indigo" : "unchecked, but shows an Indigo mark");
+                }
+
+                continue;
+            }
+
+            if (choice is CheckBox)
+            {
+                if (!IsColor(FillOf(box), indigo))
+                {
+                    Report(box, $"checked fill {Describe(FillOf(box))}, not Indigo");
+                }
+
+                bool glyph = marks.Any(v => v switch
+                {
+                    Shape shape => IsColor(shape.Fill, onIndigo) || IsColor(shape.Stroke, onIndigo),
+                    PathIcon icon => IsColor(icon.Foreground, onIndigo),
+                    TextBlock text => IsColor(text.Foreground, onIndigo),
+                    _ => false,
+                });
+                if (!glyph)
+                {
+                    Report(choice, "no OnIndigo check glyph");
+                }
+            }
+            else
+            {
+                var mark = marks.FirstOrDefault(v => v is Border or Rectangle
+                    && Math.Abs(v.Bounds.Width - 10) < 0.5 && Math.Abs(v.Bounds.Height - 10) < 0.5
+                    && IsColor(FillOf(v), indigo) && !IsRounded(RadiusOf(v)));
+                if (mark is null)
+                {
+                    Report(choice, "no filled 10px Indigo square mark");
+                }
+            }
+        }
+    }
+
+    // Selected items fill with the indigo selection tint in every state; other items show
+    // nothing, or the indigo hover tint while hovered or pressed. Menu bar and menu items use the
+    // hover tint or nothing, open or not. The selected tab has ink text, an indigo pipe and no
+    // fill. Lists stand on the surface.
+    private void CheckLists()
+    {
+        var subjects = _gallery.Subjects(_stage).ToList();
+        var selected = ThemeBrush("IndigoSelectedBrush");
+        var hover = ThemeBrush("IndigoHoverBrush");
+        var items = subjects.SelectMany(Visible).OfType<Control>()
+            .Where(c => c is ListBoxItem and not TabStripItem or TreeViewItem or DataGridRow or MenuItem).Distinct().ToList();
+        foreach (var item in items)
+        {
+            bool hovered = item.Classes.Contains(":pointerover") || item.Classes.Contains(":pressed");
+            bool isSelected = item switch
+            {
+                MenuItem => false,
+                ListBoxItem listItem => listItem.IsSelected,
+                TreeViewItem treeItem => treeItem.IsSelected,
+                DataGridRow row => row.IsSelected,
+                _ => false,
+            };
+            foreach (var (name, isKind) in ListKinds.Where(kind => isSelected && kind.Is(item)))
+            {
+                _shown.Add(name);
+            }
+
+            if (item is MenuItem menuItem)
+            {
+                _shown.Add(menuItem.Parent is Menu ? (menuItem.IsSubMenuOpen ? "open menu bar item" : hovered ? "hovered menu bar item" : "menu bar item")
+                    : hovered ? "hovered menu item" : "menu item");
+            }
+            else if (hovered)
+            {
+                _shown.Add(item is ComboBoxItem ? "hovered ComboBox item" : isSelected ? "hovered selected item" : "hovered item");
+            }
+
+            var fills = SelectionFills(item);
+            if (isSelected)
+            {
+                if (fills.Count == 0)
+                {
+                    Report(item, $"{StateLabel}no selection fill");
+                }
+
+                foreach (var fill in fills.Where(v => !SameEffectiveColor(v, item, selected)))
+                {
+                    Report(fill, $"{StateLabel}selection fill {DescribeEffective(fill, item)}, not IndigoSelectedBrush {Describe(selected)}");
+                }
+            }
+            else
+            {
+                bool hoverAllowed = hovered || item is MenuItem;
+                foreach (var fill in fills.Where(v => !(hoverAllowed && SameEffectiveColor(v, item, hover))))
+                {
+                    Report(fill, $"{StateLabel}fill {DescribeEffective(fill, item)}, not {(hoverAllowed ? $"Transparent or IndigoHoverBrush {Describe(hover)}" : "Transparent")}");
+                }
+            }
+        }
+
+        CheckTabs(subjects);
+
+        var surface = ThemeColor("Surface");
+        foreach (var list in subjects.SelectMany(Visible).OfType<TemplatedControl>().Where(c => c is ListBox or TreeView or DataGrid).Distinct())
+        {
+            var background = IsTransparent(list.Background) ? NearestDrawnFill(list) : list.Background;
+            if (!IsColor(background, surface))
+            {
+                Report(list, $"Background {Describe(list.Background)} on {Describe(background)}, not Surface");
+            }
+        }
+    }
+
+    // The selected tab: ink text, an indigo pipe at most 4px thick, and no other fill.
+    private void CheckTabs(IEnumerable<Control> subjects)
+    {
+        var ink = ThemeColor("Ink");
+        var indigo = ThemeColor("Indigo");
+        foreach (var tab in subjects.SelectMany(Visible).OfType<TabStripItem>().Where(t => t.IsSelected).Distinct())
+        {
+            _shown.Add("selected tab");
+            if (!IsColor(TextColorOf(tab), ink))
+            {
+                Report(tab, $"{StateLabel}text {Describe(TextColorOf(tab))}, not Ink");
+            }
+
+            var fills = Visible(tab).Where(v => v != tab && !IsTransparent(FillOf(v))).ToList();
+            bool IsPipe(Visual v) => IsColor(FillOf(v), indigo) && Math.Min(v.Bounds.Width, v.Bounds.Height) <= 4;
+            if (!fills.Any(IsPipe))
+            {
+                Report(tab, $"{StateLabel}no Indigo pipe");
+            }
+
+            foreach (var fill in fills.Where(v => !IsPipe(v)))
+            {
+                Report(fill, $"{StateLabel}fill {Describe(FillOf(fill))}, not none");
+            }
+        }
+
+        // A tab that isn't selected draws nothing behind its text: no fill and no pipe.
+        var unselected = subjects.SelectMany(Visible).OfType<TabStripItem>().Where(t => !t.IsSelected).Distinct().ToList();
+        if (unselected.Count == 0 && subjects.SelectMany(Visible).OfType<TabStrip>().Any())
+        {
+            Note("TabStrip: no unselected tab shown");
+        }
+
+        foreach (var tab in unselected)
+        {
+            foreach (var fill in Visible(tab).Where(v => v != tab && !IsTransparent(FillOf(v))))
+            {
+                Report(fill, $"{StateLabel}unselected tab fill {Describe(FillOf(fill))}, not none");
+            }
+        }
+    }
+
+    // The fills an item draws behind itself: not its nested items', not hairline rules between
+    // rows, and not glyphs such as a tree's chevron Path.
+    private static List<Visual> SelectionFills(Control item) =>
+        Visible(item)
+            .Where(v => v is Border or ContentPresenter or Panel or Rectangle && !IsInNestedContainer(v, item)
+                && !IsTransparent(FillOf(v)) && Math.Min(v.Bounds.Width, v.Bounds.Height) > 1.01)
+            .ToList();
+
+    // Every popup stands on the surface with a 1px line edge, and asks for no shadow.
+    private void CheckPopups()
+    {
+        var surface = ThemeColor("Surface");
+        var line = ThemeColor("Line");
+        foreach (var popup in _stage.Popups)
+        {
+            var root = popup.Root();
+            if (root is null || TopLevel.GetTopLevel(root) != _window || !root.IsEffectivelyVisible)
+            {
+                Note($"{popup.Name}: not open in stage {_stage.Name}");
+                continue;
+            }
+
+            _shown.Add(popup.Name);
+
+            var chrome = Chrome(root);
+            if (chrome is null)
+            {
+                Report(root, $"{popup.Name}: no visual draws its fill");
+            }
+            else
+            {
+                ExpectFill(chrome, surface, $"{popup.Name}: Surface");
+                ExpectEdge(chrome, root, line, $"{popup.Name}: Line");
+            }
+
+            if (root.GetLogicalAncestors().OfType<Popup>().FirstOrDefault() is { WindowManagerAddShadowHint: true })
+            {
+                Report(root, $"{popup.Name}: the popup asks for a shadow");
+            }
+        }
+    }
+
+    // Each scroller shows its bars, always: 8px, no arrows, a transparent track, page areas
+    // included, and a square line-strong thumb.
+    private void CheckScrollBars()
+    {
+        var strong = ThemeColor("LineStrong");
+        foreach (var scroller in _gallery.Scrollers)
+        {
+            var bars = scroller.Scroller.GetVisualDescendants().OfType<ScrollBar>()
+                .Where(bar => bar.FindAncestorOfType<ScrollBar>() is null)
+                .ToList();
+            foreach (var orientation in scroller.Bars)
+            {
+                if (!bars.Any(bar => bar.Orientation == orientation && bar.IsEffectivelyVisible))
+                {
+                    Report(scroller.Scroller, $"no visible {orientation.ToString().ToLowerInvariant()} scroll bar");
+                }
+            }
+
+            foreach (var bar in bars.Where(bar => bar.IsEffectivelyVisible))
+            {
+                CheckScrollBar(bar, strong);
+            }
+        }
+    }
+
+    private void CheckScrollBar(ScrollBar bar, Color strong)
+    {
+        double width = bar.Orientation == Orientation.Vertical ? bar.Bounds.Width : bar.Bounds.Height;
+        if (Math.Abs(width - 8) > 0.01)
+        {
+            Report(bar, $"{width}px across, not 8");
+        }
+
+        if (bar.AllowAutoHide)
+        {
+            Report(bar, "hides itself");
+        }
+
+        // The line buttons are arrows; the track's page buttons are the click-to-page areas.
+        var arrows = Visible(bar).OfType<RepeatButton>()
+            .Where(b => b.Name is "PART_LineUpButton" or "PART_LineDownButton" || b.FindAncestorOfType<Track>() is null)
+            .ToList();
+        foreach (var arrow in arrows)
+        {
+            Report(arrow, "an arrow");
+        }
+
+        var thumb = Visible(bar).OfType<Thumb>().FirstOrDefault();
+        if (thumb is null)
+        {
+            Report(bar, "no visible thumb");
+        }
+        else
+        {
+            if (OpacityOf(thumb) < 0.999)
+            {
+                Report(thumb, $"opacity {OpacityOf(thumb):0.##}, not shown in full");
+            }
+
+            if (Chrome(thumb) is not { } chrome || !IsColor(FillOf(chrome), strong))
+            {
+                Report(thumb, $"fill {Describe(Chrome(thumb) is { } c ? FillOf(c) : null)}, not LineStrong");
+            }
+        }
+
+        var track = Visible(bar).Where(v => v is not Thumb && v.FindAncestorOfType<Thumb>() is null
+            && !arrows.Any(a => a == v || v.GetVisualAncestors().Contains(a)));
+        foreach (var part in track.Where(v => !IsTransparent(FillOf(v))))
+        {
+            Report(part, $"track fill {Describe(FillOf(part))}, not transparent");
+        }
+    }
+
+    // A 1px line rule along the splitter's whole length, on a hit area at least 7px across.
+    private void CheckSplitters()
+    {
+        var line = ThemeColor("Line");
+        var splitters = _gallery.Subjects(_stage).OfType<GridSplitter>().ToList();
+        foreach (var splitter in splitters)
+        {
+            bool columns = splitter.ResizeDirection == GridResizeDirection.Columns
+                || (splitter.ResizeDirection == GridResizeDirection.Auto && splitter.Bounds.Width <= splitter.Bounds.Height);
+            double Across(Visual v) => columns ? v.Bounds.Width : v.Bounds.Height;
+            double Along(Visual v) => columns ? v.Bounds.Height : v.Bounds.Width;
+            if (Across(splitter) < 7)
+            {
+                Report(splitter, $"hit area {Across(splitter)}px, under 7");
+            }
+
+            bool IsRule(Visual v) => IsColor(FillOf(v), line) && Math.Abs(Across(v) - 1) < 0.01 && Math.Abs(Along(v) - Along(splitter)) < 0.5;
+            var fills = Visible(splitter).Where(v => !IsTransparent(FillOf(v))).ToList();
+            if (!fills.Any(IsRule))
+            {
+                Report(splitter, "no 1px Line rule along its length");
+            }
+
+            foreach (var fill in fills.Where(v => !IsRule(v)))
+            {
+                Report(fill, $"fill {Describe(FillOf(fill))} {Across(fill)}px across and {Along(fill)}px along, not a 1px Line rule along the splitter");
+            }
+        }
+    }
+
+    private void CheckHeight(Control control)
+    {
+        if (Math.Abs(control.Bounds.Height - 40) > 0.5)
+        {
+            Report(control, $"{StateLabel}{control.Bounds.Height}px tall, not 40");
+        }
+    }
+
+    private void CheckType(TemplatedControl control)
+    {
+        if (control.FontWeight != FontWeight.SemiBold)
+        {
+            Report(control, $"FontWeight {control.FontWeight}, not 600");
+        }
+
+        if (control.FontSize != 14)
+        {
+            Report(control, $"FontSize {control.FontSize}, not 14");
+        }
+
+        if (!FontManager.Current.TryGetGlyphTypeface(new Typeface(control.FontFamily), out var face) || face.FamilyName != "Archivo")
+        {
+            Report(control, $"FontFamily {control.FontFamily}, not Archivo");
+        }
+    }
+
+    // No fill, edge or text of the control and its parts is a Fluent blue.
+    private void CheckNoFluentBlue(Control control)
+    {
+        foreach (var visual in Visible(control).Where(v => !IsInNestedContainer(v, control)))
+        {
+            var brushes = new[]
+            {
+                FillOf(visual),
+                EdgeOf(visual).Brush,
+                visual is Shape shape ? shape.Stroke : null,
+                visual is TextBlock text ? text.Foreground : null,
+            };
+            foreach (var brush in brushes.Where(b => b is ISolidColorBrush solid && !IsTransparent(b) && IsNearFluentBlue(solid.Color)))
+            {
+                Report(visual, $"{StateLabel}{Describe(brush)} is a Fluent blue");
+            }
+        }
+    }
+
+    private void ExpectFill(Visual chrome, Color color, string name)
+    {
+        if (!IsColor(FillOf(chrome), color))
+        {
+            Report(chrome, $"{StateLabel}fill {Describe(FillOf(chrome))}, not {name}");
+        }
+    }
+
+    // The edge may be drawn by the chrome, or by an ancestor or descendant of the same size, such
+    // as an outer edge Border around an inner fill Border.
+    private void ExpectEdge(Visual chrome, Visual root, Color color, string name)
+    {
+        if (!SameBounds(chrome, root).Any(v => EdgeOf(v) is { Brush: var brush, Thickness: var thickness }
+            && thickness == new Thickness(1) && IsColor(brush, color)))
+        {
+            var (brush, thickness, _) = EdgeOf(chrome);
+            Report(chrome, $"{StateLabel}edge {thickness} {Describe(brush)}, not 1px {name}");
+        }
+    }
+
+    // The visual, and its ancestors up to the root and its descendants that have its size.
+    private static IEnumerable<Visual> SameBounds(Visual visual, Visual root)
+    {
+        bool Same(Visual v) => Math.Abs(v.Bounds.Width - visual.Bounds.Width) < 0.5 && Math.Abs(v.Bounds.Height - visual.Bounds.Height) < 0.5;
+        var ancestors = visual.GetVisualAncestors().TakeWhile(v => v != root.GetVisualParent()).Where(Same);
+        var descendants = Visible(visual).Where(Same);
+        return descendants.Concat(ancestors);
+    }
+
+    private static (IBrush? Brush, Thickness Thickness, double Width) EdgeOf(Visual visual) => visual switch
+    {
+        Border border => (border.BorderBrush, border.BorderThickness, Math.Max(border.BorderThickness.Left, border.BorderThickness.Top)),
+        ContentPresenter presenter => (presenter.BorderBrush, presenter.BorderThickness, Math.Max(presenter.BorderThickness.Left, presenter.BorderThickness.Top)),
+        Shape shape => (shape.Stroke, new Thickness(shape.StrokeThickness), shape.StrokeThickness),
+        _ => (null, default, 0),
+    };
+
+    // The controls the gallery placed as subjects, not their templates' parts.
+    private IEnumerable<T> Placed<T>() where T : Control =>
+        _gallery.Subjects(_stage).SelectMany(Visible).OfType<T>().Where(c => c.TemplatedParent is null).Distinct();
+
+    private Color ThemeColor(string key) =>
+        _window.TryFindResource(key, _window.ActualThemeVariant, out var value) && value is Color color
+            ? color
+            : throw new InvalidOperationException($"The theme colour {key} is missing.");
+
+    // Resolved on a probe in a window of its own with the same theme, as a control resolves it,
+    // so its colour follows the theme and the audited tree stays as it is.
+    private IBrush ThemeBrush(string key)
+    {
+        if (_brushes.TryGetValue(key, out var cached))
+        {
+            return cached;
+        }
+
+        var probe = new Border();
+        probe[!Border.BackgroundProperty] = new DynamicResourceExtension(key);
+        var window = new Window { Width = 10, Height = 10, RequestedThemeVariant = _window.ActualThemeVariant, Content = probe };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            return _brushes[key] = probe.Background is ISolidColorBrush brush
+                ? new ImmutableSolidColorBrush(brush.Color, brush.Opacity)
+                : throw new InvalidOperationException($"The brush {key} is missing.");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // "hover: " or "pressed: " before a finding of those states; nothing at rest, so a rest
+    // finding seen again in a later stage is reported once.
+    private string StateLabel => _stage.State == GalleryState.Rest ? string.Empty : $"{_stage.State.ToString().ToLowerInvariant()}: ";
+
+    private void Report(Visual visual, string message) => Note($"{PathOf(visual)}: {message}");
+
+    private void Note(string violation)
+    {
+        if (_seen.Add(violation))
+        {
+            _violations.Add(violation);
+        }
+    }
+
+    /// <summary>The visual's ancestors that say where it is: named ones and controls with templates.</summary>
+    public static string PathOf(Visual visual)
+    {
+        var parts = visual.GetSelfAndVisualAncestors()
+            .TakeWhile(v => v is not TopLevel)
+            .Where(v => v is not VisualLayerManager && v.TemplatedParent is not (TopLevel or OverlayPopupHost))
+            .Where(v => v == visual || v is TemplatedControl || v is StyledElement { Name.Length: > 0 })
+            .Select(v => v.GetType().Name + (v is StyledElement { Name: { Length: > 0 } name } ? "#" + name : string.Empty))
+            .Reverse();
+        return string.Join(" > ", parts);
+    }
+
+    /// <summary>The visual and its descendants that are drawn: effectively visible and not fully transparent.</summary>
+    private static IEnumerable<Visual> Visible(Visual root) =>
+        root.GetSelfAndVisualDescendants().Where(v => v.IsEffectivelyVisible && OpacityOf(v) > 0);
+
+    private static double OpacityOf(Visual visual, Visual? within = null) =>
+        visual.GetSelfAndVisualAncestors().TakeWhile(v => v is not TopLevel && v != within).Aggregate(1.0, (o, v) => o * v.Opacity);
+
+    // The first visual, from the root down, that draws a fill: what the control looks like.
+    private static Visual? Chrome(Visual root) =>
+        Visible(root).FirstOrDefault(v => v is Border or ContentPresenter or Panel or Shape && !IsTransparent(FillOf(v)));
+
+    // The fill the control stands on: the nearest ancestor that draws one, or the window's background.
+    private static IBrush? NearestDrawnFill(Visual visual)
+    {
+        foreach (var ancestor in visual.GetVisualAncestors())
+        {
+            if (ancestor is TopLevel top)
+            {
+                return top.Background;
+            }
+
+            if (!IsTransparent(FillOf(ancestor)))
+            {
+                return FillOf(ancestor);
+            }
+        }
+
+        return null;
+    }
+
+    private static IBrush? FillOf(Visual visual) => visual switch
+    {
+        Border border => border.Background,
+        ContentPresenter presenter => presenter.Background,
+        Panel panel => panel.Background,
+        Shape shape => shape.Fill,
+        _ => null,
+    };
+
+    private static CornerRadius RadiusOf(Visual visual) => visual switch
+    {
+        Border border => border.CornerRadius,
+        ContentPresenter presenter => presenter.CornerRadius,
+        TemplatedControl control => control.CornerRadius,
+        Rectangle rectangle => new CornerRadius(Math.Max(rectangle.RadiusX, rectangle.RadiusY)),
+        _ => default,
+    };
+
+    private static bool Draws(Visual visual) =>
+        !IsTransparent(FillOf(visual)) || (!IsTransparent(EdgeOf(visual).Brush) && EdgeOf(visual).Width > 0);
+
+    // The text colour a control shows: its first TextBlock's, or its own.
+    private static IBrush? TextColorOf(TemplatedControl control) =>
+        Visible(control).OfType<TextBlock>().FirstOrDefault()?.Foreground ?? control.Foreground;
+
+    private static bool IsInContent(Visual visual, TemplatedControl owner) =>
+        visual.GetSelfAndVisualAncestors().TakeWhile(v => v != owner)
+            .Any(v => v is ContentPresenter { Name: "ContentPresenter" or "PART_ContentPresenter" } presenter && presenter.Content is not null);
+
+    private static bool IsInNestedContainer(Visual visual, Visual container) =>
+        visual != container && visual.GetSelfAndVisualAncestors().TakeWhile(v => v != container).Any(v => v is TreeViewItem or ListBoxItem or DataGridRow or MenuItem);
+
+    // Icon buttons, and the toggles of the editor's search panel, found by their place in it.
+    private static bool IsExemptButton(Control button) =>
+        button.Classes.Contains("icon") || button.FindAncestorOfType<AvaloniaEdit.Search.SearchPanel>() is not null;
+
+    private static bool IsCompletionItem(Control control) =>
+        control is ListBoxItem && control.FindAncestorOfType<AvaloniaEdit.CodeCompletion.CompletionList>() is not null;
+
+    private static bool IsSquare(Rect bounds) => bounds.Width > 0 && Math.Abs(bounds.Width - bounds.Height) < 0.5;
+
+    private static bool IsRounded(CornerRadius radius) =>
+        radius.TopLeft > 0 || radius.TopRight > 0 || radius.BottomRight > 0 || radius.BottomLeft > 0;
+
+    private static bool IsTransparent(IBrush? brush) =>
+        brush is null || brush.Opacity == 0 || brush is ISolidColorBrush { Color.A: 0 };
+
+    private static bool IsColor(IBrush? brush, Color color) =>
+        brush is ISolidColorBrush solid && solid.Color == color && solid.Opacity >= 0.999;
+
+    // The colour shows at all, at any opacity.
+    private static bool HasColor(IBrush? brush, Color color) =>
+        brush is ISolidColorBrush solid && !IsTransparent(brush)
+            && solid.Color.R == color.R && solid.Color.G == color.G && solid.Color.B == color.B;
+
+    // The fill's colour as the container shows it: brush alpha and opacity, times the opacity of
+    // the fill's visual and its ancestors inside the container.
+    private static (Color Rgb, double Alpha) EffectiveColor(Visual fill, Visual container)
+    {
+        var solid = (ISolidColorBrush)FillOf(fill)!;
+        return (Color.FromRgb(solid.Color.R, solid.Color.G, solid.Color.B), solid.Color.A / 255.0 * solid.Opacity * OpacityOf(fill, container));
+    }
+
+    private static bool SameEffectiveColor(Visual fill, Visual container, IBrush expected)
+    {
+        if (FillOf(fill) is not ISolidColorBrush || expected is not ISolidColorBrush want)
+        {
+            return false;
+        }
+
+        var (rgb, alpha) = EffectiveColor(fill, container);
+        return rgb == Color.FromRgb(want.Color.R, want.Color.G, want.Color.B)
+            && Math.Abs(alpha - want.Color.A / 255.0 * want.Opacity) < 0.01;
+    }
+
+    private static string DescribeEffective(Visual fill, Visual container)
+    {
+        if (FillOf(fill) is not ISolidColorBrush)
+        {
+            return Describe(FillOf(fill));
+        }
+
+        var (rgb, alpha) = EffectiveColor(fill, container);
+        return $"{rgb} at {alpha:0.##}";
+    }
+
+    private static string Describe(IBrush? brush) => brush switch
+    {
+        null => "none",
+        ISolidColorBrush solid when solid.Opacity < 0.999 => $"{solid.Color} at {solid.Opacity:0.##}",
+        ISolidColorBrush solid => solid.Color.ToString(),
+        _ => brush.GetType().Name,
+    };
+
+    private static (int Count, PixelPoint First) FluentBluePixels(Bitmap frame)
+    {
+        var size = frame.PixelSize;
+        int stride = size.Width * 4;
+        var pixels = new byte[stride * size.Height];
+        var handle = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+        try
+        {
+            frame.CopyPixels(new PixelRect(size), handle.AddrOfPinnedObject(), pixels.Length, stride);
+        }
+        finally
+        {
+            handle.Free();
+        }
+
+        bool rgba = frame.Format == PixelFormat.Rgba8888;
+        int count = 0;
+        PixelPoint first = default;
+        for (int y = 0; y < size.Height; y++)
+        {
+            for (int x = 0; x < size.Width; x++)
+            {
+                int i = y * stride + x * 4;
+                var color = rgba
+                    ? Color.FromRgb(pixels[i], pixels[i + 1], pixels[i + 2])
+                    : Color.FromRgb(pixels[i + 2], pixels[i + 1], pixels[i]);
+                if (IsNearFluentBlue(color))
+                {
+                    if (count++ == 0)
+                    {
+                        first = new PixelPoint(x, y);
+                    }
+                }
+            }
+        }
+
+        return (count, first);
+    }
+}
