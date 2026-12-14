@@ -10,3 +10,7 @@ dfaeb93f918ffb14f5c6dc65624182334f88ebb8:ConsoleApp1/Program.cs:generic-api-key:
 939d6a915edb0e9302d5ba91c206dae225f25387:LiteDB.CorruptionTest/Program.cs:generic-api-key:17
 a32aa084e4502d78bfb41c3f3a8f772810e534fd:LiteDB.Tests/Database/ConnectionString_Tests.cs:generic-api-key:44
 e29a3350c5740094271d1dc6ec4b2a3d6ad8c79e:.vs/config/applicationhost.config:generic-api-key:127
+
+# The Studio's style lock file holds SHA-256 hashes of the vendored tokens, which the generic-api-key rule reads as keys.
+cd413a0c6514dd68868a5159b9c92db0d60e9a4c:PlainBytes.LiteDB.Studio/Styles/.plainbytes-style.json:generic-api-key:7
+f0614db139290ffeb7b96f7da76138f8a06e17ea:PlainBytes.LiteDB.Studio/Styles/.plainbytes-style.json:generic-api-key:7
