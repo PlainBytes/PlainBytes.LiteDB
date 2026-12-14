@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
@@ -88,6 +89,8 @@ public sealed class StudioScreenshotTests : IDisposable
             query.HasRunError.Should().BeFalse();
             query.StatementResults.Single().IsError.Should().BeFalse();
             query.Results.Count.Should().BeGreaterThan(10);
+            var editor = Shown<SqlEditorView>(window, query);
+            FitEditor(editor);
             Capture(window, shell, $"sql-editor-{suffix}", Width, Height);
 
             // The collection browser on customers.
@@ -96,6 +99,7 @@ public sealed class StudioScreenshotTests : IDisposable
             var browser = shell.ActiveDocument.Should().BeOfType<CollectionBrowserViewModel>().Subject;
             await UiWait.UntilAsync(() => browser.CurrentPage is not null && !browser.IsLoading);
             browser.HasError.Should().BeFalse();
+            Shown<CollectionBrowserView>(window, browser);
             Capture(window, shell, $"collection-browser-{suffix}", Width, Height);
 
             // The file storage, with the text file selected and previewed.
@@ -106,7 +110,7 @@ public sealed class StudioScreenshotTests : IDisposable
             await UiWait.UntilAsync(() => storage.IsLoaded);
             var row = storage.Files.Select((info, index) => (info, index)).Single(pair => pair.info.Id == SampleDatabase.TextFileId).index;
             Dispatcher.UIThread.RunJobs();
-            var storageView = window.GetVisualDescendants().OfType<FileStorageView>().Single(view => view.DataContext == storage);
+            var storageView = Shown<FileStorageView>(window, storage);
             storageView.GetVisualDescendants().OfType<DataGrid>().First().SelectedIndex = row;
             await UiWait.UntilAsync(() => storage.Preview.IsText);
             FitFileList(storageView);
@@ -120,6 +124,7 @@ public sealed class StudioScreenshotTests : IDisposable
             var properties = shell.ActiveDocument.Should().BeOfType<DatabasePropertiesViewModel>().Subject;
             await UiWait.UntilAsync(() => properties.Loaded is not null && !properties.IsBusy);
             properties.HasError.Should().BeFalse();
+            Shown<DatabasePropertiesView>(window, properties);
             Capture(window, shell, $"properties-{suffix}", Width, Height);
 
             // The import dialog, with a CSV preview, as its own window.
@@ -136,6 +141,11 @@ public sealed class StudioScreenshotTests : IDisposable
             await UiWait.UntilAsync(() => import.HasPreview && !import.IsBusy);
             import.HasError.Should().BeFalse();
             dialog.RenderScaling.Should().Be(1);
+            Dispatcher.UIThread.RunJobs();
+            var content = dialog.Content.Should().BeAssignableTo<Control>().Subject;
+            content.IsEffectivelyVisible.Should().BeTrue();
+            content.Bounds.Width.Should().BeGreaterThan(0);
+            content.Bounds.Height.Should().BeGreaterThan(0);
             Capture(dialog, shell, $"import-{suffix}", (int)dialog.ClientSize.Width, (int)Math.Round(dialog.ClientSize.Height));
         }
         finally
@@ -145,8 +155,9 @@ public sealed class StudioScreenshotTests : IDisposable
             await shell.ShutdownAsync();
         }
 
-        if (Environment.GetEnvironmentVariable(TargetVariable) is { Length: > 0 } target)
+        if (Environment.GetEnvironmentVariable(TargetVariable) is { Length: > 0 } variable)
         {
+            var target = Path.GetFullPath(variable);
             Directory.CreateDirectory(target);
             foreach (var shot in Directory.GetFiles(_shots.File(string.Empty), $"*-{suffix}.png"))
             {
@@ -177,6 +188,69 @@ public sealed class StudioScreenshotTests : IDisposable
         DistinctColours(frame).Should().BeGreaterThan(1, $"{name} is not blank");
 
         frame.Save(_shots.File($"{name}.png"), PngBitmapEncoderOptions.Default);
+    }
+
+    /// <summary>
+    /// The view drawn for the document, which must be in the window, shown and laid out, so a
+    /// frame of the right size can't pass for the area with nothing in it.
+    /// </summary>
+    private static T Shown<T>(TopLevel topLevel, object document) where T : Control
+    {
+        Dispatcher.UIThread.RunJobs();
+        var view = topLevel.GetVisualDescendants().OfType<T>().Should().ContainSingle(view => view.DataContext == document).Subject;
+        view.IsEffectivelyVisible.Should().BeTrue(typeof(T).Name);
+        view.Bounds.Width.Should().BeGreaterThan(0, typeof(T).Name);
+        view.Bounds.Height.Should().BeGreaterThan(0, typeof(T).Name);
+        return view;
+    }
+
+    /// <summary>
+    /// Drags the splitter between the editor and the results up, as a user could, until the editor
+    /// keeps its script and room to spare, so it shows no scroll bar, and the results grid ends on a
+    /// whole row, then moves the focus to the statement list, so no caret shows in the editor.
+    /// </summary>
+    private static void FitEditor(SqlEditorView view)
+    {
+        Dispatcher.UIThread.RunJobs();
+        var rows = view.Content.Should().BeOfType<Grid>().Subject.RowDefinitions;
+        var textView = view.TextArea.TextView;
+        var spare = view.Editor.Bounds.Height - textView.DocumentHeight - (2 * textView.DefaultLineHeight);
+        if (spare > 0)
+        {
+            Resize(rows, -spare);
+        }
+
+        var scroller = view.Editor.GetVisualDescendants().OfType<ScrollViewer>().First();
+        if (scroller.Extent.Height > scroller.Viewport.Height)
+        {
+            Resize(rows, Math.Ceiling(scroller.Extent.Height - scroller.Viewport.Height));
+        }
+
+        var list = view.GetVisualDescendants().OfType<DataGrid>().Single(grid => grid.IsEffectivelyVisible);
+        var presenter = list.GetVisualDescendants().OfType<DataGridRowsPresenter>().Single();
+        var height = list.GetVisualDescendants().OfType<DataGridRow>().First().Bounds.Height;
+        var cut = presenter.Bounds.Height % height;
+        if (cut > 0.5)
+        {
+            Resize(rows, cut);
+        }
+
+        var statements = view.GetVisualDescendants().OfType<ListBox>().Single(box => box.Name == "StatementList");
+        statements.ContainerFromIndex(0)!.Focus().Should().BeTrue();
+        Dispatcher.UIThread.RunJobs();
+        view.TextArea.IsFocused.Should().BeFalse("the caret would show in the editor");
+        scroller.Extent.Height.Should().BeLessThanOrEqualTo(scroller.Viewport.Height, "the editor shows no scroll bar");
+        (presenter.Bounds.Height % height).Should().BeLessThan(0.5, "the results grid ends on a whole row");
+    }
+
+    /// <summary>Gives the editor row the change in height and the results row the rest, in pixels.</summary>
+    private static void Resize(RowDefinitions rows, double change)
+    {
+        var editor = rows[0].ActualHeight + change;
+        var results = rows[2].ActualHeight - change;
+        rows[0].Height = new GridLength(editor, GridUnitType.Star);
+        rows[2].Height = new GridLength(results, GridUnitType.Star);
+        Dispatcher.UIThread.RunJobs();
     }
 
     /// <summary>
