@@ -33,6 +33,7 @@ public sealed class TransferRunner
 
     /// <summary>Writes the documents of <paramref name="source"/> to <paramref name="filename"/>, replacing it.</summary>
     /// <returns>The number of documents written.</returns>
+    /// <exception cref="InvalidOperationException">The file is an open database or a file the engine keeps next to one.</exception>
     public Task<int> ExportAsync(ExportSource source, string filename, TransferOptions options)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -40,6 +41,12 @@ public sealed class TransferRunner
         ArgumentNullException.ThrowIfNull(options);
 
         var target = Path.GetFullPath(filename);
+        if (FilePaths.IsDatabaseFile(target, [_database.Options.Filename, .. DatabaseService.OpenFilenames]))
+        {
+            // Replacing the open file succeeds on Linux and macOS and would swap the database out under the engine.
+            throw new InvalidOperationException(FilePaths.DatabaseFileMessage);
+        }
+
         return RunAsync(database => Export(database, source, target, options));
     }
 

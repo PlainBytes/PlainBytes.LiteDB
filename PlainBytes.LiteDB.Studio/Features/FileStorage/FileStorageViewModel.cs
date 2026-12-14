@@ -272,8 +272,9 @@ public sealed partial class FileStorageViewModel : ObservableObject, IDocument, 
     private bool CanUploadFiles() => !IsReadOnly && !IsTransferring;
 
     /// <summary>
-    /// Asks where to save the selected file and downloads it there. A download that fails or is
-    /// stopped deletes the partial file. The list reloads at the end. What fails shows in
+    /// Asks where to save the selected file and downloads it there. Every open database and the
+    /// files the engine keeps next to them are refused before anything is written. A download that fails or
+    /// is stopped deletes the partial file. The list reloads at the end. What fails shows in
     /// <see cref="TransferError"/>; it is not thrown.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CanDownloadFile))]
@@ -290,6 +291,13 @@ public sealed partial class FileStorageViewModel : ObservableObject, IDocument, 
         {
             if (await _picker.PickDownloadAsync(file.Filename) is not { } target)
             {
+                return;
+            }
+
+            // Writing an open database, or a file the engine keeps next to it, would damage it.
+            if (target.LocalPath is { } path && FilePaths.IsDatabaseFile(path, [Database.Options.Filename, .. DatabaseService.OpenFilenames]))
+            {
+                errors.Add($"{file.Filename} could not be downloaded. {FilePaths.DatabaseFileMessage}");
                 return;
             }
 

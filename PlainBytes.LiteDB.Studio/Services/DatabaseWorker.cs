@@ -13,6 +13,7 @@ public sealed class DatabaseWorker : IDisposable
     private readonly Func<LiteDatabase> _database;
     private readonly Action<LiteDatabase>? _onStop;
     private readonly Thread _thread;
+    private int _stopping;
     private int _disposed;
 
     /// <param name="name">The thread name, shown in debuggers.</param>
@@ -94,21 +95,35 @@ public sealed class DatabaseWorker : IDisposable
     }
 
     /// <summary>
+    /// Stops taking work without waiting: the queued work still runs, then the stop action, and
+    /// the thread ends. Stopping several workers before waiting for any lets each one roll back
+    /// its transaction, so a worker waiting for another one's lock can go on.
+    /// </summary>
+    public void Stop()
+    {
+        if (Interlocked.Exchange(ref _stopping, 1) == 0)
+        {
+            _queue.CompleteAdding();
+        }
+    }
+
+    /// <summary>
     /// Stops taking work, lets the queued work finish, runs the stop action and waits for the thread to end.
-    /// Called from the worker thread itself, it does not wait.
+    /// Every caller waits, even when another one is already disposing it, so a return always means
+    /// the thread has ended. Called from the worker thread itself, it does not wait.
     /// </summary>
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) == 1)
+        Stop();
+
+        if (Thread.CurrentThread == _thread)
         {
             return;
         }
 
-        _queue.CompleteAdding();
-
-        if (Thread.CurrentThread != _thread)
+        _thread.Join();
+        if (Interlocked.Exchange(ref _disposed, 1) == 0)
         {
-            _thread.Join();
             _queue.Dispose();
         }
     }

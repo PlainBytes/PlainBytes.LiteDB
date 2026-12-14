@@ -29,6 +29,47 @@ public sealed class DatabaseWorkerTests : IDisposable
     }
 
     [Fact]
+    public async Task Every_concurrent_dispose_waits_until_the_queued_work_and_the_stop_action_have_run()
+    {
+        using var gate = new ManualResetEventSlim();
+        var stopped = 0;
+        var worker = new DatabaseWorker("test", () => _database, _ => Volatile.Write(ref stopped, 1));
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var queued = worker.RunAsync(() =>
+        {
+            started.SetResult();
+            gate.Wait(TimeSpan.FromSeconds(30));
+        });
+        await started.Task;
+
+        var first = Task.Run(() =>
+        {
+            worker.Dispose();
+            return Volatile.Read(ref stopped);
+        });
+        var second = Task.Run(() =>
+        {
+            worker.Dispose();
+            return Volatile.Read(ref stopped);
+        });
+        try
+        {
+            var done = await Task.WhenAny(first, second, Task.Delay(500, TestContext.Current.CancellationToken));
+
+            done.Should().NotBeSameAs(first, "the work still runs").And.NotBeSameAs(second, "the second dispose waits too");
+        }
+        finally
+        {
+            gate.Set();
+        }
+
+        (await first).Should().Be(1, "the stop action ran before the dispose returned");
+        (await second).Should().Be(1, "the stop action ran before the dispose returned");
+        await queued;
+        worker.IsRunning.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Work_runs_in_order_on_one_thread()
     {
         using var worker = new DatabaseWorker("test", () => _database);

@@ -8,7 +8,7 @@ namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 /// gets the values. A failure becomes an error result: nothing is thrown. When it tracks the
 /// transaction, it reads the worker thread's <see cref="TransactionState"/> in the same job after
 /// a statement that can change it: BEGIN, COMMIT or ROLLBACK, also inside <c>$query('…')</c>, a
-/// failed statement, and any statement while a transaction is open. Other statements skip the
+/// <c>$query</c> whose SQL is not a string literal, a failed statement, and any statement while a transaction is open. Other statements skip the
 /// read, so they neither take its read lock nor wait behind another tab's pending exclusive lock.
 /// </summary>
 public sealed class SqlRunner
@@ -59,8 +59,11 @@ public sealed class SqlRunner
     public TransactionState Transaction { get; private set; }
 
     /// <summary>
-    /// Whether the statement can begin or end a transaction: it is BEGIN, COMMIT or ROLLBACK, or
-    /// it passes one as the first word of a <c>$query('…')</c> string, at any depth.
+    /// Whether the statement can begin or end a transaction: it is BEGIN, COMMIT or ROLLBACK, it
+    /// passes one as the first word of a <c>$query('…')</c> string, at any depth, or it passes
+    /// <c>$query</c> anything but one string literal, such as <c>$query(@0)</c>, whose SQL can't be
+    /// known before it runs. The engine reads that argument as JSON, so today such a statement
+    /// fails, but it is never let through as one that can't touch the transaction.
     /// </summary>
     public static bool ControlsTransaction(SqlStatement statement)
     {
@@ -72,17 +75,45 @@ public sealed class SqlRunner
         }
 
         var tokens = SqlTokenizer.Read(statement.Text).ToList();
-        for (var index = 0; index + 2 < tokens.Count; index++)
+        for (var index = 0; index + 1 < tokens.Count; index++)
         {
-            if (tokens[index] is { Kind: SqlTokenKind.Word } word
-                && string.Equals(word.Value, QueryFunction, StringComparison.OrdinalIgnoreCase)
-                && tokens[index + 1] is { Kind: SqlTokenKind.Other, Value: "(" }
-                && tokens[index + 2] is { Kind: SqlTokenKind.String } sql
-                && SqlScript.Split(sql.Value).Statements is [var first, ..]
-                && ControlsTransaction(first))
+            if (tokens[index] is not { Kind: SqlTokenKind.Word } word
+                || !string.Equals(word.Value, QueryFunction, StringComparison.OrdinalIgnoreCase)
+                || tokens[index + 1] is not { Kind: SqlTokenKind.Other, Value: "(" })
+            {
+                continue;
+            }
+
+            // Only a lone string literal can be checked. Anything else, such as a parameter, a
+            // function or a concatenation, may name a transaction command, so it counts as one.
+            if (!IsLiteralArgument(tokens, index + 2, out var sql)
+                || (SqlScript.Split(sql).Statements is [var first, ..] && ControlsTransaction(first)))
             {
                 return true;
             }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whether the <c>$query</c> argument that starts at <paramref name="index"/> is one string
+    /// literal and nothing else, closed by <c>)</c>. An empty <c>$query()</c> runs nothing.
+    /// </summary>
+    private static bool IsLiteralArgument(List<SqlToken> tokens, int index, out string sql)
+    {
+        sql = string.Empty;
+        if (index < tokens.Count && tokens[index] is { Kind: SqlTokenKind.Other, Value: ")" })
+        {
+            return true;
+        }
+
+        if (index + 1 < tokens.Count
+            && tokens[index] is { Kind: SqlTokenKind.String } literal
+            && tokens[index + 1] is { Kind: SqlTokenKind.Other, Value: ")" })
+        {
+            sql = literal.Value;
+            return true;
         }
 
         return false;

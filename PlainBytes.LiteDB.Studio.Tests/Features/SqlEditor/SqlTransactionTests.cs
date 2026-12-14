@@ -204,6 +204,82 @@ public sealed class SqlTransactionTests : IDisposable
         }
     }
 
+    [AvaloniaFact]
+    public async Task Shared_mode_refuses_a_query_whose_sql_is_not_a_string_literal()
+    {
+        var (shell, window) = await ShowAsync(ConnectionType.Shared);
+        try
+        {
+            var (query, _) = OpenQuery(shell, window);
+
+            foreach (var (command, parameters) in new[]
+                     {
+                         ("SELECT $ FROM $query(@0)", "[\"BEGIN\"]"),
+                         ("SELECT $ FROM $query(@sql)", "{\"sql\": \"BEGIN\"}"),
+                         ("SELECT $ FROM $query(UPPER('begin'))", string.Empty),
+                         ("SELECT $ FROM $query('BEG' + 'IN')", string.Empty),
+                         ("SELECT $ FROM $query(\"SELECT $ FROM $query(@0)\")", "[\"BEGIN\"]"),
+                         ("SELECT $ FROM $query(@0)", "[\"SELECT $ FROM orders\"]"),
+                     })
+            {
+                query.ParametersText = parameters;
+                await RunAsync(query, $"INSERT INTO orders VALUES {{a: 1}};\n{command};");
+
+                query.RunError.Should().Be(SqlEditorViewModel.SharedTransactionsText, command);
+                query.StatementResults.Should().BeEmpty();
+                (await CountAsync(query.Database)).Should().Be(1, "nothing ran");
+            }
+
+            query.ParametersText = string.Empty;
+            await RunAsync(query, "SELECT $ FROM $query('SELECT $ FROM orders');");
+            query.RunError.Should().BeNull();
+            query.StatementResults.Should().ContainSingle().Which.IsError.Should().BeFalse();
+            query.Transaction.Should().Be(TransactionState.None);
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_query_whose_sql_is_a_parameter_is_read_again_so_the_indicator_stays_right()
+    {
+        var (shell, window) = await ShowAsync();
+        try
+        {
+            var (query, view) = OpenQuery(shell, window);
+            var indicator = Named<TextBlock>(view, "TransactionText");
+
+            // The engine reads $query's argument as JSON, so a parameter fails before it runs.
+            query.ParametersText = "[\"BEGIN\"]";
+            await RunAsync(query, "SELECT $ FROM $query(@0);");
+            query.StatementResults.Should().ContainSingle().Which.IsError.Should().BeTrue();
+            query.Transaction.Should().Be(TransactionState.None);
+            indicator.IsVisible.Should().BeFalse();
+
+            query.ParametersText = string.Empty;
+            await RunAsync(query, "BEGIN;\nINSERT INTO orders VALUES {a: 1};");
+            query.Transaction.Should().Be(TransactionState.Open);
+
+            query.ParametersText = "[\"COMMIT\"]";
+            await RunAsync(query, "SELECT $ FROM $query(@0);");
+            query.Transaction.Should().Be(TransactionState.Open, "the state was read again after the statement");
+            indicator.IsVisible.Should().BeTrue();
+
+            query.ParametersText = string.Empty;
+            await RunAsync(query, "ROLLBACK;");
+            query.Transaction.Should().Be(TransactionState.None);
+            (await CountAsync(query.Database)).Should().Be(1);
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
     private async Task<(MainWindowViewModel Shell, MainWindow Window)> ShowAsync(ConnectionType connection = ConnectionType.Direct)
     {
         var file = _folder.CreateDatabase("orders.db", null, "orders");

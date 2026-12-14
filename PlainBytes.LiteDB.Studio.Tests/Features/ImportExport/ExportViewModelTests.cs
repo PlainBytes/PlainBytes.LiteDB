@@ -213,6 +213,91 @@ public sealed class ExportViewModelTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_collection_or_query_export_to_the_open_database_is_refused_before_anything_is_asked_or_written()
+    {
+        await Seed("orders", 3);
+        var database = _database.Options.Filename;
+        var before = ReadShared(database);
+        var targets = new List<string>
+        {
+            database,
+            Path.Combine(Path.GetDirectoryName(database)!, ".", "data.db"),
+            Path.Combine(Path.GetDirectoryName(database)!, "data-log.db"),
+        };
+        var link = _folder.File("alias.json");
+        try
+        {
+            File.CreateSymbolicLink(link, database);
+            targets.Add(link);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Windows needs developer mode or elevation to create a symbolic link; the other spellings still run.
+        }
+
+        _replace = true;
+        foreach (var target in targets)
+        {
+            foreach (var viewModel in new[] { Create(), ExportViewModel.ForQuery(_database, "SELECT $ FROM orders", _picker, Confirm) })
+            {
+                viewModel.Filename = target;
+
+                await viewModel.ExportCommand.ExecuteAsync(null);
+
+                viewModel.Error.Should().Be(FilePaths.DatabaseFileMessage, target);
+                viewModel.Exported.Should().BeNull();
+                viewModel.IsBusy.Should().BeFalse();
+            }
+        }
+
+        _questions.Should().BeEmpty();
+        ReadShared(database).Should().Equal(before);
+
+        // Another file exports as before.
+        var other = Create();
+        other.Filename = _folder.File("orders.json");
+        await other.ExportCommand.ExecuteAsync(null);
+        other.Error.Should().BeNull();
+        other.Exported.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task An_export_onto_another_open_database_is_refused()
+    {
+        await Seed("orders", 3);
+        var other = _folder.CreateDatabase("other.db", null, "items");
+        await using var second = new DatabaseService(new ConnectionOptions(other));
+        await second.OpenAsync();
+        var before = ReadShared(other);
+        _replace = true;
+
+        foreach (var target in new[] { other, _folder.File("other-log.db") })
+        {
+            foreach (var viewModel in new[] { Create(), ExportViewModel.ForQuery(_database, "SELECT $ FROM orders", _picker, Confirm) })
+            {
+                viewModel.Filename = target;
+
+                await viewModel.ExportCommand.ExecuteAsync(null);
+
+                viewModel.Error.Should().Be(FilePaths.DatabaseFileMessage, target);
+                viewModel.Exported.Should().BeNull();
+            }
+        }
+
+        _questions.Should().BeEmpty();
+        ReadShared(other).Should().Equal(before);
+    }
+
+    /// <summary>The file's bytes, read while the engine has it open.</summary>
+    private static byte[] ReadShared(string filename)
+    {
+        using var stream = new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
+    }
+
+    [Fact]
     public async Task A_typed_in_file_that_exists_is_asked_about()
     {
         await File.WriteAllTextAsync(_folder.File("other.json"), "keep", TestContext.Current.CancellationToken);

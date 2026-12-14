@@ -311,6 +311,107 @@ public sealed class FileStorageTransferTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_download_to_the_open_database_or_its_files_is_refused_before_anything_is_written()
+    {
+        var (shell, window) = Show();
+        try
+        {
+            var file = _folder.File("files.db");
+            var tab = await OpenTabAsync(shell, file);
+            _picker.Uploads.Enqueue([new MemoryFile("report.pdf", RandomBytes(4096, seed: 3))]);
+            await tab.Toolbar.UploadCommand.ExecuteAsync(null);
+            tab.Results.Select([0]);
+            var before = File.ReadAllBytes(file);
+            var folder = Path.GetDirectoryName(file)!;
+            var spellings = new List<string>
+            {
+                file,
+                Path.Combine(folder, ".", "sub", "..", "files.db"),
+                file + Path.DirectorySeparatorChar,
+                Path.Combine(folder, "files-log.db"),
+                Path.Combine(folder, "files-tmp.db"),
+            };
+            if (OperatingSystem.IsWindows() || OperatingSystem.IsMacOS())
+            {
+                spellings.Add(Path.Combine(folder, "FILES.DB"));
+            }
+
+            if (TryLink(_folder.File("alias.db"), file))
+            {
+                spellings.Add(_folder.File("alias.db"));
+            }
+
+            foreach (var spelling in spellings)
+            {
+                var target = new MemoryFile("files.db") { LocalPath = spelling };
+                _picker.Download = _ => target;
+
+                await tab.Toolbar.DownloadCommand.ExecuteAsync(null);
+
+                tab.TransferError.Should().Be($"report.pdf could not be downloaded. {FilePaths.DatabaseFileMessage}", spelling);
+                target.Written.Should().BeNull("the target was never opened: {0}", spelling);
+                target.Deleted.Should().BeFalse(spelling);
+                tab.IsTransferring.Should().BeFalse();
+            }
+
+            File.ReadAllBytes(file).Should().Equal(before);
+
+            // Another file next to the database downloads as before.
+            var other = new MemoryFile("report.pdf") { LocalPath = _folder.File("report.pdf") };
+            _picker.Download = _ => other;
+            await tab.Toolbar.DownloadCommand.ExecuteAsync(null);
+            tab.TransferError.Should().BeNull();
+            other.Written.Should().HaveCount(4096);
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_download_onto_another_open_database_or_its_log_file_is_refused()
+    {
+        var (shell, window) = Show();
+        var other = _folder.File("other.db");
+        using (var create = new LiteDatabase(other))
+        {
+            create.GetCollection("items").Insert(new BsonDocument { ["a"] = 1 });
+        }
+
+        await using var second = new DatabaseService(new ConnectionOptions(other));
+        await second.OpenAsync();
+        try
+        {
+            var tab = await OpenTabAsync(shell, _folder.File("files.db"));
+            _picker.Uploads.Enqueue([new MemoryFile("report.pdf", RandomBytes(4096, seed: 4))]);
+            await tab.Toolbar.UploadCommand.ExecuteAsync(null);
+            tab.Results.Select([0]);
+            var before = File.ReadAllBytes(other);
+
+            foreach (var spelling in new[] { other, _folder.File("other-log.db") })
+            {
+                var target = new MemoryFile("other.db") { LocalPath = spelling };
+                _picker.Download = _ => target;
+
+                await tab.Toolbar.DownloadCommand.ExecuteAsync(null);
+
+                tab.TransferError.Should().Be($"report.pdf could not be downloaded. {FilePaths.DatabaseFileMessage}", spelling);
+                target.Written.Should().BeNull(spelling);
+            }
+
+            File.ReadAllBytes(other).Should().Equal(before);
+            (await second.Worker.RunAsync(database => database.GetCollection("items").Count())).Should().Be(1);
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Cancelling_the_picker_transfers_nothing()
     {
         var (shell, window) = Show();
@@ -404,6 +505,20 @@ public sealed class FileStorageTransferTests : IDisposable
         return texts;
     }
 
+    /// <summary>Links <paramref name="link"/> to <paramref name="target"/>, or returns false where symbolic links can't be created.</summary>
+    private static bool TryLink(string link, string target)
+    {
+        try
+        {
+            File.CreateSymbolicLink(link, target);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
+        {
+            return false;
+        }
+    }
+
     private static byte[] RandomBytes(int length, int seed)
     {
         var bytes = new byte[length];
@@ -467,6 +582,8 @@ public sealed class FileStorageTransferTests : IDisposable
         }
 
         public string Name { get; }
+
+        public string? LocalPath { get; init; }
 
         public byte[] Content { get; }
 

@@ -220,6 +220,57 @@ public sealed class DatabaseServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Close_does_not_wait_for_a_worker_queued_behind_a_later_workers_transaction()
+    {
+        var filename = _folder.CreateDatabase("blocked.db", null, "items");
+        var service = new DatabaseService(new ConnectionOptions(filename));
+        await service.OpenAsync();
+        var waiting = service.CreateWorker();
+        var holding = service.CreateWorker();
+        await holding.RunAsync(database =>
+        {
+            database.BeginTrans();
+            database.GetCollection("items").Insert(new BsonDocument { ["n"] = "uncommitted" });
+        });
+
+        // The earlier worker's write waits for the collection lock the later worker's transaction holds.
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var write = waiting.RunAsync(database =>
+        {
+            started.SetResult();
+            database.GetCollection("items").Insert(new BsonDocument { ["n"] = "committed" });
+        });
+        await started.Task;
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        write.IsCompleted.Should().BeFalse("the write waits for the lock");
+
+        // The engine's lock wait lasts a minute; a close that joins the waiting worker first waits that long.
+        var close = service.CloseAsync();
+        try
+        {
+            var finished = await Task.WhenAny(close, Task.Delay(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken));
+
+            finished.Should().BeSameAs(close, "every transaction is rolled back before any worker is waited for");
+            await close;
+            await write;
+            waiting.IsRunning.Should().BeFalse();
+            holding.IsRunning.Should().BeFalse();
+            service.Worker.IsRunning.Should().BeFalse();
+        }
+        finally
+        {
+            // A failure above must not leave the close running, the file registered or the folder held.
+            await close.WaitAsync(TimeSpan.FromSeconds(90), CancellationToken.None);
+        }
+
+        await using var reopened = new DatabaseService(new ConnectionOptions(filename));
+        await reopened.OpenAsync();
+        var names = await reopened.Worker.RunAsync(database =>
+            database.GetCollection("items").FindAll().Select(document => document["n"]).Where(n => n.IsString).Select(n => n.AsString).ToList());
+        names.Should().Equal("committed");
+    }
+
+    [Fact]
     public async Task A_transaction_left_open_on_an_ended_worker_is_rolled_back()
     {
         var filename = _folder.CreateDatabase("abandoned.db", null, "items");

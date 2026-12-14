@@ -16,7 +16,8 @@ public sealed record DelimiterChoice(string Name, char Value)
 /// settings. It exports a collection, or the SQL typed in it through <see cref="ForQuery"/>.
 /// Export checks the choices, then runs <see cref="TransferRunner.ExportAsync"/> and stays open,
 /// busy, until it ends, then says what it wrote, in words. Errors show in words and the export can
-/// run again. Before writing over a file that exists, it asks, whatever the picker asked, since
+/// run again. Every open database and the files the engine keeps next to them are refused before
+/// anything runs. Before writing over a file that exists, it asks, whatever the picker asked, since
 /// not every platform's picker asks. It asks again when the file changed since it last wrote it or
 /// was told to replace it.
 /// </summary>
@@ -281,6 +282,12 @@ public sealed partial class ExportViewModel : ObservableObject
             return;
         }
 
+        if (IsDatabaseFile(filename))
+        {
+            Error = FilePaths.DatabaseFileMessage;
+            return;
+        }
+
         if (File.Exists(filename) && !IsConfirmed(filename))
         {
             IsBusy = true;
@@ -346,6 +353,22 @@ public sealed partial class ExportViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private void Close() => CloseRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>
+    /// Whether the file is this or any other open database, or a file the engine keeps next to one. A path that
+    /// can't be resolved is left to the export, which says why it fails.
+    /// </summary>
+    private bool IsDatabaseFile(string filename)
+    {
+        try
+        {
+            return FilePaths.IsDatabaseFile(filename, [_database.Options.Filename, .. DatabaseService.OpenFilenames]);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>Whether the file is the one confirmed or last written, unchanged since.</summary>
     private bool IsConfirmed(string filename) => _confirmed is { } confirmed && confirmed == FileStamp.Of(filename);

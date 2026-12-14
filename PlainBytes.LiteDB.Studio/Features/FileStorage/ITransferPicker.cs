@@ -11,6 +11,12 @@ public interface ITransferFile
     /// <summary>The file's name without its folder, such as <c>report.pdf</c>.</summary>
     string Name { get; }
 
+    /// <summary>
+    /// The file's full path on the local file system, or null when it has none, such as a file
+    /// a platform's storage provider only gives as a stream.
+    /// </summary>
+    string? LocalPath { get; }
+
     /// <summary>Opens the file to read from its start.</summary>
     Task<Stream> OpenReadAsync();
 
@@ -80,6 +86,8 @@ public sealed class StorageTransferPicker(Func<TopLevel?> topLevel) : ITransferP
     private sealed class StorageTransferFile(IStorageFile file) : ITransferFile
     {
         public string Name => file.Name;
+
+        public string? LocalPath => file.TryGetLocalPath();
 
         public Task<Stream> OpenReadAsync() => file.OpenReadAsync();
 
