@@ -139,7 +139,7 @@ public static class SqlScriptFile
     /// target, then moved into place. A path through a symbolic link writes the file it points to.
     /// </summary>
     /// <exception cref="InvalidDataException">The text has a character UTF-8 can't hold, such as half a surrogate pair.</exception>
-    /// <exception cref="IOException">The file or its folder can't be written.</exception>
+    /// <exception cref="IOException">The file or its folder can't be written, or the file is an open database or a file the engine keeps next to one.</exception>
     /// <exception cref="UnauthorizedAccessException">The file is read-only, or its folder may not be written.</exception>
     public static Task SaveAsync(string path, string text, SqlScriptFormat format)
     {
@@ -169,6 +169,12 @@ public static class SqlScriptFile
 
         var name = Path.GetFileName(path);
         var target = FilePaths.Normalize(path);
+        if (FilePaths.IsOpenDatabaseFile(target))
+        {
+            // Moving the script into place would replace the database under the engine on Linux and macOS.
+            throw new IOException(FilePaths.DatabaseFileMessage);
+        }
+
         // Moving a file into place ignores the target's own permissions on Linux and macOS.
         var exists = File.Exists(target) && EnsureWritable(target, name);
 

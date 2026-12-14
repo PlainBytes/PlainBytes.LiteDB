@@ -275,6 +275,60 @@ public sealed class SqlEditorScriptTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Saving_onto_an_open_database_or_its_files_says_why_and_writes_nothing()
+    {
+        var (shell, window) = await ShowAsync();
+        var other = _folder.CreateDatabase("other.db", null, "items");
+        await using var second = new DatabaseService(new ConnectionOptions(other));
+        await second.OpenAsync();
+        try
+        {
+            var database = _folder.File("orders.db");
+            var before = ReadShared(database);
+            var otherBefore = ReadShared(other);
+            var query = (SqlEditorViewModel)shell.OpenDocument(SqlEditorFeature.DocumentKind, shell.Workspace.Databases[0].Node);
+            Dispatcher.UIThread.RunJobs();
+            query.Text = "SELECT 1;";
+
+            foreach (var target in new[] { database, Path.Combine(_folder.File("x"), "..", "orders-log.db"), other, _folder.File("other-log.db") })
+            {
+                _picker.SaveTo.Enqueue(target);
+
+                await Execute(shell, SqlEditorFeature.SaveScriptAsHeader);
+
+                shell.ErrorBanner.Message.Should().Be($"The script could not be saved to {Path.GetFileName(target)}. {FilePaths.DatabaseFileMessage}");
+                query.FilePath.Should().BeNull();
+                query.IsModified.Should().BeTrue();
+            }
+
+            ReadShared(database).Should().Equal(before);
+            ReadShared(other).Should().Equal(otherBefore);
+            (await second.Worker.RunAsync(db => db.GetCollection("items").Count())).Should().Be(1);
+
+            // Another file saves as before.
+            var script = _folder.File("script.sql");
+            _picker.SaveTo.Enqueue(script);
+            await Execute(shell, SqlEditorFeature.SaveScriptAsHeader);
+            File.ReadAllText(script).Should().Be("SELECT 1;");
+            query.FilePath.Should().Be(script);
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    /// <summary>The file's bytes, read while the engine has it open.</summary>
+    private static byte[] ReadShared(string filename)
+    {
+        using var stream = new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
+    }
+
+    [AvaloniaFact]
     public async Task Saving_to_a_read_only_file_says_so_and_keeps_the_changes()
     {
         var (shell, window) = await ShowAsync();

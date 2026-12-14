@@ -28,6 +28,12 @@ public sealed class DatabaseService : IAsyncDisposable
 
     public ConnectionOptions Options { get; }
 
+    /// <summary>
+    /// The full paths, as they were given, of the database files open in this process, from the
+    /// start of an open until the close has released the file. A snapshot, safe to read from any thread.
+    /// </summary>
+    public static IReadOnlyList<string> OpenFilenames => OpenFiles.Snapshot();
+
     /// <summary>The default worker, which opens and closes the database.</summary>
     public DatabaseWorker Worker { get; }
 
@@ -251,7 +257,8 @@ public sealed class DatabaseService : IAsyncDisposable
     /// </summary>
     private static class OpenFiles
     {
-        private static readonly HashSet<string> Paths = new(FilePaths.Comparer);
+        /// <summary>The normalized path of each open file, with its full path as it was given, which names the engine's -log and -tmp files.</summary>
+        private static readonly Dictionary<string, string> Paths = new(FilePaths.Comparer);
 
         private static readonly Lock Gate = new();
 
@@ -259,15 +266,24 @@ public sealed class DatabaseService : IAsyncDisposable
         public static string Register(string filename)
         {
             var path = FilePaths.Normalize(filename);
+            var given = Path.GetFullPath(filename);
             lock (Gate)
             {
-                if (!Paths.Add(path))
+                if (!Paths.TryAdd(path, given))
                 {
                     throw new DatabaseOpenException(filename, DatabaseOpenError.AlreadyOpen, "This file is already open in the Studio.");
                 }
             }
 
             return path;
+        }
+
+        public static IReadOnlyList<string> Snapshot()
+        {
+            lock (Gate)
+            {
+                return [.. Paths.Values];
+            }
         }
 
         public static void Release(string path)

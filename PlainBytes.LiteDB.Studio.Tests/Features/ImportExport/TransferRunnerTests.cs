@@ -465,6 +465,104 @@ public sealed class TransferRunnerTests : IAsyncLifetime
         return strings;
     }
 
+    [Fact]
+    public async Task An_export_to_the_open_database_or_its_files_is_refused_and_writes_nothing()
+    {
+        await Seed("source", new BsonDocument { ["_id"] = 1, ["a"] = "x" });
+        var database = _database.Options.Filename;
+        var folder = Path.GetDirectoryName(Path.GetFullPath(database))!;
+        var before = ReadShared(database);
+        var runner = new TransferRunner(_database);
+        var targets = new List<string>
+        {
+            database,
+            Path.GetRelativePath(Environment.CurrentDirectory, database),
+            database + Path.DirectorySeparatorChar,
+            Path.Combine(folder, "sub", "..", "data.db"),
+            Path.Combine(folder, "data-log.db"),
+        };
+        if (OperatingSystem.IsWindows() || OperatingSystem.IsMacOS())
+        {
+            targets.Add(Path.Combine(folder, "DATA.DB"));
+        }
+
+        foreach (var target in targets)
+        {
+            var collection = () => runner.ExportAsync(ExportSource.FromCollection("source"), target, Json);
+            var query = () => runner.ExportAsync(ExportSource.FromQuery("SELECT $ FROM source"), target, Csv);
+
+            await collection.Should().ThrowAsync<InvalidOperationException>().WithMessage(FilePaths.DatabaseFileMessage);
+            await query.Should().ThrowAsync<InvalidOperationException>().WithMessage(FilePaths.DatabaseFileMessage);
+        }
+
+        ReadShared(database).Should().Equal(before);
+        (await All("source")).Should().ContainSingle();
+        Directory.GetFiles(folder, ".ex-*").Should().BeEmpty("no export started");
+    }
+
+    [Fact]
+    public async Task An_export_through_a_symbolic_link_to_the_open_database_is_refused()
+    {
+        await Seed("source", new BsonDocument { ["_id"] = 1, ["a"] = "x" });
+        var database = _database.Options.Filename;
+        var link = _folder.File("alias.json");
+        try
+        {
+            File.CreateSymbolicLink(link, database);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Windows needs developer mode or elevation to create a symbolic link.
+            Assert.Skip($"Symbolic links can't be created here: {ex.Message}");
+        }
+
+        var before = ReadShared(database);
+
+        var export = () => new TransferRunner(_database).ExportAsync(ExportSource.FromCollection("source"), link, Json);
+
+        await export.Should().ThrowAsync<InvalidOperationException>().WithMessage(FilePaths.DatabaseFileMessage);
+        ReadShared(database).Should().Equal(before);
+        new FileInfo(link).LinkTarget.Should().NotBeNull("the link was not replaced");
+        (await All("source")).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task An_export_onto_another_open_database_or_its_log_file_is_refused()
+    {
+        await Seed("source", new BsonDocument { ["_id"] = 1, ["a"] = "x" });
+        var other = _folder.CreateDatabase("other.db", null, "items");
+        var runner = new TransferRunner(_database);
+        await using (var second = new DatabaseService(new ConnectionOptions(other)))
+        {
+            await second.OpenAsync();
+            var before = ReadShared(other);
+
+            foreach (var target in new[] { other, _folder.File("other-log.db"), _folder.File("other-tmp.db") })
+            {
+                var collection = () => runner.ExportAsync(ExportSource.FromCollection("source"), target, Json);
+                var query = () => runner.ExportAsync(ExportSource.FromQuery("SELECT $ FROM source"), target, Csv);
+
+                await collection.Should().ThrowAsync<InvalidOperationException>().WithMessage(FilePaths.DatabaseFileMessage);
+                await query.Should().ThrowAsync<InvalidOperationException>().WithMessage(FilePaths.DatabaseFileMessage);
+            }
+
+            ReadShared(other).Should().Equal(before);
+            (await second.Worker.RunAsync(database => database.GetCollection("items").Count())).Should().Be(1);
+        }
+
+        // Once that database is closed, its file is an ordinary target again.
+        (await runner.ExportAsync(ExportSource.FromCollection("source"), _folder.File("other-log.db"), Json)).Should().Be(1);
+    }
+
+    /// <summary>The file's bytes, read while the engine has it open.</summary>
+    private static byte[] ReadShared(string filename)
+    {
+        using var stream = new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
+    }
+
     private static string Serialize(BsonDocument document) => LiteDB.JsonSerializer.Serialize(document);
 
     private async Task<DatabaseService> Open(ConnectionType connection, bool readOnly = false)

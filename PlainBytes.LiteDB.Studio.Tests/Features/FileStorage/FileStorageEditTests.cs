@@ -489,6 +489,8 @@ public sealed class FileStorageEditTests : IDisposable
     {
         public string Name => "full.bin";
 
+        public string? LocalPath => null;
+
         public Task<Stream> OpenReadAsync() => throw new NotSupportedException();
 
         public Task<Stream> OpenWriteAsync() => Task.FromException<Stream>(new IOException("The disk is full."));
