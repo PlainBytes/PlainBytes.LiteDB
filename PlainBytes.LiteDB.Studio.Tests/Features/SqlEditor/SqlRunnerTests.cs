@@ -183,11 +183,21 @@ public sealed class SqlRunnerTests : IAsyncLifetime
     [InlineData("SELECT $ FROM $QUERY(\"commit\");", true)]
     [InlineData("SELECT $ FROM $query('-- note\n  ROLLBACK');", true)]
     [InlineData("SELECT $ FROM $query(\"SELECT $ FROM $query('BEGIN')\");", true)]
+    [InlineData("SELECT $ FROM $query(@0);", true)]
+    [InlineData("SELECT $ FROM $query(@name);", true)]
+    [InlineData("SELECT $ FROM $query(LOWER('BEGIN'));", true)]
+    [InlineData("SELECT $ FROM $query('BEG' + 'IN');", true)]
+    [InlineData("SELECT $ FROM $query(('BEGIN'));", true)]
+    [InlineData("SELECT $ FROM $query({sql: 'BEGIN'}.sql);", true)]
+    [InlineData("SELECT $ FROM $query(\"SELECT $ FROM $query(@0)\");", true)]
+    [InlineData("SELECT $ FROM $query ( 'SELECT $ FROM orders' );", false)]
+    [InlineData("SELECT $ FROM $query();", false)]
+    [InlineData("SELECT $ FROM $query;", false)]
     [InlineData("SELECT $ FROM $query('SELECT $ FROM orders');", false)]
     [InlineData("SELECT $ FROM $query('SELECT 1; BEGIN');", false)]
     [InlineData("SELECT 'BEGIN';", false)]
     [InlineData("INSERT INTO orders VALUES {query: 'COMMIT'};", false)]
-    public void A_statement_controls_the_transaction_when_it_or_its_query_string_starts_with_a_transaction_command(string sql, bool expected)
+    public void A_statement_controls_the_transaction_when_it_or_its_query_string_starts_with_a_transaction_command_or_its_query_argument_is_not_a_string(string sql, bool expected)
     {
         SqlRunner.ControlsTransaction(Statement(sql)).Should().Be(expected);
     }
