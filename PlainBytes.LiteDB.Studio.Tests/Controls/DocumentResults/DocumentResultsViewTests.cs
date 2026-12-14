@@ -119,7 +119,7 @@ public class DocumentResultsViewTests
             grid.GridLinesVisibility.Should().Be(DataGridGridLinesVisibility.Horizontal);
             grid.RowBackground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.A.Should().Be(0);
             var header = grid.GetVisualDescendants().OfType<DataGridColumnHeader>().First(header => header.Content as string == "_id");
-            header.FontSize.Should().Be((double)Avalonia.Application.Current!.FindResource("TypeLabelSize")!);
+            header.FontSize.Should().Be((double)Avalonia.Application.Current!.FindResource("TypeAppLabelSize")!);
         }
         finally
         {
@@ -207,7 +207,7 @@ public class DocumentResultsViewTests
     }
 
     [AvaloniaFact]
-    public void Selected_rows_take_an_indigo_tint()
+    public void Selected_rows_take_an_accent_tint()
     {
         var results = new DocumentResultsViewModel();
         results.Show([new BsonDocument { ["_id"] = 1 }, new BsonDocument { ["_id"] = 2 }]);
@@ -222,7 +222,11 @@ public class DocumentResultsViewTests
 
             var row = view.GetVisualDescendants().OfType<DataGridRow>().Single(row => row.DataContext == results.Rows[0]);
             var fill = row.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Rectangle>().Single(shape => shape.Name == "BackgroundRectangle").Fill;
-            fill.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.Parse("#5039F2"));
+            window.TryFindResource("AccentSelectedBrush", window.ActualThemeVariant, out var tint).Should().BeTrue();
+            var expected = (ISolidColorBrush)tint!;
+            var actual = fill.Should().BeAssignableTo<ISolidColorBrush>().Subject;
+            actual.Color.Should().Be(expected.Color);
+            actual.Opacity.Should().Be(expected.Opacity);
         }
         finally
         {
@@ -485,6 +489,100 @@ public class DocumentResultsViewTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public void Each_column_is_at_least_as_wide_as_its_header()
+    {
+        // The headers differ in length and the values are short, so the headers set the widths.
+        // The short header comes first: the probe measuring the long one after it must not keep
+        // the short one's width.
+        string[] headers = ["n", "a much longer header than the values"];
+        var results = new DocumentResultsViewModel();
+        results.Show(Enumerable.Range(0, 5).Select(i => (BsonValue)new BsonDocument { [headers[0]] = i, [headers[1]] = "x" }));
+        var view = new DocumentResultsView { DataContext = results };
+        var window = new Window { RequestedThemeVariant = ThemeVariant.Light, Content = view, Width = 900, Height = 400 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var grid = view.GetVisualDescendants().OfType<DataGrid>().Single();
+            var padding = (Avalonia.Thickness)Avalonia.Application.Current!.FindResource("GridCellPadding")!;
+            grid.Columns.Select(column => column.Header).Should().Equal(headers);
+            foreach (var (header, index) in headers.Select((header, index) => (header, index)))
+            {
+                var text = HeaderText(grid, header);
+                grid.Columns[index].ActualWidth.Should().BeGreaterThanOrEqualTo(
+                    TextWidth(text, header) + padding.Left + padding.Right - 0.5, $"the {header} column shows its header in full");
+            }
+
+            grid.Columns[1].ActualWidth.Should().BeGreaterThan(grid.Columns[0].ActualWidth + 100, "the long header's column is the wider");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_grid_sized_while_empty_sizes_again_to_its_first_rows(bool insert)
+    {
+        // An empty page with known columns, such as a file storage before its first upload, then
+        // rows: a next page of the same columns, or one document inserted, as when the first
+        // document is added to an empty collection.
+        const string Value = "a value much wider than its header";
+        IReadOnlyList<string> columns = ["_id", "name"];
+        var results = new DocumentResultsViewModel();
+        results.Show([], columns);
+        var view = new DocumentResultsView { DataContext = results };
+        var window = new Window { RequestedThemeVariant = ThemeVariant.Light, Content = view, Width = 900, Height = 400 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var grid = view.GetVisualDescendants().OfType<DataGrid>().Single();
+            grid.Columns.Select(column => column.Header).Should().Equal(columns);
+            var empty = grid.Columns[1].ActualWidth;
+
+            var rows = Enumerable.Range(0, 3).Select(i => (BsonValue)new BsonDocument { ["_id"] = i, ["name"] = i == 1 ? Value : "n" }).ToList();
+            if (insert)
+            {
+                rows = [rows[1]];
+                results.Insert(0, rows[0]);
+            }
+            else
+            {
+                results.Show(rows, columns);
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var padding = (Avalonia.Thickness)Avalonia.Application.Current!.FindResource("GridCellPadding")!;
+            var wide = results.Rows.Single(row => row.Value["name"] == Value);
+            var cell = CellText(grid, wide, 1);
+            grid.Columns[1].ActualWidth.Should().BeGreaterThan(empty, "the rows are wider than the header alone")
+                .And.BeGreaterThanOrEqualTo(TextWidth(cell, Value) + padding.Left + padding.Right - 0.5, "the column fits its widest value");
+            cell.TextLayout.TextLines[0].HasCollapsed.Should().BeFalse();
+
+            // Sized on its rows, the grid keeps a dragged width over the next page.
+            grid.Columns[1].Width = new DataGridLength(123);
+            results.Show(rows.Take(1).ToList(), columns);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            grid.Columns[1].ActualWidth.Should().Be(123, "a grid sized on rows is not sized again");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static TextBlock HeaderText(DataGrid grid, string header) =>
+        grid.GetVisualDescendants().OfType<DataGridColumnHeader>().First(shown => shown.Content as string == header)
+            .GetVisualDescendants().OfType<TextBlock>().First();
 
     private static TextBlock CellText(DataGrid grid, DocumentRow row, int column) =>
         grid.GetVisualDescendants().OfType<DataGridRow>().Single(shown => shown.DataContext == row && shown.IsVisible)

@@ -34,6 +34,9 @@ public partial class DocumentResultsView : UserControl
     private bool _syncing;
     private bool _sizePending;
 
+    // The columns were sized with no rows, on their headers alone: the first rows size them again.
+    private bool _sizedEmpty;
+
     public DocumentResultsView()
     {
         InitializeComponent();
@@ -125,6 +128,9 @@ public partial class DocumentResultsView : UserControl
             case nameof(DocumentResultsViewModel.Columns):
                 BuildColumns();
                 break;
+            case nameof(DocumentResultsViewModel.Count):
+                SizeFirstRows();
+                break;
             case nameof(DocumentResultsViewModel.SelectedIndexes):
             case nameof(DocumentResultsViewModel.Mode):
                 ToControls();
@@ -135,13 +141,15 @@ public partial class DocumentResultsView : UserControl
     /// <summary>
     /// Builds and sizes the grid's columns for the view model's. Columns the same as those shown,
     /// such as the next page of a collection or a re-run query, keep their widths, including any
-    /// the user dragged, and cost nothing.
+    /// the user dragged, and cost nothing; unless they were sized with no rows, when the first
+    /// rows size them again.
     /// </summary>
     private void BuildColumns()
     {
         if (_model is not null
             && ResultsGrid.Columns.Select(column => column.Header as string).SequenceEqual(_model.Columns, StringComparer.Ordinal))
         {
+            SizeFirstRows();
             return;
         }
 
@@ -168,6 +176,20 @@ public partial class DocumentResultsView : UserControl
     }
 
     /// <summary>
+    /// Sizes columns sized on their headers alone again once they have rows, whether a page of the
+    /// same columns brought them, such as a file storage after its first upload, or a document was
+    /// inserted, such as the first one added to an empty collection.
+    /// </summary>
+    private void SizeFirstRows()
+    {
+        if (_sizedEmpty && _model is { Rows.Count: > 0 })
+        {
+            _sizePending = true;
+            SizeColumns();
+        }
+    }
+
+    /// <summary>
     /// Gives each column a fixed width from a sample of its cells (see <see cref="ColumnSizer"/>),
     /// once per set of columns, so columns don't grow as rows scroll in. The probes take the
     /// grid's fonts only once they are styled, so until the view is attached it waits.
@@ -184,6 +206,7 @@ public partial class DocumentResultsView : UserControl
             ? thickness.Left + thickness.Right
             : 0;
         var rows = _model.Rows;
+        _sizedEmpty = rows.Count == 0;
         for (var index = 0; index < ResultsGrid.Columns.Count && index < _model.Columns.Count; index++)
         {
             var width = ColumnSizer.Width(_model.Columns[index], rows, index, _model.Columns.Count, MeasureHeader, MeasureCell, padding, MaxColumnWidth);
@@ -203,7 +226,14 @@ public partial class DocumentResultsView : UserControl
     /// <summary>The header's width less its padding: its text, and the room it keeps for a sort icon.</summary>
     private double MeasureHeader(string header)
     {
+        // A new content invalidates only the text inside the header, so the header itself would
+        // keep the width it measured for the last one.
         _headerProbe.Content = header;
+        foreach (var part in _headerProbe.GetSelfAndVisualDescendants().OfType<Layoutable>())
+        {
+            part.InvalidateMeasure();
+        }
+
         return Measured(_headerProbe, _headerProbe.Padding);
     }
 

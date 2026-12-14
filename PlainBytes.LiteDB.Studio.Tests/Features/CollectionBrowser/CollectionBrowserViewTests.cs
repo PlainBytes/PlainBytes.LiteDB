@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -109,6 +110,182 @@ public sealed class CollectionBrowserViewTests : IDisposable
         {
             window.Close();
             await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(1600, false)]
+    [InlineData(800, true)]
+    public async Task The_pager_moves_under_the_edit_buttons_when_the_toolbar_is_narrow(double width, bool wraps)
+    {
+        var shell = Shell();
+        var window = new MainWindow { DataContext = shell, Width = width, Height = 720 };
+        window.Show();
+        try
+        {
+            await OpenBrowserAsync(shell);
+            Dispatcher.UIThread.RunJobs();
+            var results = View(window).GetVisualDescendants().OfType<DocumentResultsView>().Single();
+            var edit = results.GetVisualDescendants().OfType<StackPanel>().Single(panel => panel.Name == "EditButtons");
+            var pager = results.GetVisualDescendants().OfType<StackPanel>().Single(panel => panel.Name == "Pager");
+
+            var origin = edit.Parent as Visual;
+            var editTop = edit.TranslatePoint(default, origin!)!.Value.Y;
+            var pagerTop = pager.TranslatePoint(default, origin!)!.Value.Y;
+            if (wraps)
+            {
+                pagerTop.Should().BeGreaterThanOrEqualTo(editTop + edit.Bounds.Height);
+            }
+            else
+            {
+                pagerTop.Should().Be(editTop);
+            }
+
+            var toolbar = results.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "Toolbar");
+            var right = pager.TranslatePoint(new Point(pager.Bounds.Width, 0), toolbar)!.Value.X;
+            right.Should().BeLessThanOrEqualTo(toolbar.Bounds.Width, "the pager fits in the toolbar");
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    // The query bar takes its own row when the switch and it don't fit on one, and the order
+    // buttons theirs when the query bar alone doesn't fit.
+    [AvaloniaTheory]
+    [InlineData(800)]
+    [InlineData(1000)]
+    [InlineData(1600)]
+    public async Task Nothing_in_the_toolbars_overlaps_or_overflows(double width)
+    {
+        var shell = Shell();
+        var window = new MainWindow { DataContext = shell, Width = width, Height = 720 };
+        window.Show();
+        try
+        {
+            await OpenBrowserAsync(shell);
+            Dispatcher.UIThread.RunJobs();
+            var view = View(window);
+            var toolbar = view.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "BrowserToolbar");
+            string[] names = ["DocumentsButton", "IndexesButton", "FilterBox", "SortBox", "AscendingButton", "DescendingButton"];
+            ExpectApartAndInside(toolbar, names.Select(name => toolbar.GetVisualDescendants().OfType<Control>().Single(c => c.Name == name)).ToList());
+
+            var results = view.GetVisualDescendants().OfType<DocumentResultsView>().Single();
+            var resultsToolbar = results.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "Toolbar");
+            var parts = resultsToolbar.GetVisualDescendants().OfType<Control>()
+                .Where(c => c is Avalonia.Controls.Button or ComboBox or RadioButton || c.Name == "CountText")
+                .Where(c => c.IsEffectivelyVisible && c.TemplatedParent is null)
+                .ToList();
+            ExpectApartAndInside(resultsToolbar, parts);
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    // The real window, with layout rounding on, at every width from the toolbar's floor to 1400px
+    // in 10px steps, and in 0.5px steps across each width where the layout changes, going down
+    // and then up: the toolbar is tall enough for every part, and no part overlaps another or
+    // leaves the toolbar.
+    [AvaloniaTheory]
+    [InlineData(260)]
+    [InlineData(420)]
+    public async Task The_browser_toolbar_holds_its_parts_at_every_width(double sidebar)
+    {
+        var shell = Shell();
+        var window = new MainWindow { DataContext = shell, Width = 1800, Height = 720 };
+        window.Show();
+        try
+        {
+            var columns = window.GetVisualDescendants().OfType<Grid>().First(grid => grid.ColumnDefinitions.Count == 3).ColumnDefinitions;
+            columns[0].Width.Value.Should().Be(260, "the default sidebar");
+            columns[0].Width = new GridLength(sidebar);
+            await OpenBrowserAsync(shell);
+            Settle(window);
+
+            var view = View(window);
+            var toolbar = view.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "BrowserToolbar");
+            var panel = view.GetVisualDescendants().OfType<BrowserToolbarPanel>().Single();
+            toolbar.UseLayoutRounding.Should().BeTrue();
+            string[] names = ["DocumentsButton", "IndexesButton", "FilterBox", "SortBox", "AscendingButton", "DescendingButton"];
+            var controls = names.Select(name => toolbar.GetVisualDescendants().OfType<Control>().Single(c => c.Name == name)).ToList();
+
+            // The toolbar's width follows the window's less a fixed amount: the sidebar and splitter.
+            var offset = window.Bounds.Width - toolbar.Bounds.Width;
+            var padding = toolbar.Padding.Left + toolbar.Padding.Right;
+            double[] thresholds = [panel.OneRowWidth + padding, panel.TwoRowsWidth + padding];
+            var parts = toolbar.GetVisualDescendants().OfType<Control>().Where(c => c.Name is "ViewSwitch" or "OrderButtons").Select(c => c.DesiredSize.Width);
+            var floor = Math.Ceiling(parts.Append(controls[2].MinWidth).Max() + padding);
+
+            var seen = new HashSet<BrowserToolbarLayout>();
+            void Check(double toolbarWidth)
+            {
+                window.Width = toolbarWidth + offset;
+                Settle(window);
+                seen.Add(panel.Layout);
+                ExpectApartAndInside(toolbar, controls, $"at window {window.Width}px, toolbar {toolbar.Bounds.Width}px, {panel.Layout}");
+            }
+
+            for (var width = floor; width <= 1400; width += 10)
+            {
+                Check(width);
+            }
+
+            foreach (var threshold in thresholds)
+            {
+                for (var width = threshold + 2; width >= threshold - 2; width -= 0.5)
+                {
+                    Check(width);
+                }
+
+                for (var width = threshold - 2; width <= threshold + 2; width += 0.5)
+                {
+                    Check(width);
+                }
+            }
+
+            seen.Should().BeEquivalentTo(Enum.GetValues<BrowserToolbarLayout>(), "the sweep crosses every layout");
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    private static void Settle(Window window)
+    {
+        for (var pass = 0; pass < 3; pass++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+        }
+    }
+
+    private static void ExpectApartAndInside(Control container, IReadOnlyList<Control> controls, string where = "")
+    {
+        var bounds = controls.Select(c => (c.Name ?? c.GetType().Name, Rect: new Rect(c.TranslatePoint(default, container)!.Value, c.Bounds.Size))).ToList();
+        // Inside the toolbar's padding: a control in the padding has overflowed its row.
+        var padding = container is Border border ? border.Padding : default;
+        foreach (var (name, rect) in bounds)
+        {
+            rect.Left.Should().BeGreaterThanOrEqualTo(padding.Left - 0.01, $"{name} fits the toolbar {where}");
+            rect.Right.Should().BeLessThanOrEqualTo(container.Bounds.Width - padding.Right + 0.01, $"{name} fits the toolbar {where}");
+            rect.Bottom.Should().BeLessThanOrEqualTo(container.Bounds.Height - padding.Bottom + 0.01, $"{name} fits the toolbar {where}");
+        }
+
+        for (int i = 0; i < bounds.Count; i++)
+        {
+            for (int j = i + 1; j < bounds.Count; j++)
+            {
+                // Segments share their 1px edge.
+                var overlap = bounds[i].Rect.Intersect(bounds[j].Rect);
+                (overlap.Width > 1.01 && overlap.Height > 1.01).Should().BeFalse($"{bounds[i].Item1} and {bounds[j].Item1} overlap by {overlap} {where}");
+            }
         }
     }
 

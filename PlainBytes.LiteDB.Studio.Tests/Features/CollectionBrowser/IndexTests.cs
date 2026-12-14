@@ -54,7 +54,7 @@ public sealed class IndexTests : IDisposable
             var database = await OpenAsync(shell, new ConnectionOptions(file));
             var browser = await OpenBrowserAsync(shell, database, "people");
             var view = window.GetVisualDescendants().OfType<CollectionBrowserView>().Single();
-            Find<Control>(view, "QueryBar").IsEffectivelyVisible.Should().BeTrue();
+            QueryParts(view).Should().OnlyContain(part => part.IsEffectivelyVisible);
             Find<Control>(view, "IndexesPanel").IsVisible.Should().BeFalse();
 
             Find<RadioButton>(view, "IndexesButton").IsChecked = true;
@@ -65,7 +65,7 @@ public sealed class IndexTests : IDisposable
                 new IndexItem("_id", "$._id", true),
                 new IndexItem("name_idx", "$.name", true));
             browser.Indexes.Caption.Should().Be("2 indexes");
-            Find<Control>(view, "QueryBar").IsVisible.Should().BeFalse();
+            QueryParts(view).Should().OnlyContain(part => !part.IsVisible);
             Find<Control>(view, "DocumentsPanel").IsVisible.Should().BeFalse();
             var list = Find<IndexListView>(view, "IndexList");
             list.IsEffectivelyVisible.Should().BeTrue();
@@ -79,7 +79,7 @@ public sealed class IndexTests : IDisposable
             Find<RadioButton>(view, "DocumentsButton").IsChecked = true;
             Dispatcher.UIThread.RunJobs();
             browser.IsDocumentsShown.Should().BeTrue();
-            Find<Control>(view, "QueryBar").IsEffectivelyVisible.Should().BeTrue();
+            QueryParts(view).Should().OnlyContain(part => part.IsEffectivelyVisible);
             Find<Control>(view, "IndexesPanel").IsVisible.Should().BeFalse();
         }
         finally
@@ -375,6 +375,10 @@ public sealed class IndexTests : IDisposable
 
     private MainWindowViewModel Shell() =>
         new([new WorkspaceFeature(), new CollectionBrowserFeature(_dialogs)]);
+
+    // The query bar's parts: shown with the documents only.
+    private static Control[] QueryParts(Control view) =>
+        [Find<Control>(view, "FilterBox"), Find<Control>(view, "SortBox"), Find<Control>(view, "OrderButtons")];
 
     private static async Task<DatabaseService> OpenAsync(MainWindowViewModel shell, ConnectionOptions options)
     {

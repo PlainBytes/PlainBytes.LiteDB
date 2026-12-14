@@ -6,17 +6,15 @@
         editor, the confirm dialog, the name dialog and the create index dialog.
     -->
 
+    <!-- The toolbar's parts: BrowserToolbarPanel spaces them, so they keep no margins. -->
     <Style Selector="TextBox.browser-expression">
         <Setter Property="MinWidth" Value="160" />
     </Style>
     <Style Selector="TextBox.browser-expression, StackPanel.browser-order, ComboBox.browser-page-size">
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Grid.browser-query > :is(Control)">
-        <Setter Property="Margin" Value="{DynamicResource ToolbarItemMargin}" />
-    </Style>
-    <Style Selector="Grid.browser-query > StackPanel.browser-order">
-        <Setter Property="Margin" Value="0" />
+    <Style Selector="StackPanel.browser-order">
+        <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 
     <Style Selector="StackPanel.browser-pager">
@@ -36,7 +34,7 @@
     <Style Selector="StackPanel.browser-view-switch">
         <Setter Property="Orientation" Value="Horizontal" />
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Margin" Value="{DynamicResource ToolbarItemMargin}" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 
     <Style Selector="TextBlock.browser-cell">

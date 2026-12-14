@@ -36,8 +36,9 @@ public sealed class SqlTransactionTests : IDisposable
             query.IsInTransaction.Should().BeTrue();
             indicator.IsVisible.Should().BeTrue();
             indicator.Text.Should().Be("In transaction", "the indicator is words, not only a colour");
+            window.TryFindResource("AccentBrush", window.ActualThemeVariant, out var accent).Should().BeTrue();
             indicator.Foreground.Should().BeAssignableTo<ISolidColorBrush>()
-                .Which.Color.Should().Be(Color.Parse("#5039F2"), "indigo, since magenta marks strings in the editor");
+                .Which.Color.Should().Be(((ISolidColorBrush)accent!).Color, "the system accent, since magenta marks strings in the editor");
 
             await RunAsync(query, "INSERT INTO orders VALUES {a: 1};\nCOMMIT;");
             query.Transaction.Should().Be(TransactionState.None);

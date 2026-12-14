@@ -218,7 +218,7 @@ public sealed class OpenDatabaseDialogTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Choices_are_square_segments_without_circles()
+    public void Choices_are_segments_without_circles()
     {
         var (dialog, viewModel) = Show(OpenDatabaseMode.OpenExisting);
         try
@@ -227,14 +227,14 @@ public sealed class OpenDatabaseDialogTests : IDisposable
             {
                 var radio = Find<RadioButton>(dialog, name);
                 radio.Classes.Should().Contain("segment", name);
-                radio.CornerRadius.Should().Be(new Avalonia.CornerRadius(0), name);
+                radio.CornerRadius.Should().Be((Avalonia.CornerRadius)Resource("RadiusS"), name);
                 radio.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>().Should().BeEmpty(name);
             }
 
             viewModel.IsShared = true;
             var shared = Find<RadioButton>(dialog, "SharedRadio");
             shared.IsChecked.Should().BeTrue();
-            ((ISolidColorBrush)shared.Background!).Color.Should().Be(((ISolidColorBrush)Resource("IndigoBrush")).Color);
+            ((ISolidColorBrush)shared.Background!).Color.Should().Be(((ISolidColorBrush)Resource("SurfaceRaisedBrush")).Color, "a checked segment stands raised on its track");
         }
         finally
         {
@@ -274,7 +274,7 @@ public sealed class OpenDatabaseDialogTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void The_dialog_is_a_surface_panel_with_a_line_edge_and_square_inputs()
+    public void The_dialog_is_a_surface_panel_with_a_line_edge_and_field_inputs()
     {
         var (dialog, _) = Show(OpenDatabaseMode.CreateNew);
         try
@@ -285,11 +285,11 @@ public sealed class OpenDatabaseDialogTests : IDisposable
             ((ISolidColorBrush)panel.Background!).Color.Should().Be(((ISolidColorBrush)Resource("SurfaceBrush")).Color);
 
             var unit = Find<ComboBox>(dialog, "InitialSizeUnitBox");
-            unit.CornerRadius.Should().Be(new Avalonia.CornerRadius(0));
+            unit.CornerRadius.Should().Be((Avalonia.CornerRadius)Resource("RadiusS"));
             unit.BorderThickness.Should().Be(new Avalonia.Thickness(1));
             ((ISolidColorBrush)unit.BorderBrush!).Color.Should().Be(((ISolidColorBrush)Resource("LineStrongBrush")).Color);
-            unit.FontSize.Should().Be((double)Resource("TypeBodySize"));
-            Find<TextBox>(dialog, "FilenameBox").FontSize.Should().Be((double)Resource("TypeBodySize"));
+            unit.FontSize.Should().Be((double)Resource("TypeAppBodySize"));
+            Find<TextBox>(dialog, "FilenameBox").FontSize.Should().Be((double)Resource("TypeAppBodySize"));
         }
         finally
         {
