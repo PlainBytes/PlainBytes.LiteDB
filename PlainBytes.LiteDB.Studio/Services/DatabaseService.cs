@@ -159,7 +159,9 @@ public sealed class DatabaseService : IAsyncDisposable
 
     /// <summary>
     /// Ends the extra workers, rolling back what they left open, then closes the database and
-    /// ends the default worker.
+    /// ends the default worker. Every extra worker is told to stop before any is waited for, so
+    /// each rolls back its transaction on its own thread and a worker waiting for another one's
+    /// lock goes on; the database closes only once all of them have ended.
     /// </summary>
     public async Task CloseAsync()
     {
@@ -178,6 +180,11 @@ public sealed class DatabaseService : IAsyncDisposable
 
         await Task.Run(() =>
         {
+            foreach (var worker in workers)
+            {
+                worker.Stop();
+            }
+
             foreach (var worker in workers)
             {
                 worker.Dispose();
