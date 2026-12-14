@@ -32,91 +32,97 @@
         results view as a grid or JSON, or here as text or, for an EXPLAIN, a plan, under a toolbar
         drawn like the results view's own.
     -->
-    <Grid RowDefinitions="*,Auto,1,*">
-        <!-- The history column's width is set in the code-behind: a width to drag while the panel shows, none while it is off. -->
-        <Grid x:Name="EditorGrid" Grid.Row="0" ColumnDefinitions="*,Auto,0">
-            <!-- The text syncs with SqlEditorViewModel.Text in the code-behind: TextEditor.Text is not bindable. -->
-            <ae:TextEditor x:Name="SqlText"
-                           Grid.Column="0"
-                           Classes="sql"
-                           AutomationProperties.Name="SQL" />
-            <GridSplitter Grid.Column="1"
-                          ResizeDirection="Columns"
-                          IsVisible="{Binding History.IsOpen}" />
-            <!--
-                The queries run on this database, newest first: time and first line, failed ones in
-                signal-fail and marked "failed". Enter or a double-click runs one again.
-            -->
-            <DockPanel x:Name="HistoryPanel"
-                       Grid.Column="2"
-                       DataContext="{Binding History}"
-                       IsVisible="{Binding IsOpen}">
-                <Border Classes="panel-header" DockPanel.Dock="Top">
-                    <TextBlock Text="History" />
-                </Border>
-                <Border Classes="toolbar" DockPanel.Dock="Bottom">
-                    <StackPanel Orientation="Horizontal">
-                        <Button x:Name="RunAgainButton"
-                                Classes="primary"
-                                Margin="{DynamicResource ToolbarItemMargin}"
-                                Content="Run again"
-                                Command="{Binding RunAgainCommand}" />
-                        <Button x:Name="InsertButton"
-                                Content="Insert"
-                                Command="{Binding InsertCommand}" />
-                    </StackPanel>
-                </Border>
-                <ListBox x:Name="HistoryList"
-                         AutomationProperties.Name="History"
-                         ItemsSource="{Binding Entries}"
-                         SelectedItem="{Binding Selected}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="sql:QueryHistoryItem">
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Classes="mono muted"
-                                               Margin="{DynamicResource ToolbarItemMargin}"
-                                               Text="{Binding TimeText}" />
-                                    <TextBlock Classes="label error"
-                                               Text="{x:Static sql:QueryHistoryItem.FailedText}"
-                                               IsVisible="{Binding Failed}" />
+    <Grid RowDefinitions="*,1,*">
+        <!--
+            The editor and its parameters bar share the first row, so the splitter below sits
+            between two star rows and moves only the editor and the results.
+        -->
+        <Grid Grid.Row="0" RowDefinitions="*,Auto">
+            <!-- The history column's width is set in the code-behind: a width to drag while the panel shows, none while it is off. -->
+            <Grid x:Name="EditorGrid" Grid.Row="0" ColumnDefinitions="*,Auto,0">
+                <!-- The text syncs with SqlEditorViewModel.Text in the code-behind: TextEditor.Text is not bindable. -->
+                <ae:TextEditor x:Name="SqlText"
+                               Grid.Column="0"
+                               Classes="sql"
+                               AutomationProperties.Name="SQL" />
+                <GridSplitter Grid.Column="1"
+                              ResizeDirection="Columns"
+                              IsVisible="{Binding History.IsOpen}" />
+                <!--
+                    The queries run on this database, newest first: time and first line, failed ones in
+                    signal-fail and marked "failed". Enter or a double-click runs one again.
+                -->
+                <DockPanel x:Name="HistoryPanel"
+                           Grid.Column="2"
+                           DataContext="{Binding History}"
+                           IsVisible="{Binding IsOpen}">
+                    <Border Classes="panel-header" DockPanel.Dock="Top">
+                        <TextBlock Text="History" />
+                    </Border>
+                    <Border Classes="toolbar" DockPanel.Dock="Bottom">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="RunAgainButton"
+                                    Classes="primary"
+                                    Margin="{DynamicResource ToolbarItemMargin}"
+                                    Content="Run again"
+                                    Command="{Binding RunAgainCommand}" />
+                            <Button x:Name="InsertButton"
+                                    Content="Insert"
+                                    Command="{Binding InsertCommand}" />
+                        </StackPanel>
+                    </Border>
+                    <ListBox x:Name="HistoryList"
+                             AutomationProperties.Name="History"
+                             ItemsSource="{Binding Entries}"
+                             SelectedItem="{Binding Selected}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="sql:QueryHistoryItem">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Classes="mono muted"
+                                                   Margin="{DynamicResource ToolbarItemMargin}"
+                                                   Text="{Binding TimeText}" />
+                                        <TextBlock Classes="label error"
+                                                   Text="{x:Static sql:QueryHistoryItem.FailedText}"
+                                                   IsVisible="{Binding Failed}" />
+                                    </StackPanel>
+                                    <TextBlock Classes="mono"
+                                               Classes.error="{Binding Failed}"
+                                               TextTrimming="CharacterEllipsis"
+                                               Text="{Binding FirstLine}" />
                                 </StackPanel>
-                                <TextBlock Classes="mono"
-                                           Classes.error="{Binding Failed}"
-                                           TextTrimming="CharacterEllipsis"
-                                           Text="{Binding FirstLine}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Grid>
+            <Border x:Name="ParametersBar" Grid.Row="1" Classes="toolbar">
+                <DockPanel>
+                    <CheckBox x:Name="HistoryToggle"
+                              DockPanel.Dock="Right"
+                              Margin="{DynamicResource ToolbarItemMargin}"
+                              VerticalAlignment="Center"
+                              Content="History"
+                              IsChecked="{Binding History.IsOpen}"
+                              IsVisible="{Binding History.IsAvailable}" />
+                    <TextBlock Classes="label muted"
+                               DockPanel.Dock="Left"
+                               VerticalAlignment="Center"
+                               Margin="{DynamicResource ToolbarItemMargin}"
+                               Text="Parameters" />
+                    <TextBox x:Name="ParametersBox"
+                             Classes="code"
+                             AutomationProperties.Name="Parameters"
+                             AcceptsReturn="True"
+                             TextWrapping="NoWrap"
+                             MaxHeight="96"
+                             PlaceholderText="{x:Static sql:SqlEditorViewModel.ParametersHintText}"
+                             Text="{Binding ParametersText}" />
+                </DockPanel>
+            </Border>
         </Grid>
-        <Border Grid.Row="1" Classes="toolbar">
-            <DockPanel>
-                <CheckBox x:Name="HistoryToggle"
-                          DockPanel.Dock="Right"
-                          Margin="{DynamicResource ToolbarItemMargin}"
-                          VerticalAlignment="Center"
-                          Content="History"
-                          IsChecked="{Binding History.IsOpen}"
-                          IsVisible="{Binding History.IsAvailable}" />
-                <TextBlock Classes="label muted"
-                           DockPanel.Dock="Left"
-                           VerticalAlignment="Center"
-                           Margin="{DynamicResource ToolbarItemMargin}"
-                           Text="Parameters" />
-                <TextBox x:Name="ParametersBox"
-                         Classes="code"
-                         AutomationProperties.Name="Parameters"
-                         AcceptsReturn="True"
-                         TextWrapping="NoWrap"
-                         MaxHeight="96"
-                         PlaceholderText="{x:Static sql:SqlEditorViewModel.ParametersHintText}"
-                         Text="{Binding ParametersText}" />
-            </DockPanel>
-        </Border>
-        <GridSplitter Grid.Row="2" ResizeDirection="Rows" />
-        <DockPanel Grid.Row="3">
+        <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+        <DockPanel Grid.Row="2">
             <Border Classes="toolbar" DockPanel.Dock="Top">
                 <DockPanel>
                     <TextBlock x:Name="TransactionText"
