@@ -40,6 +40,15 @@ namespace PlainBytes.LiteDB
         {
         }
 
+        /// <summary>
+        /// Kept so code built against the old signature still binds. The token is ignored.
+        /// </summary>
+        [Obsolete("The initialization token is ignored. Use EntityMapper(Type).")]
+        public EntityMapper(Type forType, CancellationToken initializationToken = default)
+            : this(forType)
+        {
+        }
+
         internal EntityMapper(Type forType, bool initialized)
         {
             _ready = new ManualResetEventSlim(initialized);
