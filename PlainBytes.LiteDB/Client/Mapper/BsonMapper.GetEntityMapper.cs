@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Threading;
 
 namespace PlainBytes.LiteDB;
 
@@ -24,29 +23,25 @@ public partial class BsonMapper
             return mapper;
         }
 
-        using var cts = new CancellationTokenSource();
-        try
+        // We need to add the empty shell, because ``BuildEntityMapper`` may use this method recursively
+        var newMapper = new EntityMapper(type, initialized: false);
+        mapper = _entities.GetOrAdd(type, newMapper);
+        if (ReferenceEquals(mapper, newMapper))
         {
-            // We need to add the empty shell, because ``BuildEntityMapper`` may use this method recursively
-            var newMapper = new EntityMapper(type, cts.Token);
-            mapper = _entities.GetOrAdd(type, newMapper);
-            if (ReferenceEquals(mapper, newMapper))
+            try
             {
-                try
-                {
-                    this.BuildEntityMapper(mapper);
-                }
-                catch (Exception ex)
-                {
-                    _entities.TryRemove(type, out _);
-                    throw new LiteException(LiteException.MAPPING_ERROR, $"Error in '{type.Name}' mapping: {ex.Message}", ex);
-                }
+                this.BuildEntityMapper(mapper);
             }
-        }
-        finally
-        {
-            // Allow the Mapper to be used for de-/serialization
-            cts.Cancel();
+            catch (Exception ex)
+            {
+                _entities.TryRemove(type, out _);
+                throw new LiteException(LiteException.MAPPING_ERROR, $"Error in '{type.Name}' mapping: {ex.Message}", ex);
+            }
+            finally
+            {
+                // Allow the Mapper to be used for de-/serialization
+                newMapper.MarkInitialized();
+            }
         }
 
         return mapper;

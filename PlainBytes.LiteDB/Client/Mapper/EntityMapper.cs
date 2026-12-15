@@ -11,7 +11,9 @@ namespace PlainBytes.LiteDB
     /// </summary>
     public class EntityMapper
     {
-        private readonly CancellationToken _initializationToken;
+        // Set once the mapper is fully built. Never disposed on purpose: other threads may
+        // still be about to wait on it, and Wait() without WaitHandle holds no kernel handle.
+        private readonly ManualResetEventSlim _ready;
 
         /// <summary>
         /// Indicate which Type this entity mapper is
@@ -33,11 +35,30 @@ namespace PlainBytes.LiteDB
         /// </summary>
         public CreateObject CreateInstance { get; set; }
 
-        public EntityMapper(Type forType, CancellationToken initializationToken = default)
+        public EntityMapper(Type forType)
+            : this(forType, initialized: true)
         {
-            _initializationToken = initializationToken;
+        }
+
+        /// <summary>
+        /// Kept so code built against the old signature still binds. The token is ignored.
+        /// </summary>
+        [Obsolete("The initialization token is ignored. Use EntityMapper(Type).")]
+        public EntityMapper(Type forType, CancellationToken initializationToken = default)
+            : this(forType)
+        {
+        }
+
+        internal EntityMapper(Type forType, bool initialized)
+        {
+            _ready = new ManualResetEventSlim(initialized);
             this.ForType = forType;
         }
+
+        /// <summary>
+        /// Release the threads waiting in <see cref="WaitForInitialization"/>
+        /// </summary>
+        internal void MarkInitialized() => _ready.Set();
 
         /// <summary>
         /// Resolve expression to get member mapped
@@ -49,17 +70,12 @@ namespace PlainBytes.LiteDB
 
         public void WaitForInitialization()
         {
-            if
-            (
-                _initializationToken == default
-                || _initializationToken == CancellationToken.None
-                || _initializationToken.IsCancellationRequested
-            )
+            if (_ready.IsSet)
             {
                 return;
             }
 
-            if (!_initializationToken.WaitHandle.WaitOne(TimeSpan.FromSeconds(5)))
+            if (!_ready.Wait(TimeSpan.FromSeconds(5)))
             {
                 throw new LiteException(LiteException.ENTITY_INITIALIZATION_FAILED, "Initialization timeout");
             }
