@@ -1,0 +1,244 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ae="using:AvaloniaEdit"
+             xmlns:sql="using:PlainBytes.LiteDB.Studio.Features.SqlEditor"
+             x:Class="PlainBytes.LiteDB.Studio.Features.SqlEditor.SqlEditorView"
+             x:DataType="sql:SqlEditorViewModel">
+    <UserControl.Styles>
+        <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+        <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/SqlEditor/Styles/SqlEditorStyles.axaml" />
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <!-- The Text and Plan choices, in the results view's toolbar beside its own Grid and JSON. -->
+        <DataTemplate DataType="sql:ResultViewSwitch">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton Classes="segment"
+                             Content="Text"
+                             IsChecked="{Binding IsText}" />
+                <RadioButton Classes="segment"
+                             Content="Plan"
+                             IsChecked="{Binding IsPlan}"
+                             IsVisible="{Binding HasPlan}" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <!--
+        The editor, with the history panel beside it when History is on, and its parameters over
+        the results of the last run: a status line with the
+        transaction indicator, the list of statements with their command and count, and the
+        selected statement's documents, affected count or error. Documents and values show in the
+        results view as a grid or JSON, or here as text or, for an EXPLAIN, a plan, under a toolbar
+        drawn like the results view's own.
+    -->
+    <Grid RowDefinitions="*,1,*">
+        <!--
+            The editor and its parameters bar share the first row, so the splitter below sits
+            between two star rows and moves only the editor and the results.
+        -->
+        <Grid Grid.Row="0" RowDefinitions="*,Auto">
+            <!-- The history column's width is set in the code-behind: a width to drag while the panel shows, none while it is off. -->
+            <Grid x:Name="EditorGrid" Grid.Row="0" ColumnDefinitions="*,Auto,0">
+                <!-- The text syncs with SqlEditorViewModel.Text in the code-behind: TextEditor.Text is not bindable. -->
+                <ae:TextEditor x:Name="SqlText"
+                               Grid.Column="0"
+                               Classes="sql"
+                               AutomationProperties.Name="SQL" />
+                <GridSplitter Grid.Column="1"
+                              ResizeDirection="Columns"
+                              IsVisible="{Binding History.IsOpen}" />
+                <!--
+                    The queries run on this database, newest first: time and first line, failed ones in
+                    signal-fail and marked "failed". Enter or a double-click runs one again.
+                -->
+                <DockPanel x:Name="HistoryPanel"
+                           Grid.Column="2"
+                           DataContext="{Binding History}"
+                           IsVisible="{Binding IsOpen}">
+                    <Border Classes="panel-header" DockPanel.Dock="Top">
+                        <TextBlock Text="History" />
+                    </Border>
+                    <Border Classes="toolbar" DockPanel.Dock="Bottom">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="RunAgainButton"
+                                    Classes="primary"
+                                    Margin="{DynamicResource ToolbarItemMargin}"
+                                    Content="Run again"
+                                    Command="{Binding RunAgainCommand}" />
+                            <Button x:Name="InsertButton"
+                                    Content="Insert"
+                                    Command="{Binding InsertCommand}" />
+                        </StackPanel>
+                    </Border>
+                    <ListBox x:Name="HistoryList"
+                             AutomationProperties.Name="History"
+                             ItemsSource="{Binding Entries}"
+                             SelectedItem="{Binding Selected}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="sql:QueryHistoryItem">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Classes="mono muted"
+                                                   Margin="{DynamicResource ToolbarItemMargin}"
+                                                   Text="{Binding TimeText}" />
+                                        <TextBlock Classes="label error"
+                                                   Text="{x:Static sql:QueryHistoryItem.FailedText}"
+                                                   IsVisible="{Binding Failed}" />
+                                    </StackPanel>
+                                    <TextBlock Classes="mono"
+                                               Classes.error="{Binding Failed}"
+                                               TextTrimming="CharacterEllipsis"
+                                               Text="{Binding FirstLine}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Grid>
+            <Border x:Name="ParametersBar" Grid.Row="1" Classes="toolbar">
+                <DockPanel>
+                    <CheckBox x:Name="HistoryToggle"
+                              DockPanel.Dock="Right"
+                              Margin="{DynamicResource ToolbarItemMargin}"
+                              VerticalAlignment="Center"
+                              Content="History"
+                              IsChecked="{Binding History.IsOpen}"
+                              IsVisible="{Binding History.IsAvailable}" />
+                    <TextBlock Classes="label muted"
+                               DockPanel.Dock="Left"
+                               VerticalAlignment="Center"
+                               Margin="{DynamicResource ToolbarItemMargin}"
+                               Text="Parameters" />
+                    <TextBox x:Name="ParametersBox"
+                             Classes="code"
+                             AutomationProperties.Name="Parameters"
+                             AcceptsReturn="True"
+                             TextWrapping="NoWrap"
+                             MaxHeight="96"
+                             PlaceholderText="{x:Static sql:SqlEditorViewModel.ParametersHintText}"
+                             Text="{Binding ParametersText}" />
+                </DockPanel>
+            </Border>
+        </Grid>
+        <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+        <DockPanel Grid.Row="2">
+            <Border Classes="toolbar" DockPanel.Dock="Top">
+                <DockPanel>
+                    <TextBlock x:Name="TransactionText"
+                               DockPanel.Dock="Right"
+                               Classes="label transaction"
+                               Text="{x:Static sql:SqlEditorViewModel.InTransactionText}"
+                               IsVisible="{Binding IsInTransaction}" />
+                    <Panel>
+                        <TextBlock x:Name="StatusText"
+                                   Classes="muted"
+                                   Text="{Binding Status}"
+                                   IsVisible="{Binding HasStatus}" />
+                        <TextBlock x:Name="RunErrorText"
+                                   Classes="error"
+                                   Text="{Binding RunError}"
+                                   IsVisible="{Binding HasRunError}" />
+                    </Panel>
+                </DockPanel>
+            </Border>
+            <Grid ColumnDefinitions="240,1,*">
+                <ListBox x:Name="StatementList"
+                         Grid.Column="0"
+                         AutomationProperties.Name="Statements"
+                         ItemsSource="{Binding StatementResults}"
+                         SelectedItem="{Binding SelectedResult}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="sql:StatementResult">
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                                <TextBlock Grid.Row="0"
+                                           Grid.Column="0"
+                                           Classes="mono muted"
+                                           Margin="{DynamicResource ToolbarItemMargin}"
+                                           Text="{Binding Number}" />
+                                <TextBlock Grid.Row="0"
+                                           Grid.Column="1"
+                                           Classes="mono"
+                                           Text="{Binding CommandText}" />
+                                <TextBlock Grid.Row="1"
+                                           Grid.Column="1"
+                                           Classes="mono"
+                                           Classes.muted="{Binding !IsError}"
+                                           Classes.error="{Binding IsError}"
+                                           Text="{Binding Summary}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+                <Panel Grid.Column="2">
+                    <ContentControl x:Name="Results"
+                                    Content="{Binding Results}"
+                                    IsVisible="{Binding ShowsValues}" />
+                    <DockPanel x:Name="OwnViews">
+                        <DockPanel.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                <Binding Path="ShowsText" />
+                                <Binding Path="ShowsPlan" />
+                            </MultiBinding>
+                        </DockPanel.IsVisible>
+                        <Border Classes="toolbar" DockPanel.Dock="Top">
+                            <DockPanel>
+                                <!--
+                                    A second Grid and JSON switch: while Text or Plan shows, the results
+                                    view with its own switch is hidden, so this toolbar draws the same
+                                    choices to switch back. The view model keeps the two in step through ResultViews.
+                                -->
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <RadioButton x:Name="GridView"
+                                                 Classes="segment"
+                                                 Content="Grid"
+                                                 IsChecked="{Binding ResultViews.IsGrid}" />
+                                    <RadioButton x:Name="JsonView"
+                                                 Classes="segment"
+                                                 Content="JSON"
+                                                 IsChecked="{Binding ResultViews.IsJson}" />
+                                </StackPanel>
+                                <ContentControl DockPanel.Dock="Right"
+                                                Margin="{DynamicResource ToolbarItemMargin}"
+                                                VerticalAlignment="Center"
+                                                Content="{Binding ResultViews}" />
+                                <CheckBox x:Name="IndentText"
+                                          DockPanel.Dock="Right"
+                                          Margin="{DynamicResource ToolbarItemMargin}"
+                                          VerticalAlignment="Center"
+                                          Content="Indent"
+                                          IsChecked="{Binding IsTextIndented}"
+                                          IsVisible="{Binding ShowsText}" />
+                                <TextBlock Classes="muted"
+                                           VerticalAlignment="Center"
+                                           Text="{Binding Results.CountText}" />
+                            </DockPanel>
+                        </Border>
+                        <Panel>
+                            <TextBox x:Name="ResultText"
+                                     Classes="code"
+                                     AutomationProperties.Name="Result as text"
+                                     IsReadOnly="True"
+                                     AcceptsReturn="True"
+                                     TextWrapping="NoWrap"
+                                     Text="{Binding ResultText, Mode=OneWay}"
+                                     IsVisible="{Binding ShowsText}" />
+                            <ContentControl x:Name="PlanHost"
+                                            Content="{Binding Plan}"
+                                            IsVisible="{Binding ShowsPlan}" />
+                        </Panel>
+                    </DockPanel>
+                    <TextBlock x:Name="AffectedText"
+                               Classes="message mono"
+                               Text="{Binding SelectedAffectedText}"
+                               IsVisible="{Binding ShowsAffected}" />
+                    <TextBlock x:Name="ErrorText"
+                               Classes="message error"
+                               Text="{Binding SelectedError}"
+                               IsVisible="{Binding ShowsError}" />
+                </Panel>
+            </Grid>
+        </DockPanel>
+    </Grid>
+</UserControl>

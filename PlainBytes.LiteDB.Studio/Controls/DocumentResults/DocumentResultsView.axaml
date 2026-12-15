@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:results="using:PlainBytes.LiteDB.Studio.Controls.DocumentResults"
+             x:Class="PlainBytes.LiteDB.Studio.Controls.DocumentResults.DocumentResultsView"
+             x:DataType="results:DocumentResultsViewModel">
+    <!--
+        A count and a Grid/JSON switch over the results. The grid's columns follow the view model's
+        Columns and are built in code. Both the grid and the JSON list virtualize. The code keeps the
+        visible control's selection in step with the view model's, syncs the other when the mode
+        switches, and runs Copy on the copy shortcut. The owner's ToolbarContent sits before the switch,
+        or on a row of its own when the toolbar is too narrow for both.
+    -->
+    <DockPanel>
+        <Border x:Name="Toolbar" Classes="toolbar" DockPanel.Dock="Top">
+            <!-- One row when it all fits; else the owner's content gets a second row. -->
+            <results:ResultsToolbarPanel x:Name="ToolbarPanel"
+                                         Spacing="{StaticResource Space3}"
+                                         RowSpacing="{StaticResource Space2}">
+                <TextBlock x:Name="CountText"
+                           Classes="muted"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Text="{Binding CountText}" />
+                <ContentControl x:Name="ToolbarHost"
+                                VerticalAlignment="Center"
+                                Content="{Binding ToolbarContent}"
+                                IsVisible="{Binding HasToolbarContent}" />
+                <StackPanel x:Name="ModeSwitch" Orientation="Horizontal" VerticalAlignment="Center">
+                    <RadioButton x:Name="GridMode"
+                                 Classes="segment"
+                                 Content="Grid"
+                                 IsChecked="{Binding IsGridMode}" />
+                    <RadioButton x:Name="JsonMode"
+                                 Classes="segment"
+                                 Content="JSON"
+                                 IsChecked="{Binding IsJsonMode}" />
+                </StackPanel>
+            </results:ResultsToolbarPanel>
+        </Border>
+        <Panel>
+            <DataGrid x:Name="ResultsGrid"
+                      IsVisible="{Binding IsGridMode}"
+                      ItemsSource="{Binding Rows}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserSortColumns="False"
+                      ClipboardCopyMode="None"
+                      SelectionMode="Extended"
+                      HeadersVisibility="Column" />
+            <ListBox x:Name="JsonList"
+                     Classes="json"
+                     IsVisible="{Binding IsJsonMode}"
+                     SelectionMode="Multiple"
+                     ItemsSource="{Binding JsonEntries}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="results:JsonEntry">
+                        <SelectableTextBlock Classes="code" Text="{Binding Text}" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Panel>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:PlainBytes.LiteDB.Studio.Shell"
+             x:Class="PlainBytes.LiteDB.Studio.Shell.DocumentHostView"
+             x:DataType="shell:DocumentHostViewModel">
+    <!--
+        The tab strip shows the headers. Each document's view lives in Pages for as long as its tab
+        is open and is only hidden when another tab is active, so it keeps caret, undo and scroll.
+    -->
+    <DockPanel>
+        <TabStrip x:Name="Tabs"
+                  DockPanel.Dock="Top"
+                  ItemsSource="{Binding Documents}"
+                  SelectedItem="{Binding ActiveDocument}">
+            <TabStrip.ItemTemplate>
+                <DataTemplate x:DataType="shell:IDocument">
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space1}">
+                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                        <Button Classes="icon"
+                                ToolTip.Tip="Close tab"
+                                AutomationProperties.Name="Close tab"
+                                Command="{Binding $parent[TabStrip].((shell:DocumentHostViewModel)DataContext).CloseCommand}"
+                                CommandParameter="{Binding}">
+                            <Path Data="M0,0 L8,8 M8,0 L0,8"
+                                  Width="8"
+                                  Height="8"
+                                  StrokeThickness="1.5"
+                                  Stroke="{Binding $parent[Button].Foreground}" />
+                        </Button>
+                    </StackPanel>
+                </DataTemplate>
+            </TabStrip.ItemTemplate>
+        </TabStrip>
+        <Panel x:Name="Pages" />
+    </DockPanel>
+</UserControl>

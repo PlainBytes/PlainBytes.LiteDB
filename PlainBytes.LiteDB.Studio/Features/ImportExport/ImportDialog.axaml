@@ -1,0 +1,126 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ie="using:PlainBytes.LiteDB.Studio.Features.ImportExport"
+        xmlns:results="using:PlainBytes.LiteDB.Studio.Controls.DocumentResults"
+        x:Class="PlainBytes.LiteDB.Studio.Features.ImportExport.ImportDialog"
+        x:DataType="ie:ImportViewModel"
+        Title="{x:Static ie:ImportViewModel.Title}"
+        Icon="/Assets/app-icon.png"
+        Width="760"
+        SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+    <!--
+        Imports a JSON or CSV file into a new or existing collection, with a preview of the first
+        documents. Modal: it stays open, busy, while the preview or the import runs, then says what
+        it inserted. Errors stay in the dialog, in words.
+    -->
+    <Window.Styles>
+        <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/ImportExport/ImportExportStyles.axaml" />
+    </Window.Styles>
+
+    <Border Classes="dialog">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Classes="dialog-footer">
+                <TextBlock x:Name="ProgressText"
+                           Classes="hint"
+                           Text="{Binding ProgressText}"
+                           IsVisible="{Binding HasProgressText}" />
+                <TextBlock x:Name="ResultText"
+                           Classes="done"
+                           Text="{Binding ResultText}"
+                           IsVisible="{Binding HasResultText}" />
+                <TextBlock x:Name="ErrorText"
+                           Classes="error"
+                           Text="{Binding Error}"
+                           IsVisible="{Binding HasError}" />
+                <StackPanel Classes="dialog-buttons">
+                    <Button x:Name="CancelButton" Content="{Binding CloseText}" Command="{Binding CloseCommand}" IsCancel="True" />
+                    <Button x:Name="PreviewButton"
+                            Content="{x:Static ie:ImportViewModel.PreviewActionText}"
+                            Command="{Binding PreviewCommand}" />
+                    <Button x:Name="ImportButton"
+                            Classes="primary"
+                            Content="{x:Static ie:ImportViewModel.ActionText}"
+                            Command="{Binding ImportCommand}"
+                            IsDefault="True" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="{DynamicResource Space4}" Margin="{DynamicResource DialogSectionMargin}">
+                <StackPanel Spacing="{DynamicResource Space4}" IsEnabled="{Binding CanEdit}">
+                    <StackPanel Classes="field">
+                        <TextBlock Classes="label" Text="File" />
+                        <DockPanel>
+                            <Button x:Name="BrowseButton"
+                                    DockPanel.Dock="Right"
+                                    Content="Choose file…"
+                                    Margin="{DynamicResource InlineButtonMargin}"
+                                    Command="{Binding BrowseCommand}" />
+                            <TextBlock x:Name="FileText"
+                                       Classes="mono"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       Text="{Binding FileText}"
+                                       ToolTip.Tip="{Binding Filename}" />
+                        </DockPanel>
+                    </StackPanel>
+
+                    <StackPanel Classes="field">
+                        <TextBlock Classes="label" Text="Format" />
+                        <StackPanel Classes="choices">
+                            <RadioButton x:Name="JsonRadio" GroupName="ImportFormat" Content="JSON" IsChecked="{Binding IsJson}" />
+                            <RadioButton x:Name="CsvRadio" GroupName="ImportFormat" Content="CSV" IsChecked="{Binding IsCsv}" />
+                        </StackPanel>
+                        <TextBlock x:Name="CsvLimitsText"
+                                   Classes="hint"
+                                   Text="{x:Static ie:ImportViewModel.CsvLimitsText}"
+                                   IsVisible="{Binding IsCsv}" />
+                    </StackPanel>
+
+                    <StackPanel Classes="field">
+                        <TextBlock Classes="label" Text="Encoding" />
+                        <ComboBox x:Name="EncodingBox" ItemsSource="{Binding Encodings}" SelectedItem="{Binding Encoding}" MinWidth="200" />
+                        <TextBlock Classes="hint" Text="A byte order mark in the file wins over this choice." />
+                    </StackPanel>
+
+                    <StackPanel x:Name="CsvFields" Classes="field" IsVisible="{Binding IsCsv}">
+                        <TextBlock Classes="label" Text="Delimiter" />
+                        <ComboBox x:Name="DelimiterBox" ItemsSource="{x:Static ie:ImportViewModel.Delimiters}" SelectedItem="{Binding Delimiter}" MinWidth="200" />
+                        <CheckBox x:Name="HeaderCheck" Content="The first line names the fields" IsChecked="{Binding FirstLineHasNames}" />
+                        <TextBox x:Name="FieldNamesBox"
+                                 Classes="code"
+                                 PlaceholderText="Field names in column order, such as name, city, age"
+                                 Text="{Binding FieldNames}"
+                                 IsVisible="{Binding HasFieldNames}" />
+                        <TextBlock x:Name="FieldNamesHint"
+                                   Classes="hint"
+                                   Text="{x:Static ie:ImportViewModel.FieldNamesHintText}"
+                                   IsVisible="{Binding HasFieldNames}" />
+                    </StackPanel>
+
+                    <StackPanel Classes="field">
+                        <TextBlock Classes="label" Text="Import into" />
+                        <RadioButton x:Name="NewCollectionRadio" GroupName="Target" Content="A new collection" IsChecked="{Binding IsNewCollection}" />
+                        <TextBox x:Name="NewCollectionBox"
+                                 PlaceholderText="Collection name"
+                                 Text="{Binding NewCollectionName}"
+                                 IsVisible="{Binding IsNewCollection}" />
+                        <RadioButton x:Name="ExistingCollectionRadio" GroupName="Target" Content="An existing collection" IsChecked="{Binding IsExistingCollection}" />
+                        <ComboBox x:Name="ExistingCollectionBox"
+                                  ItemsSource="{Binding Collections}"
+                                  SelectedItem="{Binding ExistingCollection}"
+                                  MinWidth="200"
+                                  IsVisible="{Binding IsExistingCollection}" />
+                        <TextBlock Classes="hint" Text="Documents without an _id get a new ObjectId. One that fails, such as a duplicate _id, keeps the whole file out." />
+                    </StackPanel>
+                </StackPanel>
+
+                <Border x:Name="PreviewPanel" Classes="preview" IsVisible="{Binding HasPreview}">
+                    <results:DocumentResultsView x:Name="PreviewResults" DataContext="{Binding Preview}" />
+                </Border>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+</Window>

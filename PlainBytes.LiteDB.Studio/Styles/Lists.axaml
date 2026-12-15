@@ -1,0 +1,144 @@
+<!--
+    Rows of lists, the tree, the results grid, drop-downs, the completion list and menus
+    (DataTable, Menu). A selected item fills with the system accent's selection tint,
+    AccentSelectedBrush, with ink text, at rest, under the pointer and pressed. Other items draw
+    no fill, or SurfaceHover under the pointer or pressed. Item text is ink in every state. Grid
+    column headers take SurfaceHover under the pointer or pressed, with Line separators. Menu bar
+    and menu items use SurfaceHover when hovered, pressed or open. List rows and menu bar items
+    take RadiusM corners, menu rows RadiusS; tree and grid rows stay square. Menu rows are ControlM
+    tall in app-body type, and completion rows ControlS, as dense rows. Lists stand on the
+    surface; the completion list is a floating panel (Popups.axaml). No transitions.
+
+    These are styles that reach into Fluent's template parts, so they win over Fluent's control
+    themes. Fluent's own per-control keys, such as TreeViewItemBackgroundSelected, would each need
+    a copy of a tint's colour and opacity: an alias here can't follow the theme variant of a brush
+    defined in Controls.axaml. Type selectors match exact types, so tabs (TabStripItem) keep their
+    own look from Controls.axaml.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:cc="using:AvaloniaEdit.CodeCompletion">
+
+    <!-- Item text is ink in every state, so it doesn't shift on hover or selection; muted when disabled. -->
+    <Style Selector="ListBoxItem /template/ ContentPresenter#PART_ContentPresenter,
+                     TreeViewItem /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+    <!-- A drop-down item's template binds its presenter's text to the item's, so the item's own. -->
+    <Style Selector="ComboBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+
+    <!-- List rows (pb-list) take RadiusM; tree rows stay square, as grid rows and cells are. -->
+    <Style Selector="ListBoxItem, ComboBoxItem">
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusM}" />
+    </Style>
+    <Style Selector="TreeViewItem">
+        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+    </Style>
+    <!-- Menu rows (pb-menu__item): ControlM tall, RadiusS corners, 14px type; the menu bar's
+         items keep RadiusM, after them. -->
+    <Style Selector="MenuItem">
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusS}" />
+        <Setter Property="MinHeight" Value="{StaticResource ControlM}" />
+        <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
+        <Setter Property="FontWeight" Value="{StaticResource TypeAppBodyWeight}" />
+    </Style>
+    <Style Selector="Menu > MenuItem">
+        <Setter Property="CornerRadius" Value="{StaticResource RadiusM}" />
+    </Style>
+    <!-- Completion rows are dense rows: ControlS tall, so their RadiusM stays within a quarter. -->
+    <Style Selector="cc|CompletionListBox > ListBoxItem">
+        <Setter Property="MinHeight" Value="{StaticResource ControlS}" />
+    </Style>
+
+    <!-- List and drop-down items, the completion list's included. -->
+    <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     ListBoxItem:pressed /template/ ContentPresenter#PART_ContentPresenter,
+                     ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     ComboBoxItem:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter,
+                     ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AccentSelectedBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+
+    <!-- Tree rows: Fluent draws a row's hover on its layout root, so a parent's hover stays its own. -->
+    <Style Selector="TreeViewItem /template/ Border#PART_LayoutRoot:pointerover,
+                     TreeViewItem /template/ Border#PART_LayoutRoot:pressed">
+        <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+    </Style>
+    <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource AccentSelectedBrush}" />
+    </Style>
+    <Style Selector="TreeViewItem:selected /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+
+    <Style Selector="ListBoxItem:disabled /template/ ContentPresenter#PART_ContentPresenter,
+                     TreeViewItem:disabled /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+    </Style>
+    <Style Selector="ComboBoxItem:disabled">
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+    </Style>
+
+    <!-- Results grid column headers: the hover tint under the pointer or pressed, and hairline separators. -->
+    <Style Selector="DataGridColumnHeader:pointerover /template/ Grid#PART_ColumnHeaderRoot,
+                     DataGridColumnHeader:pressed /template/ Grid#PART_ColumnHeaderRoot">
+        <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+    </Style>
+    <!-- The separator's template binds its fill to SeparatorBrush, which outranks a style on the part. -->
+    <Style Selector="DataGridColumnHeader">
+        <Setter Property="SeparatorBrush" Value="{DynamicResource LineBrush}" />
+    </Style>
+
+    <!-- Results grid rows: the hover and selection tints, at full opacity, focused or not. -->
+    <Style Selector="DataGridRow:pointerover /template/ Rectangle#BackgroundRectangle">
+        <Setter Property="Fill" Value="{DynamicResource SurfaceHoverBrush}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
+        <Setter Property="Fill" Value="{DynamicResource AccentSelectedBrush}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="DataGridRow:selected">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+
+    <!-- Menu bar and menu items: Fluent shows hover as :selected. -->
+    <Style Selector="MenuItem:pointerover /template/ Border#PART_LayoutRoot,
+                     MenuItem:selected /template/ Border#PART_LayoutRoot,
+                     MenuItem:pressed /template/ Border#PART_LayoutRoot,
+                     MenuItem:open /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+    </Style>
+
+    <!-- Menu text is ink, hovered, pressed and open too, and muted when disabled. Fluent's states
+         colour the header presenter from triggered styles, which a plain style can't outrank, so
+         these name the enabled and the disabled state. -->
+    <Style Selector="MenuItem:not(:disabled) /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+    <Style Selector="MenuItem:disabled /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+    </Style>
+
+    <!-- Lists stand on the surface, not Fluent's grey. -->
+    <Style Selector="ListBox">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    </Style>
+
+    <!--
+        The grid's cover for a disabled grid, hidden otherwise: square, like everything else. Its
+        template sets CornerRadius 2 itself, which outranks a plain style; a style with a
+        pseudo-class outranks the template, so this names both states of the grid.
+    -->
+    <Style Selector="DataGrid:disabled /template/ Border#PART_DisabledVisualElement,
+                     DataGrid:not(:disabled) /template/ Border#PART_DisabledVisualElement">
+        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
+    </Style>
+</Styles>

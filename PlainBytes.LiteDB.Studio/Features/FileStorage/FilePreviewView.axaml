@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fs="using:PlainBytes.LiteDB.Studio.Features.FileStorage"
+             x:Class="PlainBytes.LiteDB.Studio.Features.FileStorage.FilePreviewView"
+             x:DataType="fs:FilePreviewViewModel">
+    <!-- The selected file's preview: its name over the text, the image or a message in words. -->
+    <DockPanel>
+        <Border Classes="panel-header" DockPanel.Dock="Top">
+            <TextBlock x:Name="PreviewHeader" Text="Preview" />
+        </Border>
+        <TextBlock x:Name="FileNameText"
+                   DockPanel.Dock="Top"
+                   Classes="mono preview-name"
+                   Text="{Binding FileName}"
+                   IsVisible="{Binding FileName, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock x:Name="NoteText"
+                   DockPanel.Dock="Bottom"
+                   Classes="muted preview-note"
+                   Text="{Binding Note}"
+                   IsVisible="{Binding HasNote}" />
+        <Panel>
+            <TextBlock x:Name="MessageText"
+                       Classes="message"
+                       Classes.muted="{Binding !IsError}"
+                       Classes.error="{Binding IsError}"
+                       TextWrapping="Wrap"
+                       Text="{Binding Message}"
+                       IsVisible="{Binding IsMessage}" />
+            <!-- Wrapped, so a long line, such as minified JSON, doesn't lay out as one huge line. -->
+            <ScrollViewer x:Name="TextScroll"
+                          HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding IsText}">
+                <SelectableTextBlock x:Name="PreviewText"
+                                     Classes="code preview-text"
+                                     TextWrapping="Wrap"
+                                     Text="{Binding Text}" />
+            </ScrollViewer>
+            <Image x:Name="PreviewImage"
+                   Classes="preview-image"
+                   Source="{Binding Image}"
+                   Stretch="Uniform"
+                   StretchDirection="DownOnly"
+                   IsVisible="{Binding IsImage}" />
+        </Panel>
+    </DockPanel>
+</UserControl>

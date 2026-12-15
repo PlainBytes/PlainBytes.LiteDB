@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sql="using:PlainBytes.LiteDB.Studio.Features.SqlEditor"
+             x:Class="PlainBytes.LiteDB.Studio.Features.SqlEditor.ExplainPlanView"
+             x:DataType="sql:ExplainPlanViewModel">
+    <!-- The query plan as an indented tree: a line per key, the key muted and its value in code type. -->
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+        <ItemsControl x:Name="PlanLines"
+                      Margin="{DynamicResource MessagePadding}"
+                      AutomationProperties.Name="Query plan"
+                      ItemsSource="{Binding Lines}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="sql:ExplainPlanLine">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}" Margin="{Binding Indent}">
+                        <TextBlock Classes="code muted"
+                                   Text="{Binding Name}"
+                                   IsVisible="{Binding HasName}" />
+                        <TextBlock Classes="code" Text="{Binding Value}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </ScrollViewer>
+</UserControl>

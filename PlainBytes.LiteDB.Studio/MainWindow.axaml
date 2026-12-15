@@ -1,0 +1,33 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="using:PlainBytes.LiteDB.Studio.Shell"
+        x:Class="PlainBytes.LiteDB.Studio.MainWindow"
+        x:DataType="shell:MainWindowViewModel"
+        Title="PlainBytes LiteDB Studio"
+        Icon="/Assets/app-icon.png"
+        Width="1100"
+        Height="720">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+            <Menu x:Name="MainMenu" ItemsSource="{Binding Menus}">
+                <Menu.Styles>
+                    <Style Selector="MenuItem" x:DataType="shell:MenuItemViewModel">
+                        <Setter Property="Header" Value="{Binding Header}" />
+                        <Setter Property="ItemsSource" Value="{Binding Items}" />
+                        <Setter Property="Command" Value="{Binding Command}" />
+                        <Setter Property="InputGesture" Value="{Binding Gesture}" />
+                    </Style>
+                </Menu.Styles>
+            </Menu>
+        </Border>
+        <ContentControl x:Name="ErrorBanner"
+                        DockPanel.Dock="Top"
+                        Content="{Binding ErrorBanner}"
+                        IsVisible="{Binding ErrorBanner.IsVisible}" />
+        <Grid ColumnDefinitions="260,1,*">
+            <ContentControl Grid.Column="0" Content="{Binding Sidebar}" />
+            <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+            <ContentControl Grid.Column="2" Content="{Binding DocumentHost}" />
+        </Grid>
+    </DockPanel>
+</Window>

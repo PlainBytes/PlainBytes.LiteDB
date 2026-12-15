@@ -1,0 +1,101 @@
+<!--
+    Splitters as SplitView's divider (pb-split__handle), always visible: a 1px Line rule centred
+    on a transparent grab area 9px across, with a 5 by 24px grip in its middle, RadiusXs corners,
+    the surface with a 1px LineStrong edge. Under the pointer, while dragged and when focused
+    from the keyboard the rule is 2px of the accent; under the pointer and while dragged the grip
+    fills with the accent. Focused from the keyboard, the grip, not the whole divider, takes the
+    focus ring: FocusWidth of the accent, 2px out from it, so 13 by 32px; RadiusXs, as the
+    grip's, keeps its corners within a quarter of its side. No transitions.
+
+    The splitter takes 1px of layout, as the rule does: a negative margin of 4px on each side
+    takes back what the 9px minimum adds, so a fixed 1px column or row, or an Auto one, keeps the
+    panes 1px apart, and the grab area reaches 4px into each pane. A pane declared after the
+    splitter would draw over that reach and take its pointer, so the splitter stands on top. At
+    the sidebar's edge it covers 4px of the sidebar's 8px scroll bar, which keeps the other 4px.
+
+    GridSplitter sets its own cursor from its direction as the pointer enters it: SizeWestEast
+    between columns, SizeNorthSouth between rows.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ControlTheme x:Key="{x:Type GridSplitter}" TargetType="GridSplitter">
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="ZIndex" Value="1" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="MinWidth" Value="9" />
+        <Setter Property="Margin" Value="-4,0" />
+        <Setter Property="PreviewContent">
+            <Template>
+                <Rectangle Fill="{DynamicResource AccentBrush}" />
+            </Template>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Panel Background="{TemplateBinding Background}">
+                    <Border Name="PART_Rule"
+                            Width="1"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Stretch"
+                            Background="{DynamicResource LineBrush}" />
+                    <Border Name="PART_Grip"
+                            Width="5"
+                            Height="24"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            CornerRadius="{StaticResource RadiusXs}"
+                            Background="{DynamicResource SurfaceBrush}"
+                            BorderBrush="{DynamicResource LineStrongBrush}"
+                            BorderThickness="1" />
+                    <Border Name="PART_GripFocus"
+                            Width="13"
+                            Height="32"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            IsVisible="False"
+                            CornerRadius="{StaticResource RadiusXs}"
+                            BorderBrush="{DynamicResource AccentBrush}"
+                            BorderThickness="{DynamicResource FocusRingThickness}" />
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+
+        <Style Selector="^[ResizeDirection=Rows]">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="9" />
+            <Setter Property="Margin" Value="0,-4" />
+        </Style>
+        <Style Selector="^[ResizeDirection=Rows] /template/ Border#PART_Rule">
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="Height" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="^[ResizeDirection=Rows] /template/ Border#PART_Grip">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="5" />
+        </Style>
+        <Style Selector="^[ResizeDirection=Rows] /template/ Border#PART_GripFocus">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="13" />
+        </Style>
+        <Style Selector="^:focus-visible /template/ Border#PART_GripFocus">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+
+        <Style Selector="^:pointerover /template/ Border#PART_Rule, ^:pressed /template/ Border#PART_Rule, ^:focus-visible /template/ Border#PART_Rule">
+            <Setter Property="Width" Value="2" />
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="^[ResizeDirection=Rows]:pointerover /template/ Border#PART_Rule,
+                         ^[ResizeDirection=Rows]:pressed /template/ Border#PART_Rule,
+                         ^[ResizeDirection=Rows]:focus-visible /template/ Border#PART_Rule">
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="Height" Value="2" />
+        </Style>
+        <Style Selector="^:pointerover /template/ Border#PART_Grip, ^:pressed /template/ Border#PART_Grip">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

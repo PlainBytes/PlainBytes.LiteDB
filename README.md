@@ -61,7 +61,21 @@ How the fork differs from upstream:
 - It's faster and allocates less. Against upstream 5.0.21 on .NET 10, `FindById` takes about 0.53x the time and 0.43x the allocation, BSON serialization and deserialization take 0.75x to 0.83x the time, and a bulk insert takes 0.75x to 0.83x the time with 0.48x the allocation. The [benchmark baseline](PlainBytes.LiteDB.Benchmarks/baseline/README.md) has the full comparison and how to run it.
 - Behaviour is checked against upstream 5.0.21 by a differential [parity test suite](PlainBytes.LiteDB.Parity/README.md). Every scenario runs on both libraries and must give the same results, errors and data files. The intended differences, such as bug fixes, are listed in [KnownDivergences.cs](PlainBytes.LiteDB.Parity/Tests/Infrastructure/KnownDivergences.cs).
 
+## Studio
+
+LiteDB Studio is our own desktop app for this fork, for Windows, Linux and macOS. It opens LiteDB files so you can run SQL, browse and edit documents, manage indexes and stored files, and import and export JSON and CSV. It is not the LiteDB Studio that upstream LiteDB lists.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/studio/sql-editor-dark.png">
+  <img alt="LiteDB Studio with shop.db open in the sidebar, a SQL tab that selects active customers by name, and the matching documents in a grid below the editor." src="docs/img/studio/sql-editor-light.png">
+</picture>
+
+Releases include a self-contained zip for Windows, Linux and macOS on Apple silicon. See [LiteDB Studio](docs/studio.md) to download, run and use it.
+
 ## Docs
+
+- [Overview](docs/index.md)
+- [LiteDB Studio](docs/studio.md)
 
 Upstream's documentation still describes most of the API: see the [LiteDB documentation](https://www.litedb.org/docs/). Use the `PlainBytes.LiteDB` namespace where its examples use `LiteDB`.
 

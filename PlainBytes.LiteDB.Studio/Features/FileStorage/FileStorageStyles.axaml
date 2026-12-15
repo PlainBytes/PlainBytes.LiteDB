@@ -1,0 +1,66 @@
+<!--
+    The file storage tab and dialog. Included from their own Styles, so these selectors reach only
+    them. Spacing uses DynamicResource, since the Space tokens and the Thickness keys live in the
+    application's resources.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- A label, its input and its hints. -->
+    <Style Selector="StackPanel.field">
+        <Setter Property="Spacing" Value="{DynamicResource Space1}" />
+    </Style>
+
+    <Style Selector="TextBlock.hint">
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- The storages found: a list with a 1px line edge. Hover and selection are the general list item rules. -->
+    <Style Selector="ListBox.storages">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="MaxHeight" Value="200" />
+    </Style>
+    <Style Selector="ListBox.storages > ListBoxItem">
+        <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
+    </Style>
+
+    <!-- The transfer status under the file list: a surface strip with a 1px line edge above. -->
+    <Style Selector="Border.status">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="{DynamicResource ToolbarPadding}" />
+    </Style>
+
+    <!-- The preview pane: the file's name, then its text or image, with any note under it. -->
+    <Style Selector="TextBlock.preview-name">
+        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.preview-note">
+        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="SelectableTextBlock.preview-text">
+        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+    </Style>
+    <Style Selector="Image.preview-image">
+        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+
+    <!-- The metadata editor: a mono box tall enough for a small document. -->
+    <Style Selector="TextBox.metadata">
+        <Setter Property="Height" Value="240" />
+    </Style>
+
+    <!-- The numbers of the progress: app-mono type, as data values. -->
+    <Style Selector="Run.mono">
+        <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
+        <Setter Property="FontSize" Value="{DynamicResource TypeAppMonoSize}" />
+        <Setter Property="FontWeight" Value="{DynamicResource TypeAppMonoWeight}" />
+    </Style>
+</Styles>

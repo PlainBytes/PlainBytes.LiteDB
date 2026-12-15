@@ -1,0 +1,105 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:browser="using:PlainBytes.LiteDB.Studio.Features.CollectionBrowser"
+             x:Class="PlainBytes.LiteDB.Studio.Features.CollectionBrowser.CollectionBrowserView"
+             x:DataType="browser:CollectionBrowserViewModel">
+    <!--
+        A Documents/Indexes switch, and a query bar over the results while documents show. Enter in
+        the filter or sort box applies them. Indexes shows the collection's IndexListView instead.
+        The results' ToolbarContent is the view model itself; the data template below draws it as
+        the insert, edit and delete buttons and the pager. A double-click or F2 on a row edits it too.
+        It takes precedence over the app's view locator because it sits closer to the toolbar.
+    -->
+    <UserControl.Styles>
+        <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/CollectionBrowser/CollectionBrowserStyles.axaml" />
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="browser:CollectionBrowserViewModel" x:DataType="browser:CollectionBrowserViewModel">
+            <!-- The pager moves under the edit buttons when the toolbar is too narrow for both. -->
+            <WrapPanel x:Name="ToolbarButtons" LineSpacing="{StaticResource Space2}">
+                <StackPanel x:Name="EditButtons" Classes="browser-edit">
+                    <Button x:Name="InsertButton" Content="Insert" Command="{Binding InsertCommand}" />
+                    <Button x:Name="EditButton" Content="Edit" Command="{Binding EditCommand}" />
+                    <Button x:Name="DeleteButton" Content="Delete" Command="{Binding DeleteCommand}" />
+                </StackPanel>
+                <StackPanel x:Name="Pager" Classes="browser-pager">
+                    <Button x:Name="PreviousButton" Content="Previous" Command="{Binding PreviousCommand}" />
+                    <Button x:Name="NextButton" Content="Next" Command="{Binding NextCommand}" />
+                    <TextBlock Classes="muted" Text="Page size" />
+                    <ComboBox x:Name="PageSizeBox"
+                              Classes="browser-page-size"
+                              ItemsSource="{x:Static browser:CollectionBrowserViewModel.PageSizes}"
+                              SelectedItem="{Binding PageSize}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:Int32">
+                                <TextBlock Classes="mono" Text="{Binding}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button x:Name="RefreshButton" Content="Refresh" Command="{Binding RefreshCommand}" />
+                </StackPanel>
+            </WrapPanel>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <DockPanel>
+        <Border x:Name="BrowserToolbar" Classes="toolbar" DockPanel.Dock="Top">
+            <!--
+                The switch, the filter, the sort and the order buttons share one row when they fit;
+                else the switch keeps the first row and the rest share the second; else each takes
+                a row of its own. The panel picks from the parts' own widths.
+            -->
+            <browser:BrowserToolbarPanel x:Name="ToolbarPanel"
+                                         ColumnSpacing="{StaticResource Space3}"
+                                         RowSpacing="{StaticResource Space2}">
+                <StackPanel x:Name="ViewSwitch" Classes="browser-view-switch">
+                    <RadioButton x:Name="DocumentsButton"
+                                 Classes="segment"
+                                 Content="Documents"
+                                 IsChecked="{Binding IsDocumentsShown}" />
+                    <RadioButton x:Name="IndexesButton"
+                                 Classes="segment"
+                                 Content="Indexes"
+                                 IsChecked="{Binding IsIndexesShown}" />
+                </StackPanel>
+                <TextBox x:Name="FilterBox"
+                         Classes="code browser-expression"
+                         PlaceholderText="Filter: $.age &gt; 30"
+                         Text="{Binding FilterText}"
+                         IsVisible="{Binding IsDocumentsShown}" />
+                <TextBox x:Name="SortBox"
+                         Classes="code browser-expression"
+                         PlaceholderText="Sort: $.name"
+                         Text="{Binding SortText}"
+                         IsVisible="{Binding IsDocumentsShown}" />
+                <StackPanel x:Name="OrderButtons"
+                            Classes="browser-order"
+                            Orientation="Horizontal"
+                            IsVisible="{Binding IsDocumentsShown}">
+                    <RadioButton x:Name="AscendingButton"
+                                 Classes="segment"
+                                 Content="Ascending"
+                                 IsChecked="{Binding IsAscending}" />
+                    <RadioButton x:Name="DescendingButton"
+                                 Classes="segment"
+                                 Content="Descending"
+                                 IsChecked="{Binding IsDescending}" />
+                </StackPanel>
+            </browser:BrowserToolbarPanel>
+        </Border>
+        <Panel>
+            <DockPanel x:Name="DocumentsPanel" IsVisible="{Binding IsDocumentsShown}">
+                <TextBlock x:Name="ErrorText"
+                           DockPanel.Dock="Top"
+                           Classes="error browser-error"
+                           Text="{Binding Error}"
+                           IsVisible="{Binding HasError}" />
+                <ContentControl x:Name="Results" Content="{Binding Results}" />
+            </DockPanel>
+            <Panel x:Name="IndexesPanel" IsVisible="{Binding IsIndexesShown}">
+                <browser:IndexListView x:Name="IndexList" DataContext="{Binding Indexes}" />
+            </Panel>
+        </Panel>
+    </DockPanel>
+</UserControl>

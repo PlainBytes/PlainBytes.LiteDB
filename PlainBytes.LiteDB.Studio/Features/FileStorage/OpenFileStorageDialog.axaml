@@ -1,0 +1,75 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:fs="using:PlainBytes.LiteDB.Studio.Features.FileStorage"
+        x:Class="PlainBytes.LiteDB.Studio.Features.FileStorage.OpenFileStorageDialog"
+        x:DataType="fs:OpenFileStorageViewModel"
+        Title="Open file storage"
+        Icon="/Assets/app-icon.png"
+        Width="480"
+        SizeToContent="Height"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+    <Window.Styles>
+        <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/FileStorage/FileStorageStyles.axaml" />
+    </Window.Styles>
+
+    <Border Classes="dialog">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}">
+                <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+                <Button x:Name="OpenButton"
+                        Classes="primary"
+                        Content="Open file storage"
+                        Command="{Binding OpenCommand}"
+                        IsDefault="True" />
+            </StackPanel>
+
+            <StackPanel Spacing="{DynamicResource Space4}" Margin="{DynamicResource DialogSectionMargin}">
+                <StackPanel Classes="field">
+                    <TextBlock Classes="label" Text="File storages" />
+                    <TextBlock x:Name="LoadingText"
+                               Classes="hint"
+                               Text="{x:Static fs:OpenFileStorageViewModel.LoadingText}"
+                               IsVisible="{Binding IsLoading}" />
+                    <TextBlock x:Name="LoadErrorText"
+                               Classes="error"
+                               Text="{Binding LoadError}"
+                               IsVisible="{Binding HasLoadError}" />
+                    <TextBlock x:Name="NoStoragesText"
+                               Classes="hint"
+                               Text="This database has no file storage yet. Enter a prefix to open a new one; it is saved with the first upload."
+                               IsVisible="{Binding HasNoStorages}" />
+                    <ListBox x:Name="StorageList"
+                             Classes="storages"
+                             ItemsSource="{Binding Storages}"
+                             SelectedItem="{Binding SelectedStorage}"
+                             IsVisible="{Binding !!Storages.Count}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="fs:FileStorageName">
+                                <StackPanel>
+                                    <TextBlock Classes="mono" Text="{Binding Files}" />
+                                    <TextBlock Classes="mono muted" Text="{Binding Chunks}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+
+                <StackPanel Classes="field">
+                    <TextBlock Classes="label" Text="Prefix" />
+                    <TextBox x:Name="PrefixBox" Classes="code" Text="{Binding Prefix}" />
+                    <TextBlock Classes="hint" Text="Leave it empty for the default storage. Letters, digits, _ and $." />
+                    <TextBlock x:Name="PrefixErrorText"
+                               Classes="error"
+                               Text="{Binding PrefixError}"
+                               IsVisible="{Binding HasPrefixError}" />
+                    <TextBlock x:Name="CollectionsText"
+                               Classes="mono"
+                               Text="{Binding CollectionsText}"
+                               IsVisible="{Binding !HasPrefixError}" />
+                </StackPanel>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+</Window>
