@@ -6,16 +6,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- A label, its input and its hints. -->
-    <Style Selector="StackPanel.field">
-        <Setter Property="Spacing" Value="{DynamicResource Space1}" />
-    </Style>
-
-    <Style Selector="TextBlock.hint">
-        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-
     <!-- The storages found: a list with a 1px line edge. -->
     <Style Selector="ListBox.storages">
         <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />

@@ -17,22 +17,21 @@
 
     <Border Classes="dialog">
         <StackPanel Classes="browser-dialog-footer">
-            <StackPanel Classes="browser-field">
-                <TextBlock Text="Index name" />
+            <StackPanel Classes="field">
+                <Label>Index name</Label>
                 <TextBox x:Name="NameBox" Text="{Binding Name}" PlaceholderText="Such as name_idx" />
+                <TextBlock x:Name="NameErrorText" Classes="error" Text="{Binding NameError}" />
             </StackPanel>
-            <StackPanel Classes="browser-field">
-                <TextBlock Text="Expression" />
+            <StackPanel Classes="field">
+                <Label>Expression</Label>
                 <TextBox x:Name="ExpressionBox"
                          Classes="mono"
                          Text="{Binding Expression}"
                          PlaceholderText="Such as $.name or LOWER($.email)" />
+                <TextBlock x:Name="ExpressionErrorText" Classes="error" Text="{Binding ExpressionError}" />
             </StackPanel>
             <CheckBox x:Name="UniqueBox" Content="Refuse duplicate values" IsChecked="{Binding IsUnique}" />
-            <TextBlock x:Name="ErrorText"
-                       Classes="error"
-                       Text="{Binding Error}"
-                       IsVisible="{Binding HasError}" />
+            <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding GeneralError}" />
             <StackPanel Classes="browser-dialog-buttons">
                 <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
                 <Button x:Name="SaveButton"

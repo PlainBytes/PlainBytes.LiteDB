@@ -112,11 +112,13 @@
                               Content="History"
                               IsChecked="{Binding History.IsOpen}"
                               IsVisible="{Binding History.IsAvailable}" />
-                    <TextBlock Classes="label muted"
-                               DockPanel.Dock="Left"
-                               VerticalAlignment="Center"
-                               Margin="{DynamicResource ToolbarItemMargin}"
-                               Text="Parameters" />
+                    <Label DockPanel.Dock="Left"
+                           VerticalAlignment="Center"
+                           Margin="{DynamicResource ToolbarItemMargin}"
+                           Padding="0"
+                           Target="{Binding #ParametersBox}">
+                        <TextBlock Classes="label muted" Text="Parameters" />
+                    </Label>
                     <TextBox x:Name="ParametersBox"
                              Classes="mono"
                              AutomationProperties.Name="Parameters"

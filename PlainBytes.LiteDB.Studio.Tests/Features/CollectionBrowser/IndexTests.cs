@@ -354,7 +354,7 @@ public sealed class IndexTests : IDisposable
             await dialogModel.SaveCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
 
-            var error = Find<TextBlock>(dialog, "ErrorText");
+            var error = Find<TextBlock>(dialog, "ExpressionErrorText");
             error.IsEffectivelyVisible.Should().BeTrue();
             error.Text.Should().StartWith("The expression is not valid. ");
             error.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("SignalFailBrush")!).Color);

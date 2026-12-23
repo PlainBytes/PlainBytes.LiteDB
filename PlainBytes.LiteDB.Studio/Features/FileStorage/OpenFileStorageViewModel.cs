@@ -41,10 +41,8 @@ public sealed partial class OpenFileStorageViewModel : ObservableObject
 
     /// <summary>Why the storages could not be listed, in words, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasLoadError), nameof(HasNoStorages))]
+    [NotifyPropertyChangedFor(nameof(HasNoStorages))]
     public partial string? LoadError { get; private set; }
-
-    public bool HasLoadError => LoadError is not null;
 
     /// <summary>Whether the database was searched and has no storage.</summary>
     public bool HasNoStorages => !IsLoading && LoadError is null && Storages.Count == 0;

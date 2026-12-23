@@ -14,25 +14,27 @@
 
     <DockPanel>
         <Border Classes="toolbar" DockPanel.Dock="Top" IsVisible="{Binding HasParameterField}">
-            <Grid x:Name="ParameterBar" Classes="system-parameter" ColumnDefinitions="Auto,*,Auto">
-                <TextBlock Grid.Column="0" Classes="label" Text="{Binding ParameterLabel}" />
-                <TextBox x:Name="ParameterBox"
-                         Grid.Column="1"
-                         Classes="mono"
-                         PlaceholderText="{Binding ParameterPlaceholder}"
-                         Text="{Binding ParameterText}" />
-                <Button x:Name="LoadButton"
-                        Grid.Column="2"
-                        Classes="primary"
-                        Content="Load documents"
-                        Command="{Binding LoadCommand}" />
-            </Grid>
+            <StackPanel x:Name="ParameterBar" Classes="field">
+                <Label Content="{Binding ParameterLabel}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space2}">
+                    <TextBox x:Name="ParameterBox"
+                             Classes="mono"
+                             PlaceholderText="{Binding ParameterPlaceholder}"
+                             Text="{Binding ParameterText}" />
+                    <Button x:Name="LoadButton"
+                            Grid.Column="1"
+                            Classes="primary"
+                            Content="Load documents"
+                            Command="{Binding LoadCommand}" />
+                </Grid>
+                <!-- Its own IsVisible keeps the rule readable beside an error. -->
+                <TextBlock x:Name="ParameterHintText"
+                           Classes="hint"
+                           Text="{Binding ParameterHint}"
+                           IsVisible="{Binding HasParameterHint}" />
+                <TextBlock x:Name="ParameterErrorText" Classes="error" Text="{Binding ParameterError}" />
+            </StackPanel>
         </Border>
-        <TextBlock x:Name="ParameterHintText"
-                   DockPanel.Dock="Top"
-                   Classes="muted system-prompt"
-                   Text="{Binding ParameterHint}"
-                   IsVisible="{Binding HasParameterHint}" />
         <TextBlock x:Name="PromptText"
                    DockPanel.Dock="Top"
                    Classes="muted system-prompt"
@@ -41,8 +43,7 @@
         <TextBlock x:Name="ErrorText"
                    DockPanel.Dock="Top"
                    Classes="error system-error"
-                   Text="{Binding Error}"
-                   IsVisible="{Binding HasError}" />
+                   Text="{Binding GeneralError}" />
         <ContentControl x:Name="Results" Content="{Binding Results}" IsVisible="{Binding !ShowsPrompt}" />
     </DockPanel>
 </UserControl>

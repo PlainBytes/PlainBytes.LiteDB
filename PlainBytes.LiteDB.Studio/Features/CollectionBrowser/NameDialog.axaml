@@ -17,14 +17,11 @@
 
     <Border Classes="dialog">
         <StackPanel Classes="browser-dialog-footer">
-            <StackPanel Classes="browser-field">
-                <TextBlock Text="Collection name" />
+            <StackPanel Classes="field">
+                <Label>Collection name</Label>
                 <TextBox x:Name="NameBox" Text="{Binding Name}" />
+                <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding Error}" />
             </StackPanel>
-            <TextBlock x:Name="ErrorText"
-                       Classes="error"
-                       Text="{Binding Error}"
-                       IsVisible="{Binding HasError}" />
             <StackPanel Classes="browser-dialog-buttons">
                 <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
                 <Button x:Name="SaveButton"

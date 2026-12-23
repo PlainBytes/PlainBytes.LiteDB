@@ -27,9 +27,12 @@
                 <StackPanel x:Name="Pager" Classes="browser-pager">
                     <Button x:Name="PreviousButton" Content="Previous" Command="{Binding PreviousCommand}" />
                     <Button x:Name="NextButton" Content="Next" Command="{Binding NextCommand}" />
-                    <TextBlock Classes="muted" Text="Page size" />
+                    <Label Padding="0" Target="{Binding #PageSizeBox}">
+                        <TextBlock Classes="muted" Text="Page size" />
+                    </Label>
                     <ComboBox x:Name="PageSizeBox"
                               Classes="browser-page-size"
+                              AutomationProperties.Name="Page size"
                               ItemsSource="{x:Static browser:CollectionBrowserViewModel.PageSizes}"
                               SelectedItem="{Binding PageSize}">
                         <ComboBox.ItemTemplate>
@@ -60,11 +63,13 @@
                 </controls:SegmentedSwitch>
                 <TextBox x:Name="FilterBox"
                          Classes="mono browser-expression"
+                         AutomationProperties.Name="Filter"
                          PlaceholderText="Filter: $.age &gt; 30"
                          Text="{Binding FilterText}"
                          IsVisible="{Binding IsDocumentsShown}" />
                 <TextBox x:Name="SortBox"
                          Classes="mono browser-expression"
+                         AutomationProperties.Name="Sort"
                          PlaceholderText="Sort: $.name"
                          Text="{Binding SortText}"
                          IsVisible="{Binding IsDocumentsShown}" />

@@ -6,15 +6,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- The parameter bar: label, field and Load in a row. The field takes the room left. -->
-    <Style Selector="Grid.system-parameter > :is(Control)">
-        <Setter Property="Margin" Value="{DynamicResource ToolbarItemMargin}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Grid.system-parameter > Button">
-        <Setter Property="Margin" Value="0" />
-    </Style>
-
     <Style Selector="TextBlock.system-prompt, TextBlock.system-error">
         <Setter Property="Margin" Value="{DynamicResource ToolbarPadding}" />
         <Setter Property="TextWrapping" Value="Wrap" />

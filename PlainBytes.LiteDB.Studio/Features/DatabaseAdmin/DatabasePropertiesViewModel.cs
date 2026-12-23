@@ -129,19 +129,34 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
     /// <summary>Whether the values can be edited: read, not read-only, and not busy.</summary>
     public bool CanEdit => Loaded is not null && !IsReadOnly && !IsBusy;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Error), nameof(UserVersionError), nameof(TimeoutError), nameof(LimitSizeError), nameof(CheckpointError), nameof(GeneralError))]
+    private partial FormError? Problem { get; set; }
+
     /// <summary>Why the last read, save or checkpoint failed, in words, or null.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    public partial string? Error { get; private set; }
+    public string? Error => Problem?.Message;
 
-    public bool HasError => Error is not null;
+    public string? UserVersionError => Problem.At(nameof(UserVersionText));
 
-    /// <summary>What the last save or checkpoint did, in words, or null.</summary>
+    public string? TimeoutError => Problem.At(nameof(TimeoutText));
+
+    public string? LimitSizeError => Problem.At(nameof(LimitSizeText));
+
+    public string? CheckpointError => Problem.At(nameof(CheckpointText));
+
+    /// <summary>The error when it is about the whole form, or null.</summary>
+    public string? GeneralError => Problem.At(null);
+
+    /// <summary>What the last save or checkpoint did, in words, or null. An edit after it clears it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    [NotifyPropertyChangedFor(nameof(DoneText), nameof(PlainStatus))]
     public partial string? Status { get; private set; }
 
-    public bool HasStatus => Status is not null;
+    /// <summary>The status when it is a result worth confirming, or null.</summary>
+    public string? DoneText => Status is SavedText or CheckpointDoneText ? Status : null;
+
+    /// <summary>Any other status, such as that the properties are being read, or null.</summary>
+    public string? PlainStatus => DoneText is null ? Status : null;
 
     /// <summary>Whether a field differs from the value read, or holds a value that is not valid.</summary>
     public bool HasUnsavedEdits => Loaded is not null && ReadChanges() is var (changes, error) && (changes.Count > 0 || error is not null);
@@ -164,13 +179,13 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
         try
         {
             Show(await Database.Worker.RunAsync(DatabasePragmas.Read));
-            Error = null;
+            Problem = null;
             Status = null;
         }
         catch (Exception ex)
         {
             Status = null;
-            Error = $"The properties could not be read. {ex.Message}";
+            Problem = new FormError($"The properties could not be read. {ex.Message}");
         }
         finally
         {
@@ -182,7 +197,7 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
     /// The pragmas whose typed value differs from the one read, in the order they are applied, or
     /// why a typed value is not valid, in words.
     /// </summary>
-    public (IReadOnlyList<KeyValuePair<string, BsonValue>> Changes, string? Error) ReadChanges()
+    public (IReadOnlyList<KeyValuePair<string, BsonValue>> Changes, FormError? Error) ReadChanges()
     {
         var changes = new List<KeyValuePair<string, BsonValue>>();
         if (Loaded is not { } loaded)
@@ -192,23 +207,23 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
 
         if (!TryParse(UserVersionText, out int userVersion))
         {
-            return (changes, UserVersionMessage);
+            return (changes, new FormError(UserVersionMessage, nameof(UserVersionText)));
         }
 
         if (!TryParse(TimeoutText, out int timeout) || timeout <= 0)
         {
-            return (changes, TimeoutMessage);
+            return (changes, new FormError(TimeoutMessage, nameof(TimeoutText)));
         }
 
         long limitSize = long.MaxValue;
         if (!string.IsNullOrWhiteSpace(LimitSizeText) && (!TryParse(LimitSizeText, out limitSize) || limitSize < MinimumLimitSize))
         {
-            return (changes, LimitSizeMessage);
+            return (changes, new FormError(LimitSizeMessage, nameof(LimitSizeText)));
         }
 
         if (!TryParse(CheckpointText, out int checkpoint) || checkpoint < 0)
         {
-            return (changes, CheckpointMessage);
+            return (changes, new FormError(CheckpointMessage, nameof(CheckpointText)));
         }
 
         if (userVersion != loaded.UserVersion)
@@ -246,7 +261,9 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
     {
         var (changes, invalid) = ReadChanges();
         Status = null;
-        Error = invalid;
+        // Cleared first, so a second try with the same mistake brings its field into view again.
+        Problem = null;
+        Problem = invalid;
         if (invalid is not null)
         {
             return;
@@ -296,7 +313,7 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
             if (refusal is not null)
             {
                 // Nothing changed: the edits stay to correct.
-                Error = refusal;
+                Problem = new FormError(refusal, nameof(LimitSizeText));
                 return;
             }
 
@@ -309,13 +326,13 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
 
             // Only the saved fields show what the file holds; the other edits stay to try again.
             ShowOnly(read, saved);
-            Error = saved.Count == 0
+            Problem = new FormError(saved.Count == 0
                 ? $"The changes could not be saved. {failure.Message}"
-                : $"Some changes could not be saved. {failure.Message} Saved: {string.Join(", ", saved.Select(Describe))}.";
+                : $"Some changes could not be saved. {failure.Message} Saved: {string.Join(", ", saved.Select(Describe))}.");
         }
         catch (Exception ex)
         {
-            Error = $"The changes could not be saved. {ex.Message}";
+            Problem = new FormError($"The changes could not be saved. {ex.Message}");
         }
         finally
         {
@@ -331,7 +348,7 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
             Show(loaded);
         }
 
-        Error = null;
+        Problem = null;
         Status = null;
     }
 
@@ -339,7 +356,7 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
     private async Task CheckpointAsync()
     {
         Status = null;
-        Error = null;
+        Problem = null;
         IsBusy = true;
         try
         {
@@ -348,11 +365,30 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
         }
         catch (Exception ex)
         {
-            Error = DescribeCheckpointFailure(ex);
+            Problem = new FormError(DescribeCheckpointFailure(ex));
         }
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    partial void OnUserVersionTextChanged(string value) => ClearStatus();
+
+    partial void OnTimeoutTextChanged(string value) => ClearStatus();
+
+    partial void OnLimitSizeTextChanged(string value) => ClearStatus();
+
+    partial void OnUtcDateChanged(bool value) => ClearStatus();
+
+    partial void OnCheckpointTextChanged(string value) => ClearStatus();
+
+    /// <summary>Clears the status on an edit. While busy, the values change because they are read.</summary>
+    private void ClearStatus()
+    {
+        if (!IsBusy)
+        {
+            Status = null;
         }
     }
 

@@ -108,7 +108,7 @@ public sealed class RebuildDialogTests : IAsyncLifetime
             await viewModel.RebuildCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
 
-            var error = Find<TextBlock>(dialog, "ErrorText");
+            var error = Find<TextBlock>(dialog, "ConfirmPasswordErrorText");
             error.IsEffectivelyVisible.Should().BeTrue();
             error.Text.Should().Be(RebuildViewModel.PasswordMismatchMessage);
             error.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("SignalFailBrush")!).Color);

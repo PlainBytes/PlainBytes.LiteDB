@@ -37,7 +37,7 @@
         <Setter Property="Margin" Value="{DynamicResource ToolbarPadding}" />
     </Style>
 
-    <!-- Dialogs: the editor fills the dialog; the message, error and buttons sit below it. -->
+    <!-- Dialogs: the editor fills the dialog; the message and buttons sit below it. -->
     <Style Selector="TextBox.browser-json">
         <Setter Property="AcceptsReturn" Value="True" />
         <Setter Property="AcceptsTab" Value="True" />
@@ -45,12 +45,6 @@
         <Setter Property="VerticalContentAlignment" Value="Top" />
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
         <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
-        <Setter Property="Margin" Value="{DynamicResource DialogSectionMargin}" />
-    </Style>
-    <Style Selector="TextBlock.browser-hint">
-        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="Margin" Value="{DynamicResource DialogSectionMargin}" />
     </Style>
     <Style Selector="TextBlock.browser-message">
         <Setter Property="TextWrapping" Value="Wrap" />
@@ -58,9 +52,6 @@
     </Style>
     <Style Selector="StackPanel.browser-dialog-footer">
         <Setter Property="Spacing" Value="{StaticResource Space3}" />
-    </Style>
-    <Style Selector="StackPanel.browser-field">
-        <Setter Property="Spacing" Value="{StaticResource Space1}" />
     </Style>
     <Style Selector="StackPanel.browser-dialog-buttons">
         <Setter Property="Orientation" Value="Horizontal" />

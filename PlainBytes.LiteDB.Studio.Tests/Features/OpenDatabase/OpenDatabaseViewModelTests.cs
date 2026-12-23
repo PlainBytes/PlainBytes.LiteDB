@@ -283,7 +283,7 @@ public sealed class OpenDatabaseViewModelTests : IDisposable
         var viewModel = Create();
 
         viewModel.OpenCommand.CanExecute(null).Should().BeFalse();
-        viewModel.HasError.Should().BeFalse();
+        viewModel.ErrorMessage.Should().BeNull();
     }
 
     [Fact]
@@ -297,7 +297,7 @@ public sealed class OpenDatabaseViewModelTests : IDisposable
         viewModel.InitialSizeText = "64";
 
         viewModel.OpenCommand.CanExecute(null).Should().BeTrue();
-        viewModel.HasError.Should().BeFalse();
+        viewModel.ErrorMessage.Should().BeNull();
     }
 
     [Fact]
@@ -347,7 +347,7 @@ public sealed class OpenDatabaseViewModelTests : IDisposable
         await viewModel.OpenCommand.ExecuteAsync(null);
 
         viewModel.ErrorMessage.Should().Be("The password is wrong.");
-        viewModel.HasError.Should().BeTrue();
+        viewModel.ErrorMessage.Should().NotBeNull();
         viewModel.Result.Should().BeNull();
         viewModel.IsBusy.Should().BeFalse();
         closed.Should().Be(0);
@@ -356,7 +356,7 @@ public sealed class OpenDatabaseViewModelTests : IDisposable
 
         viewModel.Password = "right";
 
-        viewModel.HasError.Should().BeFalse();
+        viewModel.ErrorMessage.Should().BeNull();
     }
 
     [Fact]
@@ -392,7 +392,7 @@ public sealed class OpenDatabaseViewModelTests : IDisposable
         viewModel.Result.Should().NotBeNull();
         viewModel.Result!.Password.Should().BeNull();
         viewModel.Password.Should().BeNull();
-        viewModel.HasError.Should().BeFalse();
+        viewModel.ErrorMessage.Should().BeNull();
         File.ReadAllText(_recentFiles.Path).Should().NotContain("right");
     }
 
@@ -517,7 +517,7 @@ public sealed class OpenDatabaseViewModelTests : IDisposable
     {
         var (options, error) = viewModel.Validate();
         error.Should().BeNull();
-        viewModel.HasError.Should().BeFalse();
+        viewModel.ErrorMessage.Should().BeNull();
         viewModel.OpenCommand.CanExecute(null).Should().BeTrue();
         return options!;
     }
@@ -525,7 +525,7 @@ public sealed class OpenDatabaseViewModelTests : IDisposable
     private static void ShouldBeInvalid(OpenDatabaseViewModel viewModel, string reason)
     {
         viewModel.OpenCommand.CanExecute(null).Should().BeFalse();
-        viewModel.HasError.Should().BeTrue();
+        viewModel.ErrorMessage.Should().NotBeNull();
         viewModel.ErrorMessage.Should().Contain(reason);
         viewModel.ErrorMessage.Should().NotContain("!");
         viewModel.Validate().Options.Should().BeNull();

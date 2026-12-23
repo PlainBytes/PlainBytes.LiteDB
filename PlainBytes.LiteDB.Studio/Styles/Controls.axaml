@@ -1,6 +1,6 @@
 <!--
     The Studio's own styles on top of PlainBytesTheme, which gives the controls their look: the app
-    type scale, toolbars and banners, rows with two lines, and the data grid,
+    type scale, toolbars, rows with two lines, and the data grid,
     which the theme leaves to Fluent. They follow the PlainBytes app guide
     (PlainBytes.Ui, rules/apps.md). Colours come from the theme's tokens as dynamic resources, so
     they follow the OS theme. Paddings and margins use the Thickness resources that
@@ -51,7 +51,7 @@
 
     <!--
         The app type scale: title (app-title) once per view, heading and subheading (app-heading)
-        for panels and dialogs, body (app-body), label (app-label) for field labels, caption
+        for panels and dialogs, body (app-body), label (app-label) for headings over a list or a choice, caption
         (app-caption) for meta under a name, and code and mono (app-mono) for paths, ids, numbers
         and code. Nothing smaller than 12px.
     -->
@@ -125,18 +125,15 @@
         <Setter Property="ClipToBounds" Value="False" />
     </Style>
 
-    <!-- An error: signal-fail, always in words. -->
-    <Style Selector="TextBlock.error">
-        <Setter Property="Foreground" Value="{DynamicResource SignalFailBrush}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
+    <!-- The text box inside takes the focus, so a screen reader needs the name and the help text that a field gives the box around it. -->
+    <Style Selector="AutoCompleteBox /template/ TextBox#PART_TextBox">
+        <Setter Property="AutomationProperties.LabeledBy" Value="{Binding (AutomationProperties.LabeledBy), RelativeSource={RelativeSource TemplatedParent}}" />
+        <Setter Property="AutomationProperties.HelpText" Value="{Binding (AutomationProperties.HelpText), RelativeSource={RelativeSource TemplatedParent}}" />
     </Style>
 
-    <!-- A banner across the window, such as the error banner: a surface panel with a 1px line edge below. -->
-    <Style Selector="Border.banner">
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
-        <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="Padding" Value="{DynamicResource BannerPadding}" />
+    <!-- The error edge that a field gives its other inputs. -->
+    <Style Selector="AutoCompleteBox:error /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource SignalFailBrush}" />
     </Style>
 
     <!-- A dialog: a surface panel with a 1px line edge and no shadow. -->

@@ -6,20 +6,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- A label, its input and its hints. -->
-    <Style Selector="StackPanel.field">
-        <Setter Property="Spacing" Value="{DynamicResource Space1}" />
-    </Style>
-
-    <Style Selector="TextBlock.hint">
-        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-
-    <!-- The choices of a field, one under the other, and the inputs one of them needs under it. -->
-    <Style Selector="StackPanel.choices">
-        <Setter Property="Spacing" Value="{DynamicResource Space1}" />
-    </Style>
+    <!-- The inputs that one of a group's choices needs, under it. -->
     <Style Selector="StackPanel.choice-detail">
         <Setter Property="Spacing" Value="{DynamicResource Space2}" />
     </Style>
@@ -33,10 +20,6 @@
     <!-- A partial success, such as a file rebuilt but opened with its old settings: plain ink, neither signal. -->
     <Style Selector="TextBlock.notice">
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-
-    <Style Selector="TextBlock.error">
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 

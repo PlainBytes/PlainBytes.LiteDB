@@ -32,8 +32,7 @@
                            IsVisible="{Binding HasResultText}" />
                 <TextBlock x:Name="ErrorText"
                            Classes="error"
-                           Text="{Binding Error}"
-                           IsVisible="{Binding HasError}" />
+                           Text="{Binding GeneralError}" />
                 <StackPanel Classes="dialog-buttons">
                     <Button x:Name="CancelButton" Content="{Binding CloseText}" Command="{Binding CloseCommand}" IsCancel="True" />
                     <Button x:Name="ExportButton"
@@ -46,7 +45,7 @@
 
             <StackPanel Spacing="{DynamicResource Space4}" Margin="{DynamicResource DialogSectionMargin}" IsEnabled="{Binding CanEdit}">
                 <StackPanel x:Name="QueryFields" Classes="field" IsVisible="{Binding IsQuery}">
-                    <TextBlock Classes="label" Text="Query" />
+                    <Label>Query</Label>
                     <TextBox x:Name="SqlBox"
                              Classes="mono"
                              AcceptsReturn="True"
@@ -54,27 +53,31 @@
                              MinHeight="96"
                              PlaceholderText="SELECT $ FROM collection WHERE …"
                              Text="{Binding Sql}" />
-                    <TextBlock Classes="hint" Text="One SELECT. Every document of the result is exported, with no row limit." />
+                    <!-- Its own IsVisible keeps the rule readable beside an error. -->
+                    <TextBlock x:Name="SqlHintText"
+                               Classes="hint"
+                               IsVisible="True"
+                               Text="One SELECT. Every document of the result is exported, with no row limit." />
+                    <TextBlock x:Name="SqlErrorText" Classes="error" Text="{Binding SqlError}" />
                 </StackPanel>
 
-                <StackPanel Classes="field">
-                    <TextBlock Classes="label" Text="Format" />
-                    <StackPanel Classes="choices">
-                        <RadioButton x:Name="JsonRadio" GroupName="Format" Content="JSON" IsChecked="{Binding IsJson}" />
-                        <RadioButton x:Name="CsvRadio" GroupName="Format" Content="CSV" IsChecked="{Binding IsCsv}" />
-                    </StackPanel>
+                <StackPanel Classes="radios">
+                    <Label>Format</Label>
+                    <RadioButton x:Name="JsonRadio" GroupName="Format" Content="JSON" IsChecked="{Binding IsJson}" />
+                    <RadioButton x:Name="CsvRadio" GroupName="Format" Content="CSV" IsChecked="{Binding IsCsv}" />
                     <TextBlock x:Name="CsvLimitsText"
                                Classes="hint"
-                               Text="{x:Static ie:ExportViewModel.CsvLimitsText}"
+                               Text="{Binding FormatHint}"
                                IsVisible="{Binding IsCsv}" />
                 </StackPanel>
 
                 <StackPanel Classes="field">
-                    <TextBlock Classes="label" Text="File" />
+                    <Label>File</Label>
                     <DockPanel>
                         <Button x:Name="BrowseButton"
                                 DockPanel.Dock="Right"
                                 Content="Choose file…"
+                                AutomationProperties.Name="Choose file…"
                                 Margin="{DynamicResource InlineButtonMargin}"
                                 Command="{Binding BrowseCommand}" />
                         <TextBlock x:Name="FileText"
@@ -84,22 +87,27 @@
                                    Text="{Binding FileText}"
                                    ToolTip.Tip="{Binding Filename}" />
                     </DockPanel>
+                    <TextBlock x:Name="FilenameErrorText" Classes="error" Text="{Binding FilenameError}" />
                 </StackPanel>
 
                 <StackPanel Classes="field">
-                    <TextBlock Classes="label" Text="Encoding" />
-                    <ComboBox x:Name="EncodingBox" ItemsSource="{Binding Encodings}" SelectedItem="{Binding Encoding}" MinWidth="200" />
+                    <Label>Encoding</Label>
+                    <ComboBox x:Name="EncodingBox" ItemsSource="{Binding Encodings}" SelectedItem="{Binding Encoding}" />
                 </StackPanel>
 
                 <StackPanel x:Name="JsonFields" Classes="field" IsVisible="{Binding IsJson}">
                     <CheckBox x:Name="PrettyCheck" Content="Indent the documents" IsChecked="{Binding Pretty}" />
                 </StackPanel>
 
-                <StackPanel x:Name="CsvFields" Classes="field" IsVisible="{Binding IsCsv}">
-                    <TextBlock Classes="label" Text="Delimiter" />
-                    <ComboBox x:Name="DelimiterBox" ItemsSource="{x:Static ie:ExportViewModel.Delimiters}" SelectedItem="{Binding Delimiter}" MinWidth="200" />
-                    <CheckBox x:Name="HeaderCheck" Content="Name the fields in the first line" IsChecked="{Binding Header}" />
-                    <TextBlock x:Name="HeaderHint" Classes="hint" Text="{x:Static ie:ExportViewModel.HeaderHintText}" />
+                <StackPanel x:Name="CsvFields" Spacing="{DynamicResource Space4}" IsVisible="{Binding IsCsv}">
+                    <StackPanel Classes="field">
+                        <Label>Delimiter</Label>
+                        <ComboBox x:Name="DelimiterBox" ItemsSource="{x:Static ie:ExportViewModel.Delimiters}" SelectedItem="{Binding Delimiter}" />
+                    </StackPanel>
+                    <StackPanel Classes="field">
+                        <CheckBox x:Name="HeaderCheck" Content="Name the fields in the first line" IsChecked="{Binding Header}" />
+                        <TextBlock x:Name="HeaderHint" Classes="hint" Text="{x:Static ie:ExportViewModel.HeaderHintText}" />
+                    </StackPanel>
                 </StackPanel>
             </StackPanel>
         </DockPanel>

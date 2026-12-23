@@ -1,5 +1,11 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -139,21 +145,67 @@ public class ErrorBannerTests
 
             host.IsVisible.Should().BeTrue();
             var view = window.GetVisualDescendants().OfType<ErrorBannerView>().Single();
-            var border = view.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("banner"));
-            border.BorderThickness.Should().Be(new Avalonia.Thickness(0, 0, 0, 1));
-            border.CornerRadius.Should().Be(new Avalonia.CornerRadius(0));
-            var label = view.FindControl<TextBlock>("Label")!;
-            label.Text.Should().Be("Error");
-            label.Foreground.Should().BeAssignableTo<ISolidColorBrush>()
+            var bar = view.FindControl<HeaderedContentControl>("Bar")!;
+            bar.Classes.Should().Contain(["message", "fail"]);
+            var word = bar.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == "Error");
+            word.Foreground.Should().BeAssignableTo<ISolidColorBrush>()
                 .Which.Color.Should().Be(SignalFail(window));
             view.FindControl<TextBlock>("MessageText")!.Text.Should().Be("The export failed.");
-            var dismiss = view.FindControl<Button>("DismissButton")!;
+
+            // What a screen reader says at once, when the bar appears and when its message changes.
+            AutomationProperties.GetLiveSetting(bar).Should().Be(AutomationLiveSetting.Assertive);
+            var peer = ControlAutomationPeer.CreatePeerForElement(bar);
+            peer.GetName().Should().Be("Error: The export failed.");
+            var said = new List<object?>();
+            peer.PropertyChanged += (_, e) => said.Add(e.NewValue);
+            shell.ShowError("The import failed.");
+            Dispatcher.UIThread.RunJobs();
+            said.Should().Contain("Error: The import failed.");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // Dismiss works from the pointer and from the keyboard, and the next error shows again.
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Dismiss_hides_the_banner_until_the_next_error(bool byKey)
+    {
+        var shell = new MainWindowViewModel([]);
+        var window = new MainWindow { DataContext = shell };
+        window.Show();
+        try
+        {
+            var host = window.FindControl<ContentControl>("ErrorBanner")!;
+            shell.ShowError("The export failed.");
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var dismiss = window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "DismissButton");
             dismiss.Content.Should().Be("Dismiss");
 
-            dismiss.Command!.Execute(null);
-            Dispatcher.UIThread.RunJobs();
+            if (byKey)
+            {
+                dismiss.Focus(NavigationMethod.Tab);
+                window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+                window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            }
+            else
+            {
+                var at = dismiss.TranslatePoint(new Point(dismiss.Bounds.Width / 2, dismiss.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(at, MouseButton.Left);
+                window.MouseUp(at, MouseButton.Left);
+            }
 
+            Dispatcher.UIThread.RunJobs();
+            shell.ErrorBanner.Message.Should().BeNull();
             host.IsVisible.Should().BeFalse();
+
+            shell.ShowError("The export failed.");
+            Dispatcher.UIThread.RunJobs();
+            host.IsEffectivelyVisible.Should().BeTrue();
         }
         finally
         {
@@ -163,7 +215,7 @@ public class ErrorBannerTests
 
     private static Color SignalFail(Window window)
     {
-        Avalonia.Application.Current!.TryGetResource("SignalFailBrush", window.ActualThemeVariant, out var brush).Should().BeTrue();
+        Application.Current!.TryGetResource("SignalFailBrush", window.ActualThemeVariant, out var brush).Should().BeTrue();
         return ((ISolidColorBrush)brush!).Color;
     }
 

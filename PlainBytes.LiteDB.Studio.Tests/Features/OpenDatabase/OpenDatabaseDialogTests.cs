@@ -125,7 +125,7 @@ public sealed class OpenDatabaseDialogTests : IDisposable
             Find<TextBox>(dialog, "InitialSizeBox").Text = "lots";
             dialog.UpdateLayout();
 
-            var error = Find<TextBlock>(dialog, "ErrorText");
+            var error = Find<TextBlock>(dialog, "InitialSizeErrorText");
             error.IsEffectivelyVisible.Should().BeTrue();
             error.Text.Should().Contain("whole number");
             Find<Button>(dialog, "OpenButton").IsEffectivelyEnabled.Should().BeFalse();
@@ -151,7 +151,7 @@ public sealed class OpenDatabaseDialogTests : IDisposable
             dialog.UpdateLayout();
 
             dialog.IsVisible.Should().BeTrue();
-            var error = Find<TextBlock>(dialog, "ErrorText");
+            var error = Find<TextBlock>(dialog, "PasswordErrorText");
             error.IsEffectivelyVisible.Should().BeTrue();
             error.Text.Should().Be("The password is wrong.");
             error.Foreground.Should().BeAssignableTo<ISolidColorBrush>()

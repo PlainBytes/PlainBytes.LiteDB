@@ -36,8 +36,6 @@ public static class SpacingResources
         resources["DialogDividerMargin"] = new Thickness(space6, 0);
         resources["InlineButtonMargin"] = new Thickness(space2, 0, 0, 0);
         resources["IndexCellPadding"] = new Thickness(space3, space1);
-        resources["BannerPadding"] = new Thickness(space4, space2);
-        resources["BannerLabelMargin"] = new Thickness(0, 0, space3, 0);
         resources["OptionMargin"] = new Thickness(0, 0, space4, 0);
         resources["ToolbarPadding"] = new Thickness(space3, space2);
         resources["ToolbarItemMargin"] = new Thickness(0, 0, space3, 0);

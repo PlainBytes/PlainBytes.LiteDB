@@ -127,12 +127,17 @@ public sealed partial class SystemCollectionViewModel : ObservableObject, IDocum
     [NotifyCanExecuteChangedFor(nameof(LoadCommand))]
     public partial bool IsBusy { get; private set; }
 
-    /// <summary>Why the last load failed or was refused, in words, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    public partial string? Error { get; private set; }
+    [NotifyPropertyChangedFor(nameof(Error), nameof(ParameterError), nameof(GeneralError))]
+    private partial FormError? Problem { get; set; }
 
-    public bool HasError => Error is not null;
+    /// <summary>Why the last load failed or was refused, in words, or null.</summary>
+    public string? Error => Problem?.Message;
+
+    public string? ParameterError => Problem.At(nameof(ParameterText));
+
+    /// <summary>The error when it is not about the parameter, or null.</summary>
+    public string? GeneralError => Problem.At(null);
 
     /// <summary>The rows, read-only.</summary>
     public DocumentResultsViewModel Results { get; } = new();
@@ -265,11 +270,11 @@ public sealed partial class SystemCollectionViewModel : ObservableObject, IDocum
 
         if (refusal is not null)
         {
-            Error = refusal;
+            Problem = new FormError(refusal, nameof(ParameterText));
             return;
         }
 
-        Error = null;
+        Problem = null;
         IsBusy = true;
         Results.Caption = LoadingText;
         try
@@ -297,7 +302,7 @@ public sealed partial class SystemCollectionViewModel : ObservableObject, IDocum
         catch (Exception ex)
         {
             Results.Clear();
-            Error = $"{Name} could not be read. {ex.Message}";
+            Problem = new FormError($"{Name} could not be read. {ex.Message}");
         }
         finally
         {

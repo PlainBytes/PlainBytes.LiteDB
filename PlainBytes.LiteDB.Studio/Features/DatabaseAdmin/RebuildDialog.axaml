@@ -33,10 +33,7 @@
                            Classes="notice"
                            Text="{Binding Notice}"
                            IsVisible="{Binding HasNotice}" />
-                <TextBlock x:Name="ErrorText"
-                           Classes="error"
-                           Text="{Binding Error}"
-                           IsVisible="{Binding HasError}" />
+                <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding GeneralError}" />
                 <TextBlock x:Name="BackupText"
                            Classes="hint"
                            Text="{Binding BackupText}"
@@ -54,7 +51,7 @@
 
             <StackPanel Spacing="{DynamicResource Space4}" Margin="{DynamicResource DialogSectionMargin}" IsEnabled="{Binding CanEdit}">
                 <StackPanel Classes="field">
-                    <TextBlock Classes="label" Text="File" />
+                    <Label>File</Label>
                     <TextBlock x:Name="FilenameText" Classes="mono" Text="{Binding Filename}" />
                     <TextBlock x:Name="LoadingText"
                                Classes="hint"
@@ -62,58 +59,69 @@
                                IsVisible="{Binding IsLoading}" />
                 </StackPanel>
 
-                <StackPanel Classes="field">
-                    <TextBlock Classes="label" Text="Password" />
-                    <StackPanel Classes="choices">
-                        <RadioButton x:Name="KeepPasswordRadio"
-                                     GroupName="Password"
-                                     Content="{Binding KeepPasswordText}"
-                                     IsChecked="{Binding IsKeepPassword}" />
-                        <RadioButton x:Name="ChangePasswordRadio"
-                                     GroupName="Password"
-                                     Content="Set a new password"
-                                     IsChecked="{Binding IsChangePassword}" />
-                        <StackPanel x:Name="NewPasswordFields" Classes="choice-detail" IsVisible="{Binding IsChangePassword}">
-                            <TextBox x:Name="NewPasswordBox" PasswordChar="•" PlaceholderText="New password" Text="{Binding NewPassword}" />
-                            <TextBox x:Name="ConfirmPasswordBox" PasswordChar="•" PlaceholderText="Type it again" Text="{Binding ConfirmPassword}" />
+                <StackPanel Classes="radios">
+                    <Label>Password</Label>
+                    <RadioButton x:Name="KeepPasswordRadio"
+                                 GroupName="Password"
+                                 Content="{Binding KeepPasswordText}"
+                                 IsChecked="{Binding IsKeepPassword}" />
+                    <RadioButton x:Name="ChangePasswordRadio"
+                                 GroupName="Password"
+                                 Content="Set a new password"
+                                 IsChecked="{Binding IsChangePassword}" />
+                    <StackPanel x:Name="NewPasswordFields" Classes="choice-detail" IsVisible="{Binding IsChangePassword}">
+                        <StackPanel Classes="field">
+                            <Label>New password</Label>
+                            <TextBox x:Name="NewPasswordBox" PasswordChar="•" Text="{Binding NewPassword}" />
+                            <TextBlock x:Name="NewPasswordErrorText" Classes="error" Text="{Binding NewPasswordError}" />
                         </StackPanel>
-                        <RadioButton x:Name="RemovePasswordRadio"
-                                     GroupName="Password"
-                                     Content="Remove the password"
-                                     IsChecked="{Binding IsRemovePassword}"
-                                     IsVisible="{Binding HasPassword}" />
+                        <StackPanel Classes="field">
+                            <Label>Type it again</Label>
+                            <TextBox x:Name="ConfirmPasswordBox" PasswordChar="•" Text="{Binding ConfirmPassword}" />
+                            <TextBlock x:Name="ConfirmPasswordErrorText" Classes="error" Text="{Binding ConfirmPasswordError}" />
+                        </StackPanel>
                     </StackPanel>
+                    <RadioButton x:Name="RemovePasswordRadio"
+                                 GroupName="Password"
+                                 Content="Remove the password"
+                                 IsChecked="{Binding IsRemovePassword}"
+                                 IsVisible="{Binding HasPassword}" />
                     <TextBlock Classes="hint" Text="The Studio never stores the password." />
                 </StackPanel>
 
-                <StackPanel Classes="field">
-                    <TextBlock Classes="label" Text="Collation" />
-                    <StackPanel Classes="choices">
-                        <RadioButton x:Name="KeepCollationRadio"
-                                     GroupName="Collation"
-                                     Content="{Binding KeepCollationText}"
-                                     IsChecked="{Binding KeepCollation}" />
-                        <RadioButton x:Name="ChangeCollationRadio"
-                                     GroupName="Collation"
-                                     Content="Set a new collation"
-                                     IsChecked="{Binding ChangeCollation}" />
-                        <StackPanel x:Name="CollationFields" Classes="choice-detail" IsVisible="{Binding ChangeCollation}">
+                <StackPanel Classes="radios">
+                    <Label>Collation</Label>
+                    <RadioButton x:Name="KeepCollationRadio"
+                                 GroupName="Collation"
+                                 Content="{Binding KeepCollationText}"
+                                 IsChecked="{Binding KeepCollation}" />
+                    <RadioButton x:Name="ChangeCollationRadio"
+                                 GroupName="Collation"
+                                 Content="Set a new collation"
+                                 IsChecked="{Binding ChangeCollation}" />
+                    <StackPanel x:Name="CollationFields" Classes="choice-detail" IsVisible="{Binding ChangeCollation}">
+                        <StackPanel Classes="field">
+                            <Label>Culture</Label>
                             <AutoCompleteBox x:Name="CollationCultureBox"
                                              ItemsSource="{Binding Cultures}"
                                              Text="{Binding CollationCulture, Mode=TwoWay}"
-                                             PlaceholderText="Culture, such as en-US"
+                                             PlaceholderText="Such as en-US"
                                              FilterMode="StartsWithOrdinal"
                                              MinimumPrefixLength="1" />
-                            <WrapPanel LineSpacing="{DynamicResource Space2}">
-                                <CheckBox x:Name="IgnoreCaseCheck" Content="Ignore case" IsChecked="{Binding IgnoreCase}" Margin="{DynamicResource OptionMargin}" />
-                                <CheckBox x:Name="OrdinalCheck" Content="Compare by character code" IsChecked="{Binding Ordinal}" Margin="{DynamicResource OptionMargin}" />
-                                <CheckBox x:Name="IgnoreNonSpaceCheck" Content="Ignore accents" IsChecked="{Binding IgnoreNonSpace}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
-                                <CheckBox x:Name="IgnoreSymbolsCheck" Content="Ignore symbols" IsChecked="{Binding IgnoreSymbols}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
-                                <CheckBox x:Name="IgnoreKanaTypeCheck" Content="Ignore kana type" IsChecked="{Binding IgnoreKanaType}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
-                                <CheckBox x:Name="IgnoreWidthCheck" Content="Ignore width" IsChecked="{Binding IgnoreWidth}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
-                                <CheckBox x:Name="StringSortCheck" Content="Sort hyphens and apostrophes as symbols" IsChecked="{Binding StringSort}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
-                            </WrapPanel>
+                            <TextBlock x:Name="CollationCultureErrorText" Classes="error" Text="{Binding CollationCultureError}" />
                         </StackPanel>
+                        <WrapPanel LineSpacing="{DynamicResource Space2}"
+                                   AutomationProperties.AccessibilityView="Content"
+                                   AutomationProperties.ControlTypeOverride="Group"
+                                   AutomationProperties.Name="Compare options">
+                            <CheckBox x:Name="IgnoreCaseCheck" Content="Ignore case" IsChecked="{Binding IgnoreCase}" Margin="{DynamicResource OptionMargin}" />
+                            <CheckBox x:Name="OrdinalCheck" Content="Compare by character code" IsChecked="{Binding Ordinal}" Margin="{DynamicResource OptionMargin}" />
+                            <CheckBox x:Name="IgnoreNonSpaceCheck" Content="Ignore accents" IsChecked="{Binding IgnoreNonSpace}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
+                            <CheckBox x:Name="IgnoreSymbolsCheck" Content="Ignore symbols" IsChecked="{Binding IgnoreSymbols}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
+                            <CheckBox x:Name="IgnoreKanaTypeCheck" Content="Ignore kana type" IsChecked="{Binding IgnoreKanaType}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
+                            <CheckBox x:Name="IgnoreWidthCheck" Content="Ignore width" IsChecked="{Binding IgnoreWidth}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
+                            <CheckBox x:Name="StringSortCheck" Content="Sort hyphens and apostrophes as symbols" IsChecked="{Binding StringSort}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
+                        </WrapPanel>
                     </StackPanel>
                 </StackPanel>
 

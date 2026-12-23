@@ -109,6 +109,7 @@ public sealed class StyleAudit
                 break;
             case null:
                 CheckButtons();
+                CheckMessages();
                 CheckChoices();
                 CheckLists();
                 CheckPopups();
@@ -177,8 +178,8 @@ public sealed class StyleAudit
             // are exempt from Dialog's RadiusL and ShadowOverlay: they keep the OS frame the
             // person chose, so their root Border.dialog fills that frame square, takes no shadow
             // (it doesn't float, so the shadow rule above reports one), and keeps its Surface fill
-            // and Line edge. These held before the restyle, so they are Holds. Status marks, tags
-            // and message bars aren't used in the Studio, so they have no role check.
+            // and Line edge. These held before the restyle, so they are Holds. Status marks and
+            // tags aren't used in the Studio, so they have no role check.
             if (PaneRole(visual) is { } pane && radius != default)
             {
                 _group = RuleGroup.Holds;
@@ -325,7 +326,8 @@ public sealed class StyleAudit
     // checked, line-strong when disabled. A toggle is always an icon button, as PlainBytesTheme
     // leaves the others to Fluent. Segmented switches (PaneHeader's pb-seg): see CheckSegments.
     // Inputs (Field): ControlM tall, RadiusS, app-body type, the surface with a strong edge, a
-    // muted-ink edge under the pointer, and an accent edge when focused.
+    // muted-ink edge under the pointer, an accent edge when focused, and a signal-fail edge in all
+    // of these with an error.
     private void CheckButtons()
     {
         var sunken = ThemeColor("SurfaceSunken");
@@ -468,7 +470,11 @@ public sealed class StyleAudit
 
             // Focused, the 1px edge is the accent, the shade the focus ring around it takes.
             // A drop-down draws it on a highlight border over its fill, the same size.
-            if (input.IsKeyboardFocusWithin)
+            if (input.Classes.Contains(":error"))
+            {
+                ExpectEdge(chrome, input, fail, "SignalFail");
+            }
+            else if (input.IsKeyboardFocusWithin)
             {
                 bool edged = Visible(input).Any(v => EdgeOf(v) is { Brush: var brush, Thickness: var thickness }
                     && thickness == new Thickness(1) && IsColor(brush, accent)
@@ -1784,6 +1790,37 @@ public sealed class StyleAudit
                         Report(splitter, $"{StateLabel}the hit area at {point} finds {hit?.GetType().Name ?? "nothing"}, not the splitter");
                     }
                 }
+            }
+        }
+    }
+
+    // Message bars (MessageBar): RadiusM corners, the tint of their kind, a word in its signal
+    // colour and a sentence in ink; and the texts of fields: an error in signal-fail, a hint in
+    // muted ink, both in app-caption size.
+    private void CheckMessages()
+    {
+        _group = RuleGroup.Holds;
+        foreach (var bar in Placed<HeaderedContentControl>().Where(c => c.Classes.Contains("message")))
+        {
+            var kind = bar.Classes.Contains("fail") ? "SignalFail" : bar.Classes.Contains("wait") ? "SignalWait" : bar.Classes.Contains("ok") ? "SignalOk" : "Indigo";
+            ExpectCorners(bar, "RadiusM", "message bar");
+            ExpectFill(Chrome(bar)!, ThemeColor(kind + "Tint"), kind + "Tint");
+            var texts = Visible(bar).OfType<TextBlock>().Where(t => t.FindAncestorOfType<Button>() is null).ToList();
+            foreach (var (text, color) in texts.Zip(texts.Select((_, i) => i == 0 ? kind : "Ink")))
+            {
+                if (!IsColor(text.Foreground, ThemeColor(color)))
+                {
+                    Report(text, $"message bar: text {Describe(text.Foreground)}, not {color}");
+                }
+            }
+        }
+
+        foreach (var text in Placed<TextBlock>().Where(t => t.Parent is StackPanel field && (field.Classes.Contains("field") || field.Classes.Contains("radios"))))
+        {
+            var color = text.Classes.Contains("error") ? "SignalFail" : text.Classes.Contains("hint") ? "InkMuted" : null;
+            if (color is not null && (!IsColor(text.Foreground, ThemeColor(color)) || Math.Abs(text.FontSize - Token<double>("TypeAppCaptionSize")) > 0.01))
+            {
+                Report(text, $"field text {Describe(text.Foreground)} at {text.FontSize}px, not {color} in TypeAppCaptionSize");
             }
         }
     }

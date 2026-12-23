@@ -159,7 +159,7 @@ public sealed class ExportDialogTests : IAsyncLifetime
             await viewModel.ExportCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
 
-            var error = Find<TextBlock>(dialog, "ErrorText");
+            var error = Find<TextBlock>(dialog, "FilenameErrorText");
             error.IsEffectivelyVisible.Should().BeTrue();
             error.Text.Should().Be(ExportViewModel.NoFileMessage);
             error.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("SignalFailBrush")!).Color);

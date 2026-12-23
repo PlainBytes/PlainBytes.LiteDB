@@ -58,7 +58,7 @@ public sealed class FileStorageEditTests : IDisposable
 
                 editor.Text = "{ \"author\": \"Bo\", \"pages\": 3 }";
                 await editor.SaveCommand.ExecuteAsync(null);
-                editor.HasError.Should().BeFalse();
+                editor.Error.Should().BeNull();
                 closes.Should().Be(1);
             };
 

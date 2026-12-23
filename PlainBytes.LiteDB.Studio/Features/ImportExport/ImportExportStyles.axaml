@@ -6,22 +6,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- A label, its input and its hints. -->
-    <Style Selector="StackPanel.field">
-        <Setter Property="Spacing" Value="{DynamicResource Space1}" />
-    </Style>
-
-    <Style Selector="TextBlock.hint">
-        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-
-    <!-- Choices side by side, such as the formats. -->
-    <Style Selector="StackPanel.choices">
-        <Setter Property="Orientation" Value="Horizontal" />
-        <Setter Property="Spacing" Value="{DynamicResource Space4}" />
-    </Style>
-
     <Style Selector="TextBlock.mono">
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>

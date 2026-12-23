@@ -192,12 +192,21 @@ public sealed partial class RebuildViewModel : ObservableObject
 
     public string CloseText => IsDone ? "Close" : "Cancel";
 
-    /// <summary>Why the rebuild did not run or did not finish, in words, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    public partial string? Error { get; private set; }
+    [NotifyPropertyChangedFor(nameof(Error), nameof(NewPasswordError), nameof(ConfirmPasswordError), nameof(CollationCultureError), nameof(GeneralError))]
+    private partial FormError? Problem { get; set; }
 
-    public bool HasError => Error is not null;
+    /// <summary>Why the rebuild did not run or did not finish, in words, or null.</summary>
+    public string? Error => Problem?.Message;
+
+    public string? NewPasswordError => Problem.At(nameof(NewPassword));
+
+    public string? ConfirmPasswordError => Problem.At(nameof(ConfirmPassword));
+
+    public string? CollationCultureError => Problem.At(nameof(CollationCulture));
+
+    /// <summary>The error when it is about the whole form, or null.</summary>
+    public string? GeneralError => Problem.At(null);
 
     /// <summary>What the rebuild did when it worked, in words, or null.</summary>
     [ObservableProperty]
@@ -237,7 +246,7 @@ public sealed partial class RebuildViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Error = $"The database could not be read. {ex.Message}";
+            Problem = new FormError($"The database could not be read. {ex.Message}");
         }
         finally
         {
@@ -246,7 +255,7 @@ public sealed partial class RebuildViewModel : ObservableObject
     }
 
     /// <summary>Why the choices can't be rebuilt with, in words, or null when they can.</summary>
-    public string? Check() => CheckPassword() ?? BuildCollation().Error;
+    public string? Check() => Refusal()?.Message;
 
     /// <summary>The request the choices make. Call it only when <see cref="Check"/> returns null.</summary>
     public RebuildRequest BuildRequest() => new()
@@ -279,14 +288,14 @@ public sealed partial class RebuildViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRebuild))]
     private async Task RebuildAsync()
     {
-        if (Check() is { } refusal)
+        if (Refusal() is { } refusal)
         {
-            Error = refusal;
+            Problem = refusal;
             return;
         }
 
         var request = BuildRequest();
-        Error = null;
+        Problem = null;
         ResultText = null;
         Notice = null;
         RebuildResult? result = null;
@@ -297,7 +306,7 @@ public sealed partial class RebuildViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Error = $"{DatabaseRebuilder.FailedMessage} {ex.Message}";
+            Problem = new FormError($"{DatabaseRebuilder.FailedMessage} {ex.Message}");
         }
         finally
         {
@@ -313,7 +322,7 @@ public sealed partial class RebuildViewModel : ObservableObject
         if (result.Outcome is RebuildOutcome.RefusedByCloseGuard or RebuildOutcome.ReadOnlyRefused)
         {
             // Nothing changed and the database stays open: it can be tried again.
-            Error = Describe(result);
+            Problem = new FormError(Describe(result));
             return;
         }
 
@@ -332,7 +341,7 @@ public sealed partial class RebuildViewModel : ObservableObject
         }
         else
         {
-            Error = Describe(result);
+            Problem = new FormError(Describe(result));
         }
     }
 
@@ -351,14 +360,17 @@ public sealed partial class RebuildViewModel : ObservableObject
         }
     }
 
-    private string? CheckPassword()
+    private FormError? Refusal() =>
+        CheckPassword() ?? (BuildCollation().Error is { } error ? new FormError(error, nameof(CollationCulture)) : null);
+
+    private FormError? CheckPassword()
     {
         switch (PasswordChoice)
         {
             case RebuildPasswordChoice.Change when string.IsNullOrEmpty(NewPassword):
-                return EmptyPasswordMessage;
+                return new FormError(EmptyPasswordMessage, nameof(NewPassword));
             case RebuildPasswordChoice.Change when !string.Equals(NewPassword, ConfirmPassword, StringComparison.Ordinal):
-                return PasswordMismatchMessage;
+                return new FormError(PasswordMismatchMessage, nameof(ConfirmPassword));
             default:
                 return null;
         }

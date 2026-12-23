@@ -138,7 +138,7 @@ public sealed class WorkspaceTests : IDisposable
 
             await dialog.OpenCommand.ExecuteAsync(null);
 
-            dialog.OpenError.Should().BeNull();
+            dialog.ErrorMessage.Should().BeNull();
             closed.Should().BeTrue();
             shell.Workspace.Databases.Should().ContainSingle();
         }

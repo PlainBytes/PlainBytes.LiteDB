@@ -25,18 +25,22 @@
             </StackPanel>
 
             <StackPanel Classes="field" Margin="{DynamicResource DialogSectionMargin}">
-                <TextBlock x:Name="HeadingText" Classes="label" TextWrapping="Wrap" Text="{Binding Heading}" />
+                <!-- A text block, as a label's own text drops the first underscore of a file name. -->
+                <Label AutomationProperties.Name="{Binding Heading}">
+                    <TextBlock x:Name="HeadingText" TextWrapping="Wrap" Text="{Binding Heading}" />
+                </Label>
                 <TextBox x:Name="MetadataBox"
                          Classes="mono metadata"
                          AcceptsReturn="True"
                          AcceptsTab="False"
                          TextWrapping="NoWrap"
                          Text="{Binding Text}" />
-                <TextBlock Classes="hint" Text="Saving replaces all of the file's metadata." />
-                <TextBlock x:Name="ErrorText"
-                           Classes="error"
-                           Text="{Binding Error}"
-                           IsVisible="{Binding HasError}" />
+                <!-- Its own IsVisible keeps the warning readable beside an error. -->
+                <TextBlock x:Name="HintText"
+                           Classes="hint"
+                           IsVisible="True"
+                           Text="Saving replaces all of the file's metadata." />
+                <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding Error}" />
             </StackPanel>
         </DockPanel>
     </Border>

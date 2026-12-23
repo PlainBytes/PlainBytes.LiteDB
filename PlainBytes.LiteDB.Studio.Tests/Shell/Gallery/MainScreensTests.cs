@@ -60,6 +60,8 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
         "browser-confirm", "create-index", "json-insert", "json-edit", "name", "file-confirm", "metadata",
         "open-file-storage", "open-file-storage-listed",
         "confirm-replace", "confirm-close", "confirm-save",
+        "main-error", "properties-error", "create-database-error", "open-file-storage-error", "create-index-error",
+        "rebuild-error", "import-error", "export-error", "system-collection-error",
     ];
 
     public static TheoryData<string> ScreenNames() => [.. _screens];
@@ -286,6 +288,40 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    // A screen reader says what each input and each group of choices is for. The text box inside another input takes the
+    // focus, so it needs the name as well.
+    [AvaloniaTheory]
+    [MemberData(nameof(ScreenNames))]
+    public async Task Each_input_has_an_accessible_name(string screen)
+    {
+        Window? window = null;
+        try
+        {
+            (window, _) = await ShowAsync(screen, ThemeVariant.Light);
+            Settle();
+            var nameless = new List<string>();
+            foreach (var input in window.GetVisualDescendants().OfType<Control>().Where(c => c is TextBox or ComboBox or AutoCompleteBox or NumericUpDown or CheckBox or StackPanel && (c is not StackPanel || c.Classes.Contains("radios")) && c.IsEffectivelyVisible && c.IsEffectivelyEnabled))
+            {
+                var line = $"{Describe(input)}: \"{ControlAutomationPeer.CreatePeerForElement(input).GetName()}\"";
+                output.WriteLine(line);
+                if (line.EndsWith(": \"\"", StringComparison.Ordinal))
+                {
+                    nameless.Add(line);
+                }
+            }
+
+            nameless.Should().BeEmpty();
+        }
+        finally
+        {
+            window?.Close();
+            foreach (var cleanup in Enumerable.Reverse(_cleanup))
+            {
+                await cleanup();
+            }
+        }
+    }
+
     [AvaloniaFact]
     public async Task The_storage_and_recent_file_rows_are_named_by_both_their_lines()
     {
@@ -419,8 +455,68 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
             variant),
         "confirm-close" => DialogAsync(new ConfirmCloseDialog("Query 1 · shop.db"), null, variant),
         "confirm-save" => DialogAsync(new ConfirmSaveDialog("Query 1"), null, variant),
+        "main-error" => MainErrorAsync(variant),
+        "properties-error" => PropertiesAsync(variant, error: true),
+        "create-database-error" => CreateDatabaseErrorAsync(variant),
+        "open-file-storage-error" => OpenFileStorageErrorAsync(variant),
+        "create-index-error" => CreateIndexErrorAsync(variant),
+        "rebuild-error" => RebuildAsync(variant, error: true),
+        "import-error" => ImportAsync(variant, error: true),
+        "export-error" => ExportErrorAsync(variant),
+        "system-collection-error" => SystemCollectionErrorAsync(variant),
         _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, null),
     };
+
+    // The error banner over an empty window, its message long enough to wrap.
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> MainErrorAsync(ThemeVariant variant)
+    {
+        var (shell, window) = await MainWindowAsync(variant, new WorkspaceFeature());
+        shell.ShowError("The collection customers could not be dropped. Another tab has an open transaction on this database: commit or roll it back there, then drop the collection again.");
+        Settle();
+        return (window, []);
+    }
+
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> CreateDatabaseErrorAsync(ThemeVariant variant)
+    {
+        var (window, popups) = await OpenDatabaseAsync(variant, OpenDatabaseMode.CreateNew);
+        var viewModel = (OpenDatabaseViewModel)window.DataContext!;
+        viewModel.Filename = _folder.File("new.db");
+        viewModel.InitialSizeText = "lots";
+        return (window, popups);
+    }
+
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> OpenFileStorageErrorAsync(ThemeVariant variant)
+    {
+        var (window, popups) = await OpenFileStorageAsync(variant, StorageDatabase());
+        ((OpenFileStorageViewModel)window.DataContext!).Prefix = "1photos";
+        return (window, popups);
+    }
+
+    private static async Task<(Window, IReadOnlyList<GalleryPopup>)> CreateIndexErrorAsync(ThemeVariant variant)
+    {
+        var viewModel = new CreateIndexViewModel("customers", (_, _, _) => Task.FromResult<string?>(null)) { Name = "by name" };
+        await viewModel.SaveCommand.ExecuteAsync(null);
+        return await DialogAsync(new CreateIndexDialog(), viewModel, variant);
+    }
+
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> ExportErrorAsync(ThemeVariant variant)
+    {
+        var viewModel = ExportViewModel.ForQuery(await ServiceAsync(), "DELETE customers", new ExportViewModelTests.FakePicker(), _ => Task.FromResult(false));
+        viewModel.Format = TransferFormat.Csv;
+        viewModel.Filename = _folder.File("query.csv");
+        await viewModel.ExportCommand.ExecuteAsync(null);
+        return await DialogAsync(new ExportDialog(), viewModel, variant);
+    }
+
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> SystemCollectionErrorAsync(ThemeVariant variant)
+    {
+        var (shell, window) = await MainWindowAsync(variant, new WorkspaceFeature(), new SystemCollectionsFeature());
+        await shell.GetSidebarDefault(new SidebarNode(SidebarNodeKind.SystemCollection, shell.Workspace.Databases[0].Database, "$file"))!.ExecuteAsync(null);
+        var tab = shell.ActiveDocument.Should().BeOfType<SystemCollectionViewModel>().Subject;
+        tab.ParameterText = "orders.json";
+        await tab.LoadCommand.ExecuteAsync(null);
+        return (window, []);
+    }
 
     // The main window with every feature's menus, a database open, its tree expanded and a
     // collection selected.
@@ -526,7 +622,7 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
     }
 
     // The database properties panel.
-    private async Task<(Window, IReadOnlyList<GalleryPopup>)> PropertiesAsync(ThemeVariant variant)
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> PropertiesAsync(ThemeVariant variant, bool error = false)
     {
         var (shell, window) = await MainWindowAsync(variant, new WorkspaceFeature(), new DatabaseAdminFeature(new FakeAdminDialogs(_ => Task.CompletedTask), null));
         var node = shell.Workspace.Databases[0].Node;
@@ -535,7 +631,12 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
         await command.ExecuteAsync(null);
         var properties = shell.ActiveDocument.Should().BeOfType<DatabasePropertiesViewModel>().Subject;
         await UiWait.UntilAsync(() => window.GetVisualDescendants().OfType<DatabasePropertiesView>().Any(v => v.IsEffectivelyVisible));
-        _ = properties;
+        if (error)
+        {
+            properties.LimitSizeText = "1";
+            await properties.SaveCommand.ExecuteAsync(null);
+        }
+
         return (window, []);
     }
 
@@ -550,23 +651,39 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
         return (dialog, []);
     }
 
-    private async Task<(Window, IReadOnlyList<GalleryPopup>)> RebuildAsync(ThemeVariant variant)
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> RebuildAsync(ThemeVariant variant, bool error = false)
     {
         var database = await ServiceAsync();
         var viewModel = new RebuildViewModel(database, _ => Task.FromResult(new RebuildResult(RebuildOutcome.Rebuilt)));
         var dialog = new RebuildDialog { DataContext = viewModel, RequestedThemeVariant = variant };
         dialog.Show();
         await viewModel.LoadAsync();
+        if (error)
+        {
+            viewModel.IsChangePassword = true;
+            viewModel.NewPassword = viewModel.ConfirmPassword = "secret";
+            viewModel.ChangeCollation = true;
+            viewModel.CollationCulture = "nowhere";
+            await viewModel.RebuildCommand.ExecuteAsync(null);
+        }
+
         return (dialog, []);
     }
 
-    private async Task<(Window, IReadOnlyList<GalleryPopup>)> ImportAsync(ThemeVariant variant)
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> ImportAsync(ThemeVariant variant, bool error = false)
     {
         var database = await ServiceAsync();
         var viewModel = new ImportViewModel(database, new ExportViewModelTests.FakePicker());
         var dialog = new ImportDialog { DataContext = viewModel, RequestedThemeVariant = variant };
         dialog.Show();
         await viewModel.LoadAsync();
+        if (error)
+        {
+            viewModel.Filename = _folder.File("orders.csv");
+            viewModel.FirstLineHasNames = false;
+            await viewModel.ImportCommand.ExecuteAsync(null);
+        }
+
         return (dialog, []);
     }
 

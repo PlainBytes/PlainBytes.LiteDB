@@ -123,7 +123,7 @@ public sealed class StudioScreenshotTests : IDisposable
             await Item(shell, database.Node, DatabaseAdminFeature.PropertiesHeader).ExecuteAsync(null);
             var properties = shell.ActiveDocument.Should().BeOfType<DatabasePropertiesViewModel>().Subject;
             await UiWait.UntilAsync(() => properties.Loaded is not null && !properties.IsBusy);
-            properties.HasError.Should().BeFalse();
+            properties.Error.Should().BeNull();
             Shown<DatabasePropertiesView>(window, properties);
             Capture(window, shell, $"properties-{suffix}", Width, Height);
 
@@ -139,7 +139,7 @@ public sealed class StudioScreenshotTests : IDisposable
             await import.LoadAsync();
             await import.PreviewCommand.ExecuteAsync(null);
             await UiWait.UntilAsync(() => import.HasPreview && !import.IsBusy);
-            import.HasError.Should().BeFalse();
+            import.Error.Should().BeNull();
             dialog.RenderScaling.Should().Be(1);
             Dispatcher.UIThread.RunJobs();
             var content = dialog.Content.Should().BeAssignableTo<Control>().Subject;

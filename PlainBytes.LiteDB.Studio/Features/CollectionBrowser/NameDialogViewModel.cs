@@ -52,10 +52,7 @@ public sealed partial class NameDialogViewModel : ObservableObject
 
     /// <summary>Why the last save was refused, in words, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? Error { get; private set; }
-
-    public bool HasError => Error is not null;
 
     /// <summary>True while the save runs; the dialog stays open until it ends.</summary>
     [ObservableProperty]

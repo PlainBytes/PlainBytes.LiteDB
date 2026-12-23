@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -94,8 +95,8 @@ public sealed class DatabasePropertiesTests : IDisposable
             properties.CheckpointText.Should().Be("1000");
             properties.Collation.Should().Be(properties.Loaded!.Collation).And.NotBeNullOrEmpty();
             properties.CanEdit.Should().BeTrue();
-            properties.HasError.Should().BeFalse();
-            properties.HasStatus.Should().BeFalse();
+            properties.Error.Should().BeNull();
+            properties.Status.Should().BeNull();
             typeof(DatabasePropertiesViewModel).GetProperty(nameof(DatabasePropertiesViewModel.Collation))!.CanWrite.Should().BeFalse();
         }
         finally
@@ -191,7 +192,7 @@ public sealed class DatabasePropertiesTests : IDisposable
             await properties.SaveCommand.ExecuteAsync(null);
 
             properties.Error.Should().Be(message);
-            properties.HasStatus.Should().BeFalse();
+            properties.Status.Should().BeNull();
             (await properties.Database.Worker.RunAsync(db => db.UserVersion)).Should().Be(7);
         }
         finally
@@ -220,7 +221,7 @@ public sealed class DatabasePropertiesTests : IDisposable
 
             properties.Error.Should().Be(
                 $"The size limit, 32.0 KB, can't be smaller than the database, which is {(smallest / 1024.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} KB now. Nothing was saved.");
-            properties.HasStatus.Should().BeFalse();
+            properties.Status.Should().BeNull();
             properties.IsBusy.Should().BeFalse();
             properties.LimitSizeText.Should().Be("32768");
             properties.UserVersionText.Should().Be("8");
@@ -290,7 +291,7 @@ public sealed class DatabasePropertiesTests : IDisposable
             await properties.SaveCommand.ExecuteAsync(null);
 
             properties.Error.Should().Be("Some changes could not be saved. The timeout was refused. Saved: user version.");
-            properties.HasStatus.Should().BeFalse();
+            properties.Status.Should().BeNull();
             properties.Loaded!.UserVersion.Should().Be(8);
             properties.Loaded.Timeout.Should().Be(60);
             properties.Loaded.UtcDate.Should().BeFalse();
@@ -332,7 +333,7 @@ public sealed class DatabasePropertiesTests : IDisposable
                 var properties = (DatabasePropertiesViewModel)shell.ActiveDocument!;
                 await properties.CheckpointCommand.ExecuteAsync(null);
                 properties.Error.Should().Be(DatabasePropertiesViewModel.CheckpointLockedMessage);
-                properties.HasStatus.Should().BeFalse();
+                properties.Status.Should().BeNull();
             }
             else
             {
@@ -401,6 +402,7 @@ public sealed class DatabasePropertiesTests : IDisposable
             properties.CheckpointCommand.CanExecute(null).Should().BeFalse();
 
             Find<TextBlock>(window, "ReadOnlyText").IsEffectivelyVisible.Should().BeTrue();
+            Bar(window).Header.Should().Be("Read-only");
             Find<TextBox>(window, "UserVersionBox").IsEffectivelyEnabled.Should().BeFalse();
             Find<CheckBox>(window, "UtcDateCheck").IsEffectivelyEnabled.Should().BeFalse();
             Find<Button>(window, "CheckpointButton").IsEffectivelyEnabled.Should().BeFalse();
@@ -432,7 +434,7 @@ public sealed class DatabasePropertiesTests : IDisposable
                 var properties = (DatabasePropertiesViewModel)shell.ActiveDocument!;
                 await properties.CheckpointCommand.ExecuteAsync(null);
                 properties.Status.Should().Be(DatabasePropertiesViewModel.CheckpointDoneText);
-                properties.HasError.Should().BeFalse();
+                properties.Error.Should().BeNull();
             }
             else
             {
@@ -467,7 +469,7 @@ public sealed class DatabasePropertiesTests : IDisposable
             Find<TextBox>(window, "UserVersionBox").IsEffectivelyEnabled.Should().BeTrue();
             Find<Button>(window, "SaveButton").Content.Should().Be("Save changes");
             Find<Button>(window, "CheckpointButton").Content.Should().Be("Run checkpoint");
-            Find<TextBlock>(window, "ReadOnlyText").IsVisible.Should().BeFalse();
+            window.GetVisualDescendants().OfType<HeaderedContentControl>().Should().NotContain(bar => bar.Classes.Contains("message") && bar.IsEffectivelyVisible, "there is nothing to say yet");
             Find<TextBlock>(window, "CheckpointHintText").Text.Should().Be(
                 "0 writes the log into the data file only when you run a checkpoint. It is not written when the database closes, so keep the -log file with the database.");
             DatabasePropertiesViewModel.CheckpointHint.Should().Be(Find<TextBlock>(window, "CheckpointHintText").Text);
@@ -476,7 +478,7 @@ public sealed class DatabasePropertiesTests : IDisposable
             await properties.SaveCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
 
-            var error = Find<TextBlock>(window, "ErrorText");
+            var error = Find<TextBlock>(window, "TimeoutErrorText");
             error.IsEffectivelyVisible.Should().BeTrue();
             error.Text.Should().Be(DatabasePropertiesViewModel.TimeoutMessage);
             error.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("SignalFailBrush")!).Color);
@@ -492,6 +494,155 @@ public sealed class DatabasePropertiesTests : IDisposable
             await shell.ShutdownAsync();
         }
     }
+
+    // A result and a failure about the whole tab each show in a message bar; a load is a plain line.
+    [AvaloniaFact]
+    public async Task A_result_and_a_failure_show_in_a_message_bar()
+    {
+        var file = CreateDatabase();
+        var (shell, window) = Show();
+        try
+        {
+            var properties = await ShowPropertiesAsync(shell, new ConnectionOptions(file));
+            properties.UserVersionText = "8";
+            await properties.SaveCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            Bar(window).Classes.Should().Contain("ok");
+            Find<TextBlock>(window, "DoneText").Text.Should().Be(DatabasePropertiesViewModel.SavedText);
+
+            await properties.SaveCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            Find<TextBlock>(window, "StatusText").Text.Should().Be(DatabasePropertiesViewModel.NoChangesText);
+            window.GetVisualDescendants().OfType<HeaderedContentControl>().Should().NotContain(bar => bar.Classes.Contains("message") && bar.IsEffectivelyVisible);
+
+            await properties.Database.CloseAsync();
+            await properties.LoadAsync();
+            Dispatcher.UIThread.RunJobs();
+            Bar(window).Classes.Should().Contain("fail");
+            Find<TextBlock>(window, "ErrorText").Text.Should().Be(properties.Error).And.StartWith("The properties could not be read.");
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    // "The changes were saved" must not stand over an edit that isn't. An error still waits for a save.
+    [AvaloniaTheory]
+    [InlineData("version")]
+    [InlineData("timeout")]
+    [InlineData("limit")]
+    [InlineData("utc")]
+    [InlineData("checkpoint")]
+    public async Task An_edit_clears_the_result_of_the_last_save_or_checkpoint(string input)
+    {
+        var file = CreateDatabase();
+        var (shell, window) = Show();
+        try
+        {
+            var properties = await ShowPropertiesAsync(shell, new ConnectionOptions(file));
+            foreach (var checkpoint in new[] { false, true })
+            {
+                if (checkpoint)
+                {
+                    await properties.LoadAsync();
+                    await properties.CheckpointCommand.ExecuteAsync(null);
+                }
+                else
+                {
+                    properties.UserVersionText = "8";
+                    await properties.SaveCommand.ExecuteAsync(null);
+                }
+
+                Dispatcher.UIThread.RunJobs();
+                Bar(window).Classes.Should().Contain("ok");
+
+                _ = input switch
+                {
+                    "version" => properties.UserVersionText = "x",
+                    "timeout" => properties.TimeoutText = "x",
+                    "limit" => properties.LimitSizeText = "x",
+                    "checkpoint" => properties.CheckpointText = "x",
+                    _ => (properties.UtcDate = true).ToString(),
+                };
+                Dispatcher.UIThread.RunJobs();
+
+                properties.Status.Should().BeNull();
+                properties.Error.Should().BeNull();
+                Find<TextBlock>(window, "DoneText").IsEffectivelyVisible.Should().BeFalse();
+            }
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    // The values read back after a save can differ from the typed text, and are no edit.
+    [AvaloniaFact]
+    public async Task Values_read_back_after_a_save_keep_its_result()
+    {
+        var file = CreateDatabase();
+        var (shell, window) = Show();
+        try
+        {
+            var properties = await ShowPropertiesAsync(shell, new ConnectionOptions(file));
+            properties.UserVersionText = " 08 ";
+            await properties.SaveCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+
+            properties.UserVersionText.Should().Be("8");
+            Bar(window).Classes.Should().Contain("ok");
+            Find<TextBlock>(window, "DoneText").Text.Should().Be(DatabasePropertiesViewModel.SavedText);
+
+            await properties.CheckpointCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            Find<TextBlock>(window, "DoneText").Text.Should().Be(DatabasePropertiesViewModel.CheckpointDoneText);
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    // In a small window a field can be out of view, so its error brings it back.
+    [AvaloniaFact]
+    public async Task An_error_scrolls_to_its_field()
+    {
+        var file = CreateDatabase();
+        var (shell, window) = Show();
+        try
+        {
+            window.Height = 400;
+            var properties = await ShowPropertiesAsync(shell, new ConnectionOptions(file));
+            var scroller = window.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Content is StackPanel { Name: null } panel && panel.Classes.Contains("properties"));
+            var error = Find<TextBlock>(window, "CheckpointErrorText");
+            properties.CheckpointText = "none";
+
+            // A second try with the same mistake scrolls back too.
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                scroller.Offset = default;
+                await properties.SaveCommand.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+
+                error.Text.Should().Be(DatabasePropertiesViewModel.CheckpointMessage);
+                var bottom = error.TranslatePoint(new Avalonia.Point(0, error.Bounds.Height), scroller)!.Value.Y;
+                bottom.Should().BeInRange(0, scroller.Bounds.Height);
+            }
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    private static HeaderedContentControl Bar(Window window) =>
+        window.GetVisualDescendants().OfType<HeaderedContentControl>().Should().ContainSingle(bar => bar.Classes.Contains("message") && bar.IsEffectivelyVisible).Subject;
 
     private static IAsyncRelayCommand Item(MainWindowViewModel shell, SidebarNode node, string header) =>
         shell.GetSidebarContext(node).Single(item => item.Header == header).Command.Should().BeAssignableTo<IAsyncRelayCommand>().Subject;

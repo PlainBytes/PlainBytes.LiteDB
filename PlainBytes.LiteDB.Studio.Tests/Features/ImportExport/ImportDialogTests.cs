@@ -124,7 +124,7 @@ public sealed class ImportDialogTests : IAsyncLifetime
             Find<ComboBox>(dialog, "EncodingBox").SelectedItem.Should().Be("utf-8");
             Find<RadioButton>(dialog, "NewCollectionRadio").IsChecked.Should().BeTrue();
             Find<TextBox>(dialog, "NewCollectionBox").IsEffectivelyVisible.Should().BeTrue();
-            Find<ComboBox>(dialog, "ExistingCollectionBox").IsVisible.Should().BeFalse();
+            Find<ComboBox>(dialog, "ExistingCollectionBox").IsEffectivelyVisible.Should().BeFalse();
             Find<ComboBox>(dialog, "ExistingCollectionBox").ItemsSource.Should().BeEquivalentTo(new[] { "orders" });
             Find<Button>(dialog, "PreviewButton").Content.Should().Be("Preview file");
             Find<Button>(dialog, "ImportButton").Content.Should().Be("Import");
@@ -151,7 +151,7 @@ public sealed class ImportDialogTests : IAsyncLifetime
             Find<TextBlock>(dialog, "CsvLimitsText").Text.Should().Be(ExportViewModel.CsvLimitsText);
             Find<ComboBox>(dialog, "DelimiterBox").IsEffectivelyVisible.Should().BeTrue();
             Find<CheckBox>(dialog, "HeaderCheck").IsChecked.Should().BeTrue();
-            Find<TextBox>(dialog, "FieldNamesBox").IsVisible.Should().BeFalse();
+            Find<TextBox>(dialog, "FieldNamesBox").IsEffectivelyVisible.Should().BeFalse();
 
             Find<CheckBox>(dialog, "HeaderCheck").IsChecked = false;
             Dispatcher.UIThread.RunJobs();
@@ -167,7 +167,7 @@ public sealed class ImportDialogTests : IAsyncLifetime
             Find<RadioButton>(dialog, "ExistingCollectionRadio").IsChecked = true;
             Dispatcher.UIThread.RunJobs();
             Find<ComboBox>(dialog, "ExistingCollectionBox").IsEffectivelyVisible.Should().BeTrue();
-            Find<TextBox>(dialog, "NewCollectionBox").IsVisible.Should().BeFalse();
+            Find<TextBox>(dialog, "NewCollectionBox").IsEffectivelyVisible.Should().BeFalse();
         }
         finally
         {
@@ -216,7 +216,7 @@ public sealed class ImportDialogTests : IAsyncLifetime
             await viewModel.ImportCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
 
-            var error = Find<TextBlock>(dialog, "ErrorText");
+            var error = Find<TextBlock>(dialog, "FilenameErrorText");
             error.IsEffectivelyVisible.Should().BeTrue();
             error.Text.Should().Be(ImportViewModel.NoFileMessage);
             error.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("SignalFailBrush")!).Color);

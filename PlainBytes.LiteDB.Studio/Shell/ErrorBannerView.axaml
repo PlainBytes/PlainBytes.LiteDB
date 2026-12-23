@@ -3,24 +3,12 @@
              xmlns:shell="using:PlainBytes.LiteDB.Studio.Shell"
              x:Class="PlainBytes.LiteDB.Studio.Shell.ErrorBannerView"
              x:DataType="shell:ErrorBannerViewModel">
-    <Border Classes="banner">
-        <DockPanel>
-            <Button x:Name="DismissButton"
-                    DockPanel.Dock="Right"
-                    VerticalAlignment="Center"
-                    Margin="{DynamicResource InlineButtonMargin}"
-                    Content="Dismiss"
-                    Command="{Binding DismissCommand}" />
-            <TextBlock x:Name="Label"
-                       DockPanel.Dock="Left"
-                       VerticalAlignment="Center"
-                       Margin="{DynamicResource BannerLabelMargin}"
-                       Classes="label error"
-                       Text="Error" />
-            <TextBlock x:Name="MessageText"
-                       VerticalAlignment="Center"
-                       TextWrapping="Wrap"
-                       Text="{Binding Message}" />
-        </DockPanel>
-    </Border>
+    <HeaderedContentControl x:Name="Bar" Classes="message fail" Header="Error" Margin="{DynamicResource ToolbarPadding}">
+        <WrapPanel>
+            <TextBlock x:Name="MessageText" Text="{Binding Message}" />
+            <StackPanel Classes="actions">
+                <Button x:Name="DismissButton" Content="Dismiss" Command="{Binding DismissCommand}" />
+            </StackPanel>
+        </WrapPanel>
+    </HeaderedContentControl>
 </UserControl>

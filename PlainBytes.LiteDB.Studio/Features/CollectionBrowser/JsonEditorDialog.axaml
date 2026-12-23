@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
         xmlns:browser="using:PlainBytes.LiteDB.Studio.Features.CollectionBrowser"
         x:Class="PlainBytes.LiteDB.Studio.Features.CollectionBrowser.JsonEditorDialog"
         x:DataType="browser:JsonEditorViewModel"
@@ -18,27 +19,22 @@
 
     <Border Classes="dialog">
         <DockPanel>
-            <TextBlock x:Name="HintText"
-                       DockPanel.Dock="Top"
-                       Classes="browser-hint"
-                       Text="{Binding Hint}"
-                       IsVisible="{Binding HasHint}" />
-            <StackPanel DockPanel.Dock="Bottom" Classes="browser-dialog-footer">
-                <TextBlock x:Name="ErrorText"
-                           Classes="error"
-                           Text="{Binding Error}"
-                           IsVisible="{Binding HasError}" />
-                <StackPanel Classes="browser-dialog-buttons">
-                    <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
-                    <Button x:Name="SaveButton"
-                            Classes="primary"
-                            Content="{Binding ActionText}"
-                            Command="{Binding SaveCommand}" />
-                </StackPanel>
+            <StackPanel DockPanel.Dock="Bottom" Classes="browser-dialog-buttons">
+                <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+                <Button x:Name="SaveButton"
+                        Classes="primary"
+                        Content="{Binding ActionText}"
+                        Command="{Binding SaveCommand}" />
             </StackPanel>
-            <TextBox x:Name="JsonBox"
-                     Classes="mono browser-json"
-                     Text="{Binding Text}" />
+            <controls:FillField Margin="{DynamicResource DialogSectionMargin}">
+                <Label>Document as JSON</Label>
+                <TextBox x:Name="JsonBox"
+                         Classes="mono browser-json"
+                         Text="{Binding Text}" />
+                <!-- Its own IsVisible keeps the rule readable beside an error. -->
+                <TextBlock x:Name="HintText" Classes="hint" Text="{Binding Hint}" IsVisible="{Binding HasHint}" />
+                <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding Error}" />
+            </controls:FillField>
         </DockPanel>
     </Border>
 </Window>
