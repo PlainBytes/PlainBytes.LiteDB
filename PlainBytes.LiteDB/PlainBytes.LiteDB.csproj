@@ -11,7 +11,7 @@
         <Title>PlainBytes.LiteDB</Title>
         <PackageId>PlainBytes.LiteDB</PackageId>
         <PackageTags>database nosql embedded</PackageTags>
-        <PackageIcon>icon_64x64.png</PackageIcon>
+        <PackageIcon>litedb-128.png</PackageIcon>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/PlainBytes/PlainBytes.LiteDB</PackageProjectUrl>
@@ -39,7 +39,7 @@
     <!-- Begin References -->
     <ItemGroup>
         <None Include="..\LICENSE" Pack="true" PackagePath=""/>
-        <None Include="..\icon_64x64.png" Pack="true" PackagePath=""/>
+        <None Include="..\assets\litedb-128.png" Pack="true" PackagePath=""/>
         <None Include="README.md" Pack="true" PackagePath=""/>
     </ItemGroup>
 
