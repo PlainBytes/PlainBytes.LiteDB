@@ -7,6 +7,7 @@ install: dotnet add package PlainBytes.LiteDB
 package:
   registry: nuget
   id: PlainBytes.LiteDB
+mark: assets/litedb.svg
 
 docs:
   - docs/index.md
