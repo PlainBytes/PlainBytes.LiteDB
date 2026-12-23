@@ -98,7 +98,6 @@ public sealed partial class OpenDatabaseViewModel : ObservableObject
     public partial bool ReadOnly { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsDirect), nameof(IsShared))]
     public partial ConnectionType Connection { get; set; } = ConnectionType.Direct;
 
     /// <summary>The collation culture of a new file, such as <c>en-US</c>. Empty uses the default.</summary>
@@ -161,53 +160,9 @@ public sealed partial class OpenDatabaseViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(OpenCommand), nameof(CancelCommand), nameof(BrowseCommand))]
     public partial bool IsBusy { get; private set; }
 
-    public bool IsOpenMode
-    {
-        get => Mode == OpenDatabaseMode.OpenExisting;
-        set
-        {
-            if (value)
-            {
-                Mode = OpenDatabaseMode.OpenExisting;
-            }
-        }
-    }
+    public bool IsOpenMode => Mode == OpenDatabaseMode.OpenExisting;
 
-    public bool IsCreateMode
-    {
-        get => Mode == OpenDatabaseMode.CreateNew;
-        set
-        {
-            if (value)
-            {
-                Mode = OpenDatabaseMode.CreateNew;
-            }
-        }
-    }
-
-    public bool IsDirect
-    {
-        get => Connection == ConnectionType.Direct;
-        set
-        {
-            if (value)
-            {
-                Connection = ConnectionType.Direct;
-            }
-        }
-    }
-
-    public bool IsShared
-    {
-        get => Connection == ConnectionType.Shared;
-        set
-        {
-            if (value)
-            {
-                Connection = ConnectionType.Shared;
-            }
-        }
-    }
+    public bool IsCreateMode => Mode == OpenDatabaseMode.CreateNew;
 
     /// <summary>Upgrade and auto-rebuild write to the file, so they don't apply to a read-only open.</summary>
     public bool CanWrite => !(IsOpenMode && ReadOnly);

@@ -12,7 +12,6 @@ public partial class App : Application
     {
         AvaloniaXamlLoader.Load(this);
         SpacingResources.AddTo(this);
-        SegmentEdges.Register();
         PopupMarginDismiss.Register();
     }
 

@@ -11,6 +11,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using AwesomeAssertions;
+using PlainBytes.LiteDB.Studio.Controls;
 using PlainBytes.LiteDB.Studio.Tests.Shell.Gallery;
 using Xunit;
 
@@ -191,16 +192,27 @@ public class StyleRulesTests
         }
     }
 
-    // A pane header's title (PaneHeader's pb-panehead__title) is app-label type.
+    // A pane header (PaneHeader) is ControlL tall with a Line hairline below it, and its title is
+    // app-label type in ink, in line with what the Studio puts under it.
     [AvaloniaFact]
-    public void Pane_header_titles_take_app_label_type()
+    public void Pane_headers_are_a_label_over_a_hairline()
     {
-        var title = new TextBlock { Text = "Databases" };
-        var window = Show(new Border { Classes = { "panel-header" }, Child = title });
+        var header = new HeaderedContentControl { Classes = { "pane-header" }, Header = "Databases", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
+        var window = Show(header);
         try
         {
+            window.UpdateLayout();
+            header.Bounds.Height.Should().Be((double)Resource("ControlL")!);
+            header.CornerRadius.Should().Be(Resource("Radius0"));
+            var line = header.GetVisualDescendants().OfType<Border>().Should().ContainSingle(b => b.Background != null).Subject;
+            ((ISolidColorBrush)line.Background!).Color.Should().Be((Color)Resource("Line")!);
+            new Rect(line.TranslatePoint(default, header)!.Value, line.Bounds.Size).Should().Be(new Rect(0, header.Bounds.Height - 1, header.Bounds.Width, 1));
+
+            var title = header.GetVisualDescendants().OfType<TextBlock>().Single();
             title.FontSize.Should().Be((double)Resource("TypeAppLabelSize")!);
             title.FontWeight.Should().Be((FontWeight)Resource("TypeAppLabelWeight")!);
+            ((ISolidColorBrush)title.Foreground!).Color.Should().Be((Color)Resource("Ink")!);
+            title.TranslatePoint(default, header)!.Value.X.Should().Be(((Thickness)Resource("PanePadding")!).Left);
         }
         finally
         {
@@ -396,25 +408,50 @@ public class StyleRulesTests
         }
     }
 
-    // The first and last shown segments close the switch's track, even when the last one is
+    // The track of a segmented switch keeps 2px round its shown options, even when the last one is
     // hidden, as Plan is beside Text.
     [AvaloniaFact]
-    public void The_first_and_last_shown_segments_close_the_track()
+    public void The_track_closes_round_the_shown_segments()
     {
-        var text = new RadioButton { Content = "Text", Classes = { "segment" } };
-        var plan = new RadioButton { Content = "Plan", Classes = { "segment" }, IsVisible = false };
-        var window = Show(new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Children = { text, plan } });
+        var text = new TabStripItem { Content = "Text" };
+        var plan = new TabStripItem { Content = "Plan", IsVisible = false };
+        var strip = new SegmentedSwitch { Items = { text, plan } };
+        var window = Show(new Panel { Children = { strip } });
         try
         {
-            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            text.Classes.Should().Contain(["segment-first", "segment-last"], "Plan is hidden, so Text is first and last");
+            Settle();
+            strip.Bounds.Width.Should().BeApproximately(text.Bounds.Width + 4, 0.01, "Plan is hidden, so Text is first and last");
 
             plan.IsVisible = true;
-            text.Classes.Should().Contain("segment-first").And.NotContain("segment-last");
-            plan.Classes.Should().Contain("segment-last").And.NotContain("segment-first");
+            Settle();
+            strip.Bounds.Width.Should().BeApproximately(text.Bounds.Width + 2 + plan.Bounds.Width + 4, 0.01);
 
             plan.IsVisible = false;
-            text.Classes.Should().Contain(["segment-first", "segment-last"]);
+            Settle();
+            strip.Bounds.Width.Should().BeApproximately(text.Bounds.Width + 4, 0.01);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // Focused from the keyboard, a segment's ring stands FocusOffset out from it, as a button's does.
+    [AvaloniaFact]
+    public void A_focused_segment_shows_the_ring()
+    {
+        var option = new TabStripItem { Content = "Grid" };
+        var window = Show(new Panel { Children = { new SegmentedSwitch { Items = { option } } } });
+        try
+        {
+            option.Focus(NavigationMethod.Tab);
+            Settle();
+            var adorner = AdornerLayer.GetAdornerLayer(option)!.Children.Should().ContainSingle(a => AdornerLayer.GetAdornedElement(a) == option).Subject;
+            var ring = adorner.GetSelfAndVisualDescendants().OfType<Border>().Should().ContainSingle().Subject;
+            ring.BorderThickness.Should().Be(new Thickness((double)Resource("FocusWidth")!));
+            ((ISolidColorBrush)ring.BorderBrush!).Color.Should().Be((Color)Resource("Indigo")!);
+            double reach = (double)Resource("FocusOffset")! + (double)Resource("FocusWidth")!;
+            ring.TranslatePoint(default, option).Should().Be(new Point(-reach, -reach));
         }
         finally
         {

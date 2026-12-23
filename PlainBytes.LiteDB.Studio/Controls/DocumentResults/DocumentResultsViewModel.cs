@@ -93,31 +93,11 @@ public sealed partial class DocumentResultsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsGridMode), nameof(IsJsonMode))]
     public partial DocumentResultsMode Mode { get; set; }
 
-    /// <summary>Whether the grid shows. Setting it true switches to the grid.</summary>
-    public bool IsGridMode
-    {
-        get => Mode == DocumentResultsMode.Grid;
-        set
-        {
-            if (value)
-            {
-                Mode = DocumentResultsMode.Grid;
-            }
-        }
-    }
+    /// <summary>Whether the grid shows.</summary>
+    public bool IsGridMode => Mode == DocumentResultsMode.Grid;
 
-    /// <summary>Whether the JSON shows. Setting it true switches to JSON.</summary>
-    public bool IsJsonMode
-    {
-        get => Mode == DocumentResultsMode.Json;
-        set
-        {
-            if (value)
-            {
-                Mode = DocumentResultsMode.Json;
-            }
-        }
-    }
+    /// <summary>Whether the JSON shows.</summary>
+    public bool IsJsonMode => Mode == DocumentResultsMode.Json;
 
     /// <summary>
     /// Whether the view only shows. When false, a double-click or F2 on a row raises

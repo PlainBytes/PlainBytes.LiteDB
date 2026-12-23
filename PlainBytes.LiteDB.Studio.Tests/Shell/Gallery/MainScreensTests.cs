@@ -227,8 +227,8 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
         }
     }
 
-    // A screen reader says what a row or tab shows: not nothing, the type of its view model or a
-    // whole document.
+    // A screen reader says what a row, a tab or a strip of tabs shows: not nothing, the type of its
+    // view model or a whole document.
     [AvaloniaTheory]
     [MemberData(nameof(ScreenNames))]
     public async Task Each_row_and_tab_has_an_accessible_name(string screen)
@@ -250,7 +250,7 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
             }
 
             var nameless = new List<string>();
-            foreach (var item in items)
+            foreach (var item in items.Concat(window.GetVisualDescendants().OfType<TabStrip>().Where(strip => strip.IsEffectivelyVisible)))
             {
                 var name = ControlAutomationPeer.CreatePeerForElement(item).GetName();
                 var line = $"{item.GetType().Name} of {item.DataContext?.GetType().Name}: \"{name}\"";
@@ -311,7 +311,7 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
             }
         }
 
-        static IEnumerable<string> Names(Window window) => Items([window]).Select(Name);
+        static IEnumerable<string> Names(Window window) => Items([window]).Where(item => item is not TabStripItem).Select(Name);
         static string Name(Control control) => ControlAutomationPeer.CreatePeerForElement(control).GetName();
     }
 

@@ -4,9 +4,7 @@
              x:Class="PlainBytes.LiteDB.Studio.Shell.Sidebar.SidebarView"
              x:DataType="sidebar:SidebarViewModel">
     <DockPanel>
-        <Border x:Name="PanelHeader" Classes="panel-header" DockPanel.Dock="Top">
-            <TextBlock Text="{Binding Header}" />
-        </Border>
+        <HeaderedContentControl Classes="pane-header" DockPanel.Dock="Top" Header="{Binding Header}" />
         <TreeView x:Name="Tree"
                   AutomationProperties.Name="{Binding Header}"
                   ItemsSource="{Binding Databases}"

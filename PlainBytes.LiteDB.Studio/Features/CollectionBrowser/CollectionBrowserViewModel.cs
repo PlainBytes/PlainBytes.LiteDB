@@ -82,18 +82,8 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
     [NotifyPropertyChangedFor(nameof(IsDocumentsShown))]
     public partial bool IsIndexesShown { get; set; }
 
-    /// <summary>Whether the tab shows the documents. Setting it true switches back from the indexes.</summary>
-    public bool IsDocumentsShown
-    {
-        get => !IsIndexesShown;
-        set
-        {
-            if (value)
-            {
-                IsIndexesShown = false;
-            }
-        }
-    }
+    /// <summary>Whether the tab shows the documents.</summary>
+    public bool IsDocumentsShown => !IsIndexesShown;
 
     /// <summary>Whether the database was opened read-only, so insert, edit and delete are disabled.</summary>
     public bool IsDatabaseReadOnly => Database.Options.ReadOnly;
@@ -111,21 +101,7 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
 
     /// <summary>Whether the sort runs from the highest value down. Changing it applies the query.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAscending))]
     public partial bool IsDescending { get; set; }
-
-    /// <summary>Whether the sort runs from the lowest value up. Setting it true sorts ascending.</summary>
-    public bool IsAscending
-    {
-        get => !IsDescending;
-        set
-        {
-            if (value)
-            {
-                IsDescending = false;
-            }
-        }
-    }
 
     /// <summary>How many documents a page holds. Changing it reloads at the page that holds the first document shown.</summary>
     [ObservableProperty]

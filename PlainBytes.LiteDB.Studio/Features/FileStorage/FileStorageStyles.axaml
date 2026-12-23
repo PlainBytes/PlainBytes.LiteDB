@@ -33,18 +33,18 @@
 
     <!-- The preview pane: the file's name, then its text or image, with any note under it. -->
     <Style Selector="TextBlock.preview-name">
-        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+        <Setter Property="Margin" Value="{DynamicResource PanePadding}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
     <Style Selector="TextBlock.preview-note">
-        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+        <Setter Property="Margin" Value="{DynamicResource PanePadding}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="SelectableTextBlock.preview-text">
-        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+        <Setter Property="Margin" Value="{DynamicResource PanePadding}" />
     </Style>
     <Style Selector="Image.preview-image">
-        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+        <Setter Property="Margin" Value="{DynamicResource PanePadding}" />
         <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
 

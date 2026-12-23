@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
              xmlns:results="using:PlainBytes.LiteDB.Studio.Controls.DocumentResults"
              x:Class="PlainBytes.LiteDB.Studio.Controls.DocumentResults.DocumentResultsView"
              x:DataType="results:DocumentResultsViewModel">
@@ -27,16 +28,10 @@
                                 VerticalAlignment="Center"
                                 Content="{Binding ToolbarContent}"
                                 IsVisible="{Binding HasToolbarContent}" />
-                <StackPanel x:Name="ModeSwitch" Orientation="Horizontal" VerticalAlignment="Center">
-                    <RadioButton x:Name="GridMode"
-                                 Classes="segment"
-                                 Content="Grid"
-                                 IsChecked="{Binding IsGridMode}" />
-                    <RadioButton x:Name="JsonMode"
-                                 Classes="segment"
-                                 Content="JSON"
-                                 IsChecked="{Binding IsJsonMode}" />
-                </StackPanel>
+                <controls:SegmentedSwitch x:Name="ModeSwitch" AutomationProperties.Name="View as grid or JSON" Value="{Binding Mode}">
+                    <TabStripItem Tag="{x:Static results:DocumentResultsMode.Grid}">Grid</TabStripItem>
+                    <TabStripItem Tag="{x:Static results:DocumentResultsMode.Json}">JSON</TabStripItem>
+                </controls:SegmentedSwitch>
             </results:ResultsToolbarPanel>
         </Border>
         <Panel>

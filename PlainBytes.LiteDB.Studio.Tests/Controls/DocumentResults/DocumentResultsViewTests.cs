@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
@@ -59,9 +60,9 @@ public class DocumentResultsViewTests
             cells.Single(text => text.Text == "item 1").Classes.Should().NotContain("mono");
             cells.Should().Contain(text => text.Text == "[\"a\",1]");
 
-            var json = view.GetVisualDescendants().OfType<RadioButton>().Single(button => button.Content as string == "JSON");
-            json.Classes.Should().Contain("segment");
-            json.IsChecked = true;
+            var json = view.GetVisualDescendants().OfType<TabStripItem>().Single(option => option.Content as string == "JSON");
+            json.FindAncestorOfType<TabStrip>()!.Classes.Should().Contain("segmented");
+            json.Click();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
@@ -186,10 +187,10 @@ public class DocumentResultsViewTests
             results.Select([4]);
             Dispatcher.UIThread.RunJobs();
             grid.SelectedItems.Cast<DocumentRow>().Should().ContainSingle().Which.Index.Should().Be(4);
-            results.IsJsonMode = true;
+            results.Mode = DocumentResultsMode.Json;
             Dispatcher.UIThread.RunJobs();
             list.Selection.SelectedIndexes.Should().Equal(4);
-            results.IsGridMode = true;
+            results.Mode = DocumentResultsMode.Grid;
             Dispatcher.UIThread.RunJobs();
 
             results.ClipboardWriter.Should().NotBeNull("the view writes to its window's clipboard");
@@ -201,7 +202,7 @@ public class DocumentResultsViewTests
             };
 
             grid.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.C, KeyModifiers = KeyModifiers.Control, Source = grid });
-            results.IsJsonMode = true;
+            results.Mode = DocumentResultsMode.Json;
             Dispatcher.UIThread.RunJobs();
             list.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.C, KeyModifiers = KeyModifiers.Control, Source = list });
             await UiWait.UntilAsync(() => copied.Count == 2);
@@ -333,7 +334,7 @@ public class DocumentResultsViewTests
             SelectInControl(results, grid, list, 1, 4);
             list.Selection.SelectedIndexes.Should().BeEmpty("only the visible control syncs");
 
-            results.IsJsonMode = true;
+            results.Mode = DocumentResultsMode.Json;
             Dispatcher.UIThread.RunJobs();
 
             list.Selection.SelectedIndexes.Should().BeEquivalentTo([1, 4]);

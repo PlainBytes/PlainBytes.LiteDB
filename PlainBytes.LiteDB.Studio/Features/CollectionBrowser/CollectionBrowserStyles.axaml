@@ -10,11 +10,8 @@
     <Style Selector="TextBox.browser-expression">
         <Setter Property="MinWidth" Value="160" />
     </Style>
-    <Style Selector="TextBox.browser-expression, StackPanel.browser-order, ComboBox.browser-page-size">
+    <Style Selector="TextBox.browser-expression, ComboBox.browser-page-size">
         <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="StackPanel.browser-order">
-        <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 
     <Style Selector="StackPanel.browser-pager">
@@ -31,15 +28,9 @@
         <Setter Property="Margin" Value="{DynamicResource ToolbarItemMargin}" />
     </Style>
 
-    <Style Selector="StackPanel.browser-view-switch">
-        <Setter Property="Orientation" Value="Horizontal" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
-    </Style>
-
     <Style Selector="TextBlock.browser-cell">
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Margin" Value="{DynamicResource SegmentPadding}" />
+        <Setter Property="Margin" Value="{DynamicResource IndexCellPadding}" />
     </Style>
 
     <Style Selector="TextBlock.browser-error">

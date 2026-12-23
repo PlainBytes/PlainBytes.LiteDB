@@ -27,7 +27,7 @@ public sealed class OpenDatabaseViewModelTests : IDisposable
 
         viewModel.Filename = filename;
         viewModel.Password = "s3cret";
-        viewModel.IsShared = true;
+        viewModel.Connection = ConnectionType.Shared;
         viewModel.Upgrade = true;
         viewModel.AutoRebuild = true;
 
@@ -69,7 +69,7 @@ public sealed class OpenDatabaseViewModelTests : IDisposable
         viewModel.CanWrite.Should().BeFalse();
         Valid(viewModel).Should().Be(new ConnectionOptions(viewModel.Filename) { ReadOnly = true });
 
-        viewModel.IsCreateMode = true;
+        viewModel.Mode = OpenDatabaseMode.CreateNew;
         viewModel.CanWrite.Should().BeTrue();
     }
 
@@ -80,7 +80,7 @@ public sealed class OpenDatabaseViewModelTests : IDisposable
         var viewModel = Create(OpenDatabaseMode.CreateNew);
 
         viewModel.Filename = filename;
-        viewModel.IsShared = true;
+        viewModel.Connection = ConnectionType.Shared;
         viewModel.Upgrade = true;
         viewModel.AutoRebuild = true;
         viewModel.CollationCulture = "en-US";
@@ -167,7 +167,7 @@ public sealed class OpenDatabaseViewModelTests : IDisposable
         viewModel.InitialSizeText = "64";
         viewModel.InitialSizeUnit = SizeUnit.KB;
 
-        viewModel.IsOpenMode = true;
+        viewModel.Mode = OpenDatabaseMode.OpenExisting;
 
         var options = Valid(viewModel);
         options.Collation.Should().BeNull();
@@ -179,7 +179,7 @@ public sealed class OpenDatabaseViewModelTests : IDisposable
     {
         var viewModel = Create();
         viewModel.ReadOnly = true;
-        viewModel.IsCreateMode = true;
+        viewModel.Mode = OpenDatabaseMode.CreateNew;
         viewModel.Filename = _folder.File("new.db");
 
         Valid(viewModel).ReadOnly.Should().BeFalse();
@@ -307,7 +307,7 @@ public sealed class OpenDatabaseViewModelTests : IDisposable
         viewModel.Title.Should().Be("Open database");
         viewModel.ActionText.Should().Be("Open");
 
-        viewModel.IsCreateMode = true;
+        viewModel.Mode = OpenDatabaseMode.CreateNew;
 
         viewModel.Title.Should().Be("New database");
         viewModel.ActionText.Should().Be("Create");
@@ -435,7 +435,7 @@ public sealed class OpenDatabaseViewModelTests : IDisposable
         viewModel.Filename.Should().Be(FilePaths.Normalize(filename));
         viewModel.Password.Should().BeNull();
         viewModel.ReadOnly.Should().BeTrue();
-        viewModel.IsShared.Should().BeTrue();
+        viewModel.Connection.Should().Be(ConnectionType.Shared);
     }
 
     [Theory]

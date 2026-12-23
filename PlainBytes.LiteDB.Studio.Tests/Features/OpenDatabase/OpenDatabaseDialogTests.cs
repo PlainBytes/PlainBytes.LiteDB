@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -15,8 +16,8 @@ public sealed class OpenDatabaseDialogTests : IDisposable
 {
     private static readonly string[] SharedControls =
     [
-        "OpenModeRadio", "CreateModeRadio", "FilenameBox", "BrowseButton", "PasswordBox",
-        "DirectRadio", "SharedRadio", "UpgradeCheck", "AutoRebuildCheck", "RecentList",
+        "OpenModeOption", "CreateModeOption", "FilenameBox", "BrowseButton", "PasswordBox",
+        "DirectOption", "SharedOption", "UpgradeCheck", "AutoRebuildCheck", "RecentList",
         "OpenButton", "CancelButton",
     ];
 
@@ -92,7 +93,7 @@ public sealed class OpenDatabaseDialogTests : IDisposable
         {
             Find<TextBox>(dialog, "FilenameBox").Text = _folder.File("new.db");
             Find<TextBox>(dialog, "PasswordBox").Text = "s3cret";
-            Find<RadioButton>(dialog, "SharedRadio").IsChecked = true;
+            Find<TabStripItem>(dialog, "SharedOption").Click();
             Find<CheckBox>(dialog, "UpgradeCheck").IsChecked = true;
             Find<CheckBox>(dialog, "AutoRebuildCheck").IsChecked = true;
             Find<AutoCompleteBox>(dialog, "CollationCultureBox").Text = "en-US";
@@ -101,7 +102,7 @@ public sealed class OpenDatabaseDialogTests : IDisposable
 
             viewModel.Filename.Should().Be(_folder.File("new.db"));
             viewModel.Password.Should().Be("s3cret");
-            viewModel.IsShared.Should().BeTrue();
+            viewModel.Connection.Should().Be(ConnectionType.Shared);
             viewModel.Upgrade.Should().BeTrue();
             viewModel.AutoRebuild.Should().BeTrue();
             viewModel.CollationCulture.Should().Be("en-US");
@@ -223,18 +224,23 @@ public sealed class OpenDatabaseDialogTests : IDisposable
         var (dialog, viewModel) = Show(OpenDatabaseMode.OpenExisting);
         try
         {
-            foreach (var name in new[] { "OpenModeRadio", "CreateModeRadio", "DirectRadio", "SharedRadio" })
+            foreach (var name in new[] { "OpenModeOption", "CreateModeOption", "DirectOption", "SharedOption" })
             {
-                var radio = Find<RadioButton>(dialog, name);
-                radio.Classes.Should().Contain("segment", name);
-                radio.CornerRadius.Should().Be((Avalonia.CornerRadius)Resource("RadiusS"), name);
-                radio.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>().Should().BeEmpty(name);
+                var option = Find<TabStripItem>(dialog, name);
+                option.FindAncestorOfType<TabStrip>()!.Classes.Should().Contain("segmented", name);
+                option.CornerRadius.Should().Be((Avalonia.CornerRadius)Resource("RadiusS"), name);
+                option.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Ellipse>().Should().BeEmpty(name);
             }
 
-            viewModel.IsShared = true;
-            var shared = Find<RadioButton>(dialog, "SharedRadio");
-            shared.IsChecked.Should().BeTrue();
-            ((ISolidColorBrush)shared.Background!).Color.Should().Be(((ISolidColorBrush)Resource("SurfaceRaisedBrush")).Color, "a checked segment stands raised on its track");
+            viewModel.Connection = ConnectionType.Shared;
+            var shared = Find<TabStripItem>(dialog, "SharedOption");
+            shared.IsSelected.Should().BeTrue();
+            ((ISolidColorBrush)shared.Background!).Color.Should().Be(((ISolidColorBrush)Resource("SurfaceRaisedBrush")).Color, "a selected segment stands raised on its track");
+
+            Find<TabStripItem>(dialog, "CreateModeOption").Click();
+            viewModel.Mode.Should().Be(OpenDatabaseMode.CreateNew);
+            viewModel.Mode = OpenDatabaseMode.OpenExisting;
+            Find<TabStripItem>(dialog, "OpenModeOption").IsSelected.Should().BeTrue();
         }
         finally
         {

@@ -88,9 +88,8 @@ public sealed class CollectionBrowserViewModelTests : IDisposable
         var ages = browser.Results.Values.Select(value => value.AsDocument["age"].AsInt32).ToList();
         ages.Should().BeInDescendingOrder();
         ages[0].Should().Be(49);
-        browser.IsAscending.Should().BeFalse();
 
-        browser.IsAscending = true;
+        browser.IsDescending = false;
         await UiWait.UntilAsync(() => !browser.IsLoading);
         browser.Results.Values[0].AsDocument["age"].AsInt32.Should().Be(0);
     }

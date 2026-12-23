@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -144,7 +145,7 @@ public sealed class ResultsToolbarTests : IDisposable
 
             var count = view.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "CountText");
             var refresh = view.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Refresh"));
-            var modes = view.GetVisualDescendants().OfType<StackPanel>().Single(stack => stack.Name == "ModeSwitch");
+            var modes = ModeSwitch(view);
             var rows = new Control[] { count, refresh, modes }.Select(control => BoundsIn(control, panel)).ToList();
 
             // The old DockPanel laid these out the same way, so these hold on it too: they guard
@@ -269,8 +270,8 @@ public sealed class ResultsToolbarTests : IDisposable
     private static ResultsToolbarPanel Panel(DocumentResultsView view) =>
         view.GetVisualDescendants().OfType<ResultsToolbarPanel>().Single();
 
-    private static StackPanel ModeSwitch(DocumentResultsView view) =>
-        view.GetVisualDescendants().OfType<StackPanel>().Single(stack => stack.Name == "ModeSwitch");
+    private static TabStrip ModeSwitch(DocumentResultsView view) =>
+        view.GetVisualDescendants().OfType<TabStrip>().Single(strip => strip.Name == "ModeSwitch");
 
     private static Rect BoundsIn(Visual control, Visual relativeTo) =>
         new(control.TranslatePoint(default, relativeTo)!.Value, control.Bounds.Size);

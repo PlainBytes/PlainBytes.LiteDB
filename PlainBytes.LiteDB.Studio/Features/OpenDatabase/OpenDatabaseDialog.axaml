@@ -1,5 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
+        xmlns:litedb="using:PlainBytes.LiteDB"
         xmlns:od="using:PlainBytes.LiteDB.Studio.Features.OpenDatabase"
         x:Class="PlainBytes.LiteDB.Studio.Features.OpenDatabase.OpenDatabaseDialog"
         x:DataType="od:OpenDatabaseViewModel"
@@ -39,18 +41,10 @@
 
             <Grid ColumnDefinitions="*,Auto,240" Margin="{DynamicResource DialogSectionMargin}">
                 <StackPanel Grid.Column="0" Spacing="{StaticResource Space4}">
-                    <StackPanel Orientation="Horizontal">
-                        <RadioButton x:Name="OpenModeRadio"
-                                     Classes="segment"
-                                     GroupName="Mode"
-                                     Content="Open an existing file"
-                                     IsChecked="{Binding IsOpenMode}" />
-                        <RadioButton x:Name="CreateModeRadio"
-                                     Classes="segment"
-                                     GroupName="Mode"
-                                     Content="Create a new file"
-                                     IsChecked="{Binding IsCreateMode}" />
-                    </StackPanel>
+                    <controls:SegmentedSwitch x:Name="ModeSwitch" AutomationProperties.Name="Database file" Value="{Binding Mode}">
+                        <TabStripItem x:Name="OpenModeOption" Tag="{x:Static od:OpenDatabaseMode.OpenExisting}">Open an existing file</TabStripItem>
+                        <TabStripItem x:Name="CreateModeOption" Tag="{x:Static od:OpenDatabaseMode.CreateNew}">Create a new file</TabStripItem>
+                    </controls:SegmentedSwitch>
 
                     <StackPanel Classes="field">
                         <TextBlock Classes="label" Text="File" />
@@ -72,18 +66,10 @@
 
                     <StackPanel Classes="field">
                         <TextBlock Classes="label" Text="Connection" />
-                        <StackPanel Orientation="Horizontal">
-                            <RadioButton x:Name="DirectRadio"
-                                         Classes="segment"
-                                         GroupName="Connection"
-                                         Content="Direct"
-                                         IsChecked="{Binding IsDirect}" />
-                            <RadioButton x:Name="SharedRadio"
-                                         Classes="segment"
-                                         GroupName="Connection"
-                                         Content="Shared"
-                                         IsChecked="{Binding IsShared}" />
-                        </StackPanel>
+                        <controls:SegmentedSwitch x:Name="ConnectionSwitch" AutomationProperties.Name="Connection" Value="{Binding Connection}">
+                            <TabStripItem x:Name="DirectOption" Tag="{x:Static litedb:ConnectionType.Direct}">Direct</TabStripItem>
+                            <TabStripItem x:Name="SharedOption" Tag="{x:Static litedb:ConnectionType.Shared}">Shared</TabStripItem>
+                        </controls:SegmentedSwitch>
                         <TextBlock Classes="hint" Text="Shared lets other programs use the file at the same time, but runs more slowly." />
                     </StackPanel>
 
@@ -147,13 +133,11 @@
                 <Border Grid.Column="1" Width="1" Margin="{DynamicResource DialogDividerMargin}" Background="{DynamicResource LineBrush}" />
 
                 <DockPanel Grid.Column="2">
-                    <Border Classes="panel-header" DockPanel.Dock="Top">
-                        <TextBlock Text="Recent files" />
-                    </Border>
+                    <HeaderedContentControl Classes="pane-header" DockPanel.Dock="Top" Header="Recent files" />
                     <TextBlock x:Name="NoRecentFiles"
                                DockPanel.Dock="Top"
                                Classes="hint"
-                               Margin="{DynamicResource PanelHeaderPadding}"
+                               Margin="{DynamicResource PanePadding}"
                                Text="No recent files."
                                IsVisible="{Binding !RecentFiles.Count}" />
                     <ListBox x:Name="RecentList"

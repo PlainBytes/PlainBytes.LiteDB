@@ -1,6 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
              xmlns:ae="using:AvaloniaEdit"
+             xmlns:results="using:PlainBytes.LiteDB.Studio.Controls.DocumentResults"
              xmlns:sql="using:PlainBytes.LiteDB.Studio.Features.SqlEditor"
              x:Class="PlainBytes.LiteDB.Studio.Features.SqlEditor.SqlEditorView"
              x:DataType="sql:SqlEditorViewModel">
@@ -12,15 +14,10 @@
     <UserControl.DataTemplates>
         <!-- The Text and Plan choices, in the results view's toolbar beside its own Grid and JSON. -->
         <DataTemplate DataType="sql:ResultViewSwitch">
-            <StackPanel Orientation="Horizontal">
-                <RadioButton Classes="segment"
-                             Content="Text"
-                             IsChecked="{Binding IsText}" />
-                <RadioButton Classes="segment"
-                             Content="Plan"
-                             IsChecked="{Binding IsPlan}"
-                             IsVisible="{Binding HasPlan}" />
-            </StackPanel>
+            <controls:SegmentedSwitch AutomationProperties.Name="View as text or plan" Value="{Binding View}">
+                <TabStripItem Tag="{x:Static sql:ResultView.Text}">Text</TabStripItem>
+                <TabStripItem Tag="{x:Static sql:ResultView.Plan}" IsVisible="{Binding HasPlan}">Plan</TabStripItem>
+            </controls:SegmentedSwitch>
         </DataTemplate>
     </UserControl.DataTemplates>
 
@@ -62,9 +59,7 @@
                            Grid.Column="2"
                            DataContext="{Binding History}"
                            IsVisible="{Binding IsOpen}">
-                    <Border Classes="panel-header" DockPanel.Dock="Top">
-                        <TextBlock Text="History" />
-                    </Border>
+                    <HeaderedContentControl Classes="pane-header" DockPanel.Dock="Top" Header="History" />
                     <Border Classes="toolbar" DockPanel.Dock="Bottom">
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="RunAgainButton"
@@ -194,47 +189,35 @@
                     <ContentControl x:Name="Results"
                                     Content="{Binding Results}"
                                     IsVisible="{Binding ShowsValues}" />
-                    <DockPanel x:Name="OwnViews">
-                        <DockPanel.IsVisible>
-                            <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                                <Binding Path="ShowsText" />
-                                <Binding Path="ShowsPlan" />
-                            </MultiBinding>
-                        </DockPanel.IsVisible>
+                    <!-- Clipped, as the results view is, when it is narrower than its toolbar. -->
+                    <DockPanel x:Name="OwnViews" ClipToBounds="True" IsVisible="{Binding ShowsOwnViews}">
                         <Border Classes="toolbar" DockPanel.Dock="Top">
-                            <DockPanel>
+                            <!-- Laid out as the results view's toolbar, so the switches keep their places. -->
+                            <results:ResultsToolbarPanel Spacing="{StaticResource Space3}" RowSpacing="{StaticResource Space2}">
+                                <TextBlock Classes="muted"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"
+                                           Text="{Binding Results.CountText}" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <CheckBox x:Name="IndentText"
+                                              Margin="{DynamicResource ToolbarItemMargin}"
+                                              VerticalAlignment="Center"
+                                              Content="Indent"
+                                              IsChecked="{Binding IsTextIndented}"
+                                              IsVisible="{Binding ShowsText}" />
+                                    <!-- Unclipped, so the focus rings of the choices show in full. -->
+                                    <ContentControl ClipToBounds="False" VerticalAlignment="Center" Content="{Binding ResultViews}" />
+                                </StackPanel>
                                 <!--
                                     A second Grid and JSON switch: while Text or Plan shows, the results
                                     view with its own switch is hidden, so this toolbar draws the same
                                     choices to switch back. The view model keeps the two in step through ResultViews.
                                 -->
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                    <RadioButton x:Name="GridView"
-                                                 Classes="segment"
-                                                 Content="Grid"
-                                                 IsChecked="{Binding ResultViews.IsGrid}" />
-                                    <RadioButton x:Name="JsonView"
-                                                 Classes="segment"
-                                                 Content="JSON"
-                                                 IsChecked="{Binding ResultViews.IsJson}" />
-                                </StackPanel>
-                                <!-- Unclipped, so the focus rings of the segments show in full. -->
-                                <ContentControl DockPanel.Dock="Right"
-                                                ClipToBounds="False"
-                                                Margin="{DynamicResource ToolbarItemMargin}"
-                                                VerticalAlignment="Center"
-                                                Content="{Binding ResultViews}" />
-                                <CheckBox x:Name="IndentText"
-                                          DockPanel.Dock="Right"
-                                          Margin="{DynamicResource ToolbarItemMargin}"
-                                          VerticalAlignment="Center"
-                                          Content="Indent"
-                                          IsChecked="{Binding IsTextIndented}"
-                                          IsVisible="{Binding ShowsText}" />
-                                <TextBlock Classes="muted"
-                                           VerticalAlignment="Center"
-                                           Text="{Binding Results.CountText}" />
-                            </DockPanel>
+                                <controls:SegmentedSwitch AutomationProperties.Name="View as grid or JSON" Value="{Binding ResultViews.View}">
+                                    <TabStripItem Tag="{x:Static sql:ResultView.Grid}">Grid</TabStripItem>
+                                    <TabStripItem Tag="{x:Static sql:ResultView.Json}">JSON</TabStripItem>
+                                </controls:SegmentedSwitch>
+                            </results:ResultsToolbarPanel>
                         </Border>
                         <Panel>
                             <TextBox x:Name="ResultText"

@@ -27,43 +27,9 @@ public enum ResultView
 public sealed partial class ResultViewSwitch : ObservableObject
 {
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsGrid), nameof(IsJson), nameof(IsText), nameof(IsPlan))]
     public partial ResultView View { get; set; }
 
     /// <summary>Whether the Plan view applies, as for an EXPLAIN. The tab sets it with the selected result.</summary>
     [ObservableProperty]
     public partial bool HasPlan { get; set; }
-
-    /// <summary>Whether the grid shows. Setting it true switches to the grid; false is ignored, as radio buttons send it.</summary>
-    public bool IsGrid
-    {
-        get => View == ResultView.Grid;
-        set => Choose(value, ResultView.Grid);
-    }
-
-    public bool IsJson
-    {
-        get => View == ResultView.Json;
-        set => Choose(value, ResultView.Json);
-    }
-
-    public bool IsText
-    {
-        get => View == ResultView.Text;
-        set => Choose(value, ResultView.Text);
-    }
-
-    public bool IsPlan
-    {
-        get => View == ResultView.Plan;
-        set => Choose(value, ResultView.Plan);
-    }
-
-    private void Choose(bool chosen, ResultView view)
-    {
-        if (chosen)
-        {
-            View = view;
-        }
-    }
 }

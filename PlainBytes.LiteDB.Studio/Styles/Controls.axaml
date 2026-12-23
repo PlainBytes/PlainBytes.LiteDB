@@ -1,6 +1,6 @@
 <!--
     The Studio's own styles on top of PlainBytesTheme, which gives the controls their look: the app
-    type scale, panels and toolbars, segmented switches, rows with two lines, and the data grid,
+    type scale, toolbars and banners, rows with two lines, and the data grid,
     which the theme leaves to Fluent. They follow the PlainBytes app guide
     (PlainBytes.Ui, rules/apps.md). Colours come from the theme's tokens as dynamic resources, so
     they follow the OS theme. Paddings and margins use the Thickness resources that
@@ -36,21 +36,9 @@
     </Style>
 
     <!--
-        Focus: PlainBytesTheme draws the ring, a 2px accent outline. These need their own: a
-        segment, as the ring of the theme's radio button is round a box that a segment doesn't
-        have, and grid rows and cells, which are square and clip to their bounds, so their ring is
-        square and inside them.
+        Focus: PlainBytesTheme draws the ring, a 2px accent outline. Grid rows and cells need their
+        own: they are square and clip to their bounds, so their ring is square and inside them.
     -->
-    <Style Selector="RadioButton.segment">
-        <Setter Property="FocusAdorner">
-            <FocusAdornerTemplate>
-                <Border BorderBrush="{DynamicResource IndigoBrush}"
-                        BorderThickness="{DynamicResource FocusRingThickness}"
-                        CornerRadius="{StaticResource RadiusM}"
-                        Margin="{DynamicResource FocusRingMargin}" />
-            </FocusAdornerTemplate>
-        </Setter>
-    </Style>
     <Style Selector="DataGridRow, DataGridCell">
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
@@ -130,93 +118,6 @@
         <Setter Property="FontSize" Value="{StaticResource TypeAppMonoSize}" />
         <Setter Property="LineHeight" Value="{StaticResource TypeAppMonoLineHeight}" />
         <Setter Property="FontWeight" Value="{StaticResource TypeAppMonoWeight}" />
-    </Style>
-
-    <!-- Panel header: a label over a hairline, at the top of a sidebar panel. -->
-    <Style Selector="Border.panel-header">
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
-        <Setter Property="BorderThickness" Value="0,0,0,1" />
-        <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
-    </Style>
-    <!-- Its title (PaneHeader's pb-panehead__title): app-label type in ink. -->
-    <Style Selector="Border.panel-header > TextBlock">
-        <Setter Property="FontSize" Value="{StaticResource TypeAppLabelSize}" />
-        <Setter Property="LineHeight" Value="{StaticResource TypeAppLabelLineHeight}" />
-        <Setter Property="LetterSpacing" Value="{StaticResource TypeAppLabelLetterSpacing}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeAppLabelWeight}" />
-        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-    </Style>
-
-    <!--
-        A segmented switch (PaneHeader's pb-seg): radio buttons side by side on a sunken track with
-        a 1px line-strong edge and RadiusM outer corners, 2px between the track's edge and its
-        options and between options. Each option is ControlS (24px) tall with RadiusS corners and
-        12px/600 type: muted ink at rest, ink under the pointer, and the checked one SurfaceRaised
-        with a 1px line-strong edge and ink text. No circles.
-
-        Each segment draws its own piece of the track, so the views keep their plain panels of
-        segments: SegmentEdges marks the first and last shown segment of a panel, and those pieces
-        take the track's outer edges and corners. Inner pieces join with no edge between them.
-    -->
-    <Style Selector="RadioButton.segment">
-        <Setter Property="MinHeight" Value="0" />
-        <Setter Property="FontFamily" Value="{DynamicResource FontSans}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeAppCaptionSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeAppLabelWeight}" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
-        <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusS}" />
-        <Setter Property="Padding" Value="{DynamicResource SegmentOptionPadding}" />
-        <Setter Property="Template">
-            <ControlTemplate>
-                <Border x:Name="PART_Track"
-                        Background="{DynamicResource SurfaceSunkenBrush}"
-                        BorderBrush="{DynamicResource LineStrongBrush}"
-                        BorderThickness="0,1"
-                        Padding="1">
-                    <Border x:Name="PART_Segment"
-                            Height="{StaticResource ControlS}"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{TemplateBinding CornerRadius}"
-                            Padding="{TemplateBinding Padding}">
-                        <ContentPresenter Content="{TemplateBinding Content}"
-                                          ContentTemplate="{TemplateBinding ContentTemplate}"
-                                          Foreground="{TemplateBinding Foreground}"
-                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                    </Border>
-                </Border>
-            </ControlTemplate>
-        </Setter>
-    </Style>
-    <Style Selector="RadioButton.segment.segment-first /template/ Border#PART_Track">
-        <Setter Property="BorderThickness" Value="1,1,0,1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource SegmentTrackFirstCorners}" />
-    </Style>
-    <Style Selector="RadioButton.segment.segment-last /template/ Border#PART_Track">
-        <Setter Property="BorderThickness" Value="0,1,1,1" />
-        <Setter Property="CornerRadius" Value="{DynamicResource SegmentTrackLastCorners}" />
-    </Style>
-    <Style Selector="RadioButton.segment.segment-first.segment-last /template/ Border#PART_Track">
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusM}" />
-    </Style>
-    <Style Selector="RadioButton.segment:pointerover, RadioButton.segment:pressed">
-        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-    </Style>
-    <Style Selector="RadioButton.segment:checked">
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
-    </Style>
-    <Style Selector="RadioButton.segment:disabled">
-        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
     </Style>
 
     <!-- Unclipped, so the ring of the text box inside shows round it. -->

@@ -149,11 +149,11 @@ public class DocumentResultsViewModelTests
         results.Mode.Should().Be(DocumentResultsMode.Json);
         changed.Should().Contain([nameof(DocumentResultsViewModel.Columns), nameof(DocumentResultsViewModel.Rows), nameof(DocumentResultsViewModel.CountText)]);
 
-        results.IsGridMode = true;
-        results.Mode.Should().Be(DocumentResultsMode.Grid);
+        changed.Clear();
+        results.Mode = DocumentResultsMode.Grid;
+        results.IsGridMode.Should().BeTrue();
         results.IsJsonMode.Should().BeFalse();
-        results.IsJsonMode = false;
-        results.Mode.Should().Be(DocumentResultsMode.Grid);
+        changed.Should().Contain([nameof(DocumentResultsViewModel.IsGridMode), nameof(DocumentResultsViewModel.IsJsonMode)]);
     }
 
     [Fact]

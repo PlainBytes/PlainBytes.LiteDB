@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -57,7 +58,7 @@ public sealed class IndexTests : IDisposable
             QueryParts(view).Should().OnlyContain(part => part.IsEffectivelyVisible);
             Find<Control>(view, "IndexesPanel").IsVisible.Should().BeFalse();
 
-            Find<RadioButton>(view, "IndexesButton").IsChecked = true;
+            Find<TabStripItem>(view, "IndexesOption").Click();
             await UiWait.UntilAsync(() => browser.Indexes.IsLoaded && !browser.Indexes.IsLoading);
 
             browser.IsIndexesShown.Should().BeTrue();
@@ -76,7 +77,7 @@ public sealed class IndexTests : IDisposable
             var expression = list.GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == "$.name");
             expression.FontFamily.Should().Be(Resource("FontMono"));
 
-            Find<RadioButton>(view, "DocumentsButton").IsChecked = true;
+            Find<TabStripItem>(view, "DocumentsOption").Click();
             Dispatcher.UIThread.RunJobs();
             browser.IsDocumentsShown.Should().BeTrue();
             QueryParts(view).Should().OnlyContain(part => part.IsEffectivelyVisible);
@@ -378,7 +379,7 @@ public sealed class IndexTests : IDisposable
 
     // The query bar's parts: shown with the documents only.
     private static Control[] QueryParts(Control view) =>
-        [Find<Control>(view, "FilterBox"), Find<Control>(view, "SortBox"), Find<Control>(view, "OrderButtons")];
+        [Find<Control>(view, "FilterBox"), Find<Control>(view, "SortBox"), Find<Control>(view, "OrderSwitch")];
 
     private static async Task<DatabaseService> OpenAsync(MainWindowViewModel shell, ConnectionOptions options)
     {

@@ -28,21 +28,14 @@ public static class SpacingResources
         var space4 = Token("Space4");
         var space6 = Token("Space6");
         var focus = Token("FocusWidth");
-        var radiusM = app.TryGetResource("RadiusM", null, out var radius) && radius is CornerRadius corners
-            ? corners.TopLeft
-            : throw new InvalidOperationException("The style token RadiusM is missing.");
 
-        resources["PanelHeaderPadding"] = new Thickness(space3, space2);
+        // What stands under a pane header, in line with its title.
+        resources["PanePadding"] = new Thickness(space3, space2);
         resources["DialogPadding"] = new Thickness(space6);
         resources["DialogSectionMargin"] = new Thickness(0, 0, 0, space6);
         resources["DialogDividerMargin"] = new Thickness(space6, 0);
         resources["InlineButtonMargin"] = new Thickness(space2, 0, 0, 0);
-        resources["SegmentPadding"] = new Thickness(space3, space1);
-        // A segmented switch's option (pb-seg__opt): 10px at the sides, centred in its 24px.
-        resources["SegmentOptionPadding"] = new Thickness(10, 0);
-        // The track's outer corners, on its first and its last segment.
-        resources["SegmentTrackFirstCorners"] = new CornerRadius(radiusM, 0, 0, radiusM);
-        resources["SegmentTrackLastCorners"] = new CornerRadius(0, radiusM, radiusM, 0);
+        resources["IndexCellPadding"] = new Thickness(space3, space1);
         resources["BannerPadding"] = new Thickness(space4, space2);
         resources["BannerLabelMargin"] = new Thickness(0, 0, space3, 0);
         resources["OptionMargin"] = new Thickness(0, 0, space4, 0);
@@ -59,8 +52,6 @@ public static class SpacingResources
         resources["AutoCompleteListPadding"] = new Thickness(space1);
         resources["AutoCompleteListMargin"] = new Thickness(0);
         resources["FocusRingThickness"] = new Thickness(focus);
-        // The ring sits FocusWidth out from the control: its offset plus its own width.
-        resources["FocusRingMargin"] = new Thickness(-2 * focus);
         // Fluent's key for the padding of an auto-complete box: a text box's, so their text lines up.
         resources["TextControlThemePadding"] = new Thickness(10, 5);
 

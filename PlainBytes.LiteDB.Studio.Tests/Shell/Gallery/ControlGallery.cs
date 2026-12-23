@@ -11,6 +11,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
 using AvaloniaEdit.CodeCompletion;
+using PlainBytes.LiteDB.Studio.Controls;
 using PlainBytes.LiteDB.Studio.Features.SqlEditor;
 
 namespace PlainBytes.LiteDB.Studio.Tests.Shell.Gallery;
@@ -284,11 +285,12 @@ public sealed class ControlGallery
 
     // The controls whose PlainBytesTheme theme has a :pointerover rule and none for :pressed, by
     // design: a press keeps the hover look, so only a press under the pointer has a look to check.
-    // Rows, menu items and tabs have none either. What the Studio styles itself, such as the grid's
-    // rows and headers, takes :pressed alone, as Space held on a focused control does.
+    // Rows, menu items, tabs and the options of a segmented switch have none either. What the
+    // Studio styles itself, such as the grid's rows and headers, takes :pressed alone, as Space
+    // held on a focused control does.
     private static bool HasNoPressedLook(Control control) => control switch
     {
-        RadioButton radio => !radio.Classes.Contains("segment"),
+        RadioButton => true,
         ToggleButton toggle => toggle.Classes.Contains("icon"),
         Button or TextBox or ComboBox or AutoCompleteBox => true,
         ListBoxItem or TreeViewItem or MenuItem => true,
@@ -306,7 +308,7 @@ public sealed class ControlGallery
         Show("CheckedToggle", new ToggleButton { Content = "H", Classes = { "icon" }, IsChecked = true });
         Show("CheckedBox", new CheckBox { Content = "Indent", IsChecked = true });
         Show("CheckedRadio", new RadioButton { Content = "Grid", GroupName = "accent", IsChecked = true });
-        Show("Segments", Segments("accent-segment"));
+        Show("Segments", Segments());
         var focused = new TextBox { Text = "selected text", Width = 180 };
         Show("FocusedTextBox", focused);
         Show("ComboBox", new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, SelectedIndex = 0, Width = 160 });
@@ -336,13 +338,14 @@ public sealed class ControlGallery
         Add("IconToggle", new ToggleButton { Content = "W", Classes = { "icon" } });
         Add("SmallIconButton", new Button { Content = "x", Classes = { "icon", "s" } });
         Add("SmallPressedIconToggle", new ToggleButton { Content = "H", Classes = { "icon", "s" }, IsChecked = true });
-        Add("Segments", Segments("buttons-segment"));
+        Add("Segments", Segments());
+        Add("DisabledSegments", Segments(enabled: false));
         Add("TextBox", new TextBox { Text = "customers", Width = 160 });
         Add("ComboBox", new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, SelectedIndex = 0, Width = 160 });
         Add("AutoCompleteBox", new AutoCompleteBox { ItemsSource = new[] { "en-US", "hu-HU" }, Width = 160 });
         Add("DisabledComboBox", new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, SelectedIndex = 0, Width = 160, IsEnabled = false });
         // Inputs hover too: their edge turns muted ink.
-        AddPointerStages(() => Placed<Control>().Where(c => c is Button and not CheckBox or TextBox or ComboBox or AutoCompleteBox));
+        AddPointerStages(() => Placed<Control>().Where(c => c is Button and not CheckBox or TextBox or ComboBox or AutoCompleteBox or TabStripItem));
     }
 
     private void AddChoices()
@@ -779,14 +782,11 @@ public sealed class ControlGallery
         Source = new Uri("avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml"),
     };
 
-    private static StackPanel Segments(string group) => new()
+    private static SegmentedSwitch Segments(bool enabled = true) => new()
     {
-        Orientation = Orientation.Horizontal,
-        Children =
-        {
-            new RadioButton { Content = "Grid", GroupName = group, IsChecked = true, Classes = { "segment" } },
-            new RadioButton { Content = "JSON", GroupName = group, Classes = { "segment" } },
-        },
+        Value = "Grid",
+        IsEnabled = enabled,
+        Items = { new TabStripItem { Content = "Grid", Tag = "Grid" }, new TabStripItem { Content = "JSON", Tag = "JSON" } },
     };
 
     // A sorted grid sorts its name column once it shows, as a click on the header does: the rows

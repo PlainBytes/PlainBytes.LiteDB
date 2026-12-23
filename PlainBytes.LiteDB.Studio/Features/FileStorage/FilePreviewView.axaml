@@ -5,9 +5,7 @@
              x:DataType="fs:FilePreviewViewModel">
     <!-- The selected file's preview: its name over the text, the image or a message in words. -->
     <DockPanel>
-        <Border Classes="panel-header" DockPanel.Dock="Top">
-            <TextBlock x:Name="PreviewHeader" Text="Preview" />
-        </Border>
+        <HeaderedContentControl Classes="pane-header" DockPanel.Dock="Top" Header="Preview" />
         <TextBlock x:Name="FileNameText"
                    DockPanel.Dock="Top"
                    Classes="mono preview-name"
