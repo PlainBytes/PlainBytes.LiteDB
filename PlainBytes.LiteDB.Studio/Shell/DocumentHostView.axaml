@@ -16,11 +16,19 @@
                 <DataTemplate x:DataType="shell:IDocument">
                     <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space1}">
                         <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
-                        <Button Classes="icon"
+                        <Button Classes="icon s"
                                 ToolTip.Tip="Close tab"
                                 AutomationProperties.Name="Close tab"
                                 Command="{Binding $parent[TabStrip].((shell:DocumentHostViewModel)DataContext).CloseCommand}"
                                 CommandParameter="{Binding}">
+                            <!-- The ring is inside the button, as the tab clips one round it. -->
+                            <Button.FocusAdorner>
+                                <FocusAdornerTemplate>
+                                    <Border BorderBrush="{DynamicResource IndigoBrush}"
+                                            BorderThickness="{DynamicResource FocusRingThickness}"
+                                            CornerRadius="{StaticResource RadiusM}" />
+                                </FocusAdornerTemplate>
+                            </Button.FocusAdorner>
                             <Path Data="M0,0 L8,8 M8,0 L0,8"
                                   Width="8"
                                   Height="8"

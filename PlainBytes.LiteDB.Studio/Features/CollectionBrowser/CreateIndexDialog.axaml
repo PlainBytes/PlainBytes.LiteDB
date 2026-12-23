@@ -24,7 +24,7 @@
             <StackPanel Classes="browser-field">
                 <TextBlock Text="Expression" />
                 <TextBox x:Name="ExpressionBox"
-                         Classes="code"
+                         Classes="mono"
                          Text="{Binding Expression}"
                          PlaceholderText="Such as $.name or LOWER($.email)" />
             </StackPanel>

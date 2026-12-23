@@ -90,7 +90,7 @@
                         <ComboBox x:Name="DelimiterBox" ItemsSource="{x:Static ie:ImportViewModel.Delimiters}" SelectedItem="{Binding Delimiter}" MinWidth="200" />
                         <CheckBox x:Name="HeaderCheck" Content="The first line names the fields" IsChecked="{Binding FirstLineHasNames}" />
                         <TextBox x:Name="FieldNamesBox"
-                                 Classes="code"
+                                 Classes="mono"
                                  PlaceholderText="Field names in column order, such as name, city, age"
                                  Text="{Binding FieldNames}"
                                  IsVisible="{Binding HasFieldNames}" />

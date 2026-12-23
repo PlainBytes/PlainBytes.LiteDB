@@ -26,6 +26,7 @@ public sealed class JsonEditorDialogTests
             var box = Find<TextBox>(dialog, "JsonBox");
             box.Text.Should().Be("{ \"_id\": 1 }");
             box.AcceptsReturn.Should().BeTrue();
+            box.TextWrapping.Should().Be(TextWrapping.NoWrap);
             box.FontFamily.Should().Be(Resource("FontMono"));
             Find<TextBlock>(dialog, "HintText").IsEffectivelyVisible.Should().BeTrue();
             Find<Button>(dialog, "SaveButton").Content.Should().Be("Save document");

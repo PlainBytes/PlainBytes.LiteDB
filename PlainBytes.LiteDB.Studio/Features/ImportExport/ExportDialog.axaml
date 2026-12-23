@@ -48,7 +48,7 @@
                 <StackPanel x:Name="QueryFields" Classes="field" IsVisible="{Binding IsQuery}">
                     <TextBlock Classes="label" Text="Query" />
                     <TextBox x:Name="SqlBox"
-                             Classes="code"
+                             Classes="mono"
                              AcceptsReturn="True"
                              TextWrapping="Wrap"
                              MinHeight="96"

@@ -37,7 +37,7 @@ public sealed class StyleAudit
     ];
 
     /// <summary>The Studio's accent brushes, all from the tokens of PlainBytesTheme.</summary>
-    public static readonly string[] AccentBrushes = ["IndigoBrush", "OnIndigoBrush", "ButtonPrimaryHoverBrush", "SurfaceHoverBrush", "SurfaceSelectedBrush"];
+    public static readonly string[] AccentBrushes = ["IndigoBrush", "OnIndigoBrush", "IndigoTintBrush", "ButtonPrimaryHoverBrush", "SurfaceHoverBrush", "SurfaceSelectedBrush"];
 
     // The lists whose selection the gallery shows.
     private static readonly (string Name, Func<Control, bool> Is)[] ListKinds =
@@ -316,11 +316,13 @@ public sealed class StyleAudit
 
     // App buttons (AppButton): ControlM tall, Space3 side padding, app-label type, RadiusM
     // corners. Secondary: sunken with a strong edge, SurfaceHover under the pointer. Primary: the
-    // accent, a step towards ink under the pointer. A checked toggle keeps the accent in every
-    // state. Disabled: sunken with a Line edge and muted text, whatever the kind. Icon buttons
-    // (IconButton): square, RadiusM, no fill and muted ink at rest, SurfaceHover and ink under
-    // the pointer, the accent on SurfaceSelected when a toggle is pressed, line-strong when
-    // disabled. Segmented switches (PaneHeader's pb-seg): see CheckSegments. Inputs (Field):
+    // accent, a step towards ink under the pointer. Danger: a secondary button with a signal-fail
+    // label, and a signal-fail edge instead of a new fill under the pointer; every button in a
+    // view that deletes or drops something is one. Disabled: sunken with a Line edge and muted
+    // text, whatever the kind. Icon buttons (IconButton): square, RadiusM, no fill and muted ink
+    // at rest, SurfaceHover and ink under the pointer, the accent on its tint when a toggle is
+    // checked, line-strong when disabled. A toggle is always an icon button, as PlainBytesTheme
+    // leaves the others to Fluent. Segmented switches (PaneHeader's pb-seg): see CheckSegments. Inputs (Field):
     // ControlM tall, RadiusS, app-body type, the surface with a strong edge, a muted-ink edge
     // under the pointer, and an accent edge when focused.
     private void CheckButtons()
@@ -333,11 +335,11 @@ public sealed class StyleAudit
         var inkMuted = ThemeColor("InkMuted");
         var surface = ThemeColor("Surface");
         var surfaceHover = ThemeColor("SurfaceHover");
+        var fail = ThemeColor("SignalFail");
         double space3 = Token<double>("Space3");
 
-        // ToggleButton, RadioButton and CheckBox are Buttons too. An unchecked ToggleButton is a
-        // secondary button; check boxes are choices. The editor search panel's toggles are exempt
-        // from size and type, but not from the generic checks.
+        // ToggleButton, RadioButton and CheckBox are Buttons too. Check boxes are choices. The
+        // editor search panel's toggles are exempt from size and type, but not from the generic checks.
         foreach (var button in Placed<Button>().Where(c => c is not CheckBox && !IsChoiceRadio(c) && !IsSearchPanelButton(c)))
         {
             _group = RuleGroup.Holds;
@@ -350,7 +352,13 @@ public sealed class StyleAudit
                 continue;
             }
 
-            CheckHeight(button, square: icon);
+            if (button is ToggleButton && !icon)
+            {
+                Report(button, "a toggle without the icon class, which PlainBytesTheme leaves to Fluent");
+                continue;
+            }
+
+            CheckHeight(button, square: icon, height: button.Classes.Contains("s") ? "ControlS" : null);
             ExpectCorners(button, "RadiusM", icon ? "icon button" : "button");
             if (icon)
             {
@@ -372,7 +380,13 @@ public sealed class StyleAudit
             }
 
             bool primary = button.Classes.Contains("primary");
-            bool isChecked = button is ToggleButton { IsChecked: true };
+            bool danger = button.Classes.Contains("danger");
+            if (!danger && button.Content is string label && (label.StartsWith("Delete", StringComparison.Ordinal) || label.StartsWith("Drop", StringComparison.Ordinal))
+                && !button.GetVisualAncestors().OfType<Border>().Any(b => b.Classes.Contains("dialog")))
+            {
+                Report(button, $"\"{label}\" is not a danger button");
+            }
+
             switch (_stage.State)
             {
                 // Disabled, primary or not and in every state: sunken with a Line edge and muted
@@ -383,8 +397,6 @@ public sealed class StyleAudit
                     ExpectText(button, inkMuted, "InkMuted");
                     break;
 
-                // A checked toggle keeps its look under the pointer.
-                case var _ when isChecked:
                 case GalleryState.Rest when primary:
                     _group = RuleGroup.Holds;
                     ExpectFill(chrome, accent, "IndigoBrush");
@@ -393,7 +405,7 @@ public sealed class StyleAudit
                 case GalleryState.Rest:
                     ExpectFill(chrome, sunken, "SurfaceSunken");
                     ExpectEdge(chrome, button, strong, "LineStrong");
-                    ExpectText(button, ink, "Ink");
+                    ExpectText(button, danger ? fail : ink, danger ? "SignalFail" : "Ink");
                     break;
 
                 // Pressed looks the same as hover.
@@ -401,8 +413,14 @@ public sealed class StyleAudit
                     ExpectPrimaryHover(chrome);
                     ExpectText(button, onAccent, "OnIndigoBrush");
                     break;
+                case GalleryState.Hover or GalleryState.Pressed when danger:
+                    ExpectFill(chrome, sunken, "SurfaceSunken");
+                    ExpectEdge(chrome, button, fail, "SignalFail");
+                    ExpectText(button, fail, "SignalFail");
+                    break;
                 case GalleryState.Hover or GalleryState.Pressed:
                     ExpectFill(chrome, surfaceHover, "SurfaceHover");
+                    ExpectEdge(chrome, button, strong, "LineStrong");
                     ExpectText(button, ink, "Ink");
                     break;
             }
@@ -485,10 +503,11 @@ public sealed class StyleAudit
                 }
             }
 
-            // Selected text: FieldSelection with ink text, as in the SQL editor.
-            if (input is TextBox box && (!SameBrush(box.SelectionBrush, ThemeBrush("FieldSelectionBrush")) || !IsColor(box.SelectionForegroundBrush, ink)))
+            // Selected text: FieldSelection with ink text, as in the SQL editor. A box that sets
+            // no colour for it keeps that of its text.
+            if (input is TextBox box && (!SameBrush(box.SelectionBrush, ThemeBrush("FieldSelectionBrush")) || !IsColor(box.SelectionForegroundBrush ?? box.Foreground, ink)))
             {
-                Report(box, $"selection {Describe(box.SelectionBrush)} with {Describe(box.SelectionForegroundBrush)} text, not FieldSelectionBrush with Ink");
+                Report(box, $"selection {Describe(box.SelectionBrush)} with {Describe(box.SelectionForegroundBrush ?? box.Foreground)} text, not FieldSelectionBrush with Ink");
             }
         }
 
@@ -501,8 +520,8 @@ public sealed class StyleAudit
     }
 
     // An icon button: muted ink on no fill at rest, ink on SurfaceHover under the pointer or
-    // pressed; a pressed toggle, the accent on SurfaceSelected in every state; disabled,
-    // line-strong on no fill.
+    // pressed; a checked toggle, the accent on IndigoTint in every state; disabled, line-strong
+    // on no fill.
     private void CheckIconButton(Button button)
     {
         var fills = Visible(button).Where(v => v is Border or ContentPresenter or Panel && !IsTransparent(FillOf(v))).ToList();
@@ -519,13 +538,13 @@ public sealed class StyleAudit
 
         if (button is ToggleButton { IsChecked: true })
         {
-            var tint = ThemeBrush("SurfaceSelectedBrush");
+            var tint = ThemeBrush("IndigoTintBrush");
             if (!fills.Any(v => SameEffectiveColor(v, button, tint)))
             {
-                Report(button, $"{StateLabel}pressed toggle: no SurfaceSelectedBrush fill");
+                Report(button, $"{StateLabel}checked toggle: no IndigoTintBrush fill");
             }
 
-            ExpectText(button, BrushColor("IndigoBrush"), "pressed toggle: IndigoBrush");
+            ExpectText(button, BrushColor("IndigoBrush"), "checked toggle: IndigoBrush");
             return;
         }
 
@@ -566,8 +585,8 @@ public sealed class StyleAudit
     // track with a 1px LineStrong edge and RadiusM outer corners, square where its segments meet,
     // and its options 2px in from the track's edge and 2px apart. Each option: ControlS tall,
     // RadiusS, 12px labels in the label weight; checked, SurfaceRaised with a 1px LineStrong edge
-    // and ink text; unchecked, no fill and muted text at rest. Each segment draws its own piece
-    // of the track, its chrome; the option is the visual inside that draws its own corners.
+    // and ink text; unchecked, no fill and muted text at rest, ink under the pointer or
+    // pressed. Each segment draws its own piece of the track, its chrome; the option is the visual inside that draws its own corners.
     private void CheckSegments(IEnumerable<RadioButton> segments)
     {
         _group = RuleGroup.Controls;
@@ -642,6 +661,10 @@ public sealed class StyleAudit
 
                     ExpectText(segment, ThemeColor("InkMuted"), "InkMuted");
                 }
+                else if (segment.IsEffectivelyEnabled)
+                {
+                    ExpectText(segment, ThemeColor("Ink"), "Ink");
+                }
             }
         }
     }
@@ -654,15 +677,17 @@ public sealed class StyleAudit
         }
     }
 
-    // Square boxes with RadiusXs corners. Checked: an accent box with an on-accent glyph, or a
-    // 10px accent square mark.
-    // Indeterminate: an accent box with an on-accent bar. Unchecked: no accent. On hover the box
-    // edge is the accent. Disabled ones are muted in every state.
+    // Square boxes: a check box's with RadiusXs corners, a radio button's with RadiusS. Checked: an
+    // accent box with an on-accent glyph, or an accent edge round an 8px accent square mark.
+    // Indeterminate: an accent box with an on-accent bar. Unchecked: a line-strong edge and no
+    // accent; a radio button's edge is muted ink under the pointer, and a check box's stays.
+    // Disabled ones are muted in every state.
     private void CheckChoices()
     {
         var accent = BrushColor("IndigoBrush");
         var onAccent = BrushColor("OnIndigoBrush");
         var xs = Radius("RadiusXs");
+        double markSize = Token<double>("StatusMark");
         foreach (var choice in Placed<ToggleButton>().Where(c => c is CheckBox || IsChoiceRadio(c)))
         {
             _group = RuleGroup.Holds;
@@ -684,9 +709,10 @@ public sealed class StyleAudit
             }
 
             _group = RuleGroup.Controls;
-            if (RadiusOf(box) != new CornerRadius(xs))
+            string corners = choice is CheckBox ? "RadiusXs" : "RadiusS";
+            if (RadiusOf(box) != new CornerRadius(Radius(corners)))
             {
-                Report(box, $"the box's CornerRadius {RadiusOf(box)}, not RadiusXs {xs}");
+                Report(box, $"the box's CornerRadius {RadiusOf(box)}, not {corners} {Radius(corners)}");
             }
 
             _group = RuleGroup.Holds;
@@ -698,13 +724,10 @@ public sealed class StyleAudit
             }
 
             // Pressed looks the same as hover.
-            if (_stage.State is GalleryState.Hover or GalleryState.Pressed)
-            {
-                if (!SameBounds(box, choice).Any(v => IsColor(EdgeOf(v).Brush, accent) && EdgeOf(v).Width > 0))
-                {
-                    Report(box, $"{StateLabel}edge {Describe(EdgeOf(box).Brush)}, not IndigoBrush");
-                }
-            }
+            var (edge, edgeName) = choice.IsChecked != false ? (accent, "IndigoBrush")
+                : choice is RadioButton && _stage.State != GalleryState.Rest ? (ThemeColor("InkMuted"), "InkMuted")
+                : (ThemeColor("LineStrong"), "LineStrong");
+            ExpectEdge(box, choice, edge, edgeName);
 
             if (_stage.State != GalleryState.Rest)
             {
@@ -718,7 +741,7 @@ public sealed class StyleAudit
                     Report(box, $"indeterminate fill {Describe(FillOf(box))}, not IndigoBrush");
                 }
 
-                if (!marks.Any(v => v is Shape && IsColor(FillOf(v), onAccent) && v.Bounds.Width > v.Bounds.Height))
+                if (!marks.Any(v => v is Shape or Border && IsColor(FillOf(v), onAccent) && v.Bounds.Width > v.Bounds.Height))
                 {
                     Report(choice, "no OnIndigoBrush indeterminate bar");
                 }
@@ -758,26 +781,26 @@ public sealed class StyleAudit
             else
             {
                 var mark = marks.FirstOrDefault(v => v is Border or Rectangle
-                    && Math.Abs(v.Bounds.Width - 10) < 0.5 && Math.Abs(v.Bounds.Height - 10) < 0.5
+                    && Math.Abs(v.Bounds.Width - markSize) < 0.5 && Math.Abs(v.Bounds.Height - markSize) < 0.5
                     && IsColor(FillOf(v), accent) && RadiusOf(v).TopLeft <= xs && v is not Ellipse);
                 if (mark is null)
                 {
-                    Report(choice, "no filled 10px IndigoBrush square mark");
+                    Report(choice, $"no filled {markSize}px IndigoBrush square mark");
                 }
             }
         }
     }
 
-    // A disabled choice, in every state: a sunken box with a line edge, or a line-strong box with
-    // a surface glyph when checked; a line-strong radio mark; muted label text; and no accent.
+    // A disabled choice, in every state: a sunken box with a line edge; a muted glyph, bar or mark
+    // when checked; muted label text; and no accent.
     private void CheckDisabledChoice(ToggleButton choice, Visual box, List<Visual> marks)
     {
         var accent = BrushColor("IndigoBrush");
-        var strong = ThemeColor("LineStrong");
-        bool filledCheck = choice is CheckBox && choice.IsChecked != false;
-        ExpectFill(box, filledCheck ? strong : ThemeColor("SurfaceSunken"), filledCheck ? "disabled: LineStrong" : "disabled: SurfaceSunken");
-        ExpectEdge(box, choice, filledCheck ? strong : ThemeColor("Line"), filledCheck ? "disabled: LineStrong" : "disabled: Line");
-        ExpectText(choice, ThemeColor("InkMuted"), "disabled: InkMuted");
+        var muted = ThemeColor("InkMuted");
+        double markSize = Token<double>("StatusMark");
+        ExpectFill(box, ThemeColor("SurfaceSunken"), "disabled: SurfaceSunken");
+        ExpectEdge(box, choice, ThemeColor("Line"), "disabled: Line");
+        ExpectText(choice, muted, "disabled: InkMuted");
         foreach (var mark in marks.Where(v => HasColor(FillOf(v), accent) || HasColor(EdgeOf(v).Brush, accent)))
         {
             Report(mark, $"{StateLabel}disabled, but shows the accent");
@@ -785,9 +808,9 @@ public sealed class StyleAudit
 
         if (choice is CheckBox && choice.IsChecked is null)
         {
-            if (!marks.Any(v => v is Shape && IsColor(FillOf(v), ThemeColor("Surface")) && v.Bounds.Width > v.Bounds.Height))
+            if (!marks.Any(v => v is Shape or Border && IsColor(FillOf(v), muted) && v.Bounds.Width > v.Bounds.Height))
             {
-                Report(choice, $"{StateLabel}disabled: no Surface indeterminate bar");
+                Report(choice, $"{StateLabel}disabled: no InkMuted indeterminate bar");
             }
 
             return;
@@ -800,15 +823,14 @@ public sealed class StyleAudit
 
         if (choice is CheckBox)
         {
-            var surface = ThemeColor("Surface");
-            if (!marks.Any(v => v is Shape shape && (IsColor(shape.Fill, surface) || IsColor(shape.Stroke, surface))))
+            if (!marks.Any(v => v is Shape shape && (IsColor(shape.Fill, muted) || IsColor(shape.Stroke, muted))))
             {
-                Report(choice, $"{StateLabel}disabled: no Surface check glyph");
+                Report(choice, $"{StateLabel}disabled: no InkMuted check glyph");
             }
         }
-        else if (!marks.Any(v => v is Border or Rectangle && Math.Abs(v.Bounds.Width - 10) < 0.5 && IsColor(FillOf(v), strong)))
+        else if (!marks.Any(v => v is Border or Rectangle && Math.Abs(v.Bounds.Width - markSize) < 0.5 && IsColor(FillOf(v), muted)))
         {
-            Report(choice, $"{StateLabel}disabled: no 10px LineStrong mark");
+            Report(choice, $"{StateLabel}disabled: no {markSize}px InkMuted mark");
         }
     }
 
@@ -1278,6 +1300,24 @@ public sealed class StyleAudit
             {
                 Report(expander, $"{StateLabel}{popup.Name}: no SurfaceHover fill");
             }
+
+            // The toggles in its text boxes, such as Match case, look like icon toggles.
+            foreach (var toggle in Visible(root).OfType<ToggleButton>().Where(t => t.Name != "Expander" && IsSearchPanelButton(t)))
+            {
+                var (fill, glyph) = toggle.IsChecked == true ? ("IndigoTint", "Indigo")
+                    : _stage.State == GalleryState.Rest ? (null, "InkMuted")
+                    : ("SurfaceHover", "Ink");
+                var drawn = Visible(toggle).Where(v => v is Border or ContentPresenter or Panel && Draws(v)).ToList();
+                if (fill is null ? drawn.Count > 0 : !drawn.Any(v => IsColor(FillOf(v), ThemeColor(fill))))
+                {
+                    Report(toggle, $"{StateLabel}{popup.Name}: toggle fill {Describe(drawn.Count > 0 ? FillOf(drawn[0]) : null)}, not {fill ?? "none"}");
+                }
+
+                if (!IsColor(toggle.Foreground, ThemeColor(glyph)))
+                {
+                    Report(toggle, $"{StateLabel}{popup.Name}: toggle glyph {Describe(toggle.Foreground)}, not {glyph}");
+                }
+            }
         }
     }
 
@@ -1734,8 +1774,8 @@ public sealed class StyleAudit
         }
     }
 
-    // The edge may be drawn by the chrome, or by an ancestor or descendant of the same size, such
-    // as an outer edge Border around an inner fill Border.
+    // The edge may be drawn by the chrome, or by another visual of the same size in its place, such
+    // as an outer edge Border around an inner fill Border, or the Border over a button's fill.
     private void ExpectEdge(Visual chrome, Visual root, Color color, string name)
     {
         if (!SameBounds(chrome, root).Any(v => EdgeOf(v) is { Brush: var brush, Thickness: var thickness }
@@ -1746,13 +1786,12 @@ public sealed class StyleAudit
         }
     }
 
-    // The visual, and its ancestors up to the root and its descendants that have its size.
+    // The visuals that have the visual's size, from its outermost such ancestor up to the root down.
     private static IEnumerable<Visual> SameBounds(Visual visual, Visual root)
     {
         bool Same(Visual v) => Math.Abs(v.Bounds.Width - visual.Bounds.Width) < 0.5 && Math.Abs(v.Bounds.Height - visual.Bounds.Height) < 0.5;
-        var ancestors = visual.GetVisualAncestors().TakeWhile(v => v != root.GetVisualParent()).Where(Same);
-        var descendants = Visible(visual).Where(Same);
-        return descendants.Concat(ancestors);
+        var outermost = visual.GetSelfAndVisualAncestors().TakeWhile(v => v != root.GetVisualParent()).Last(Same);
+        return Visible(outermost).Where(Same);
     }
 
     private static (IBrush? Brush, Thickness Thickness, double Width) EdgeOf(Visual visual) => visual switch

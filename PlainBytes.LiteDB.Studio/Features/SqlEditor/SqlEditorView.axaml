@@ -111,7 +111,7 @@
                                Margin="{DynamicResource ToolbarItemMargin}"
                                Text="Parameters" />
                     <TextBox x:Name="ParametersBox"
-                             Classes="code"
+                             Classes="mono"
                              AutomationProperties.Name="Parameters"
                              AcceptsReturn="True"
                              TextWrapping="NoWrap"
@@ -200,7 +200,9 @@
                                                  Content="JSON"
                                                  IsChecked="{Binding ResultViews.IsJson}" />
                                 </StackPanel>
+                                <!-- Unclipped, so the focus rings of the segments show in full. -->
                                 <ContentControl DockPanel.Dock="Right"
+                                                ClipToBounds="False"
                                                 Margin="{DynamicResource ToolbarItemMargin}"
                                                 VerticalAlignment="Center"
                                                 Content="{Binding ResultViews}" />
@@ -218,7 +220,7 @@
                         </Border>
                         <Panel>
                             <TextBox x:Name="ResultText"
-                                     Classes="code"
+                                     Classes="mono"
                                      AutomationProperties.Name="Result as text"
                                      IsReadOnly="True"
                                      AcceptsReturn="True"

@@ -58,7 +58,7 @@
 
                 <StackPanel Classes="field">
                     <TextBlock Classes="label" Text="Prefix" />
-                    <TextBox x:Name="PrefixBox" Classes="code" Text="{Binding Prefix}" />
+                    <TextBox x:Name="PrefixBox" Classes="mono" Text="{Binding Prefix}" />
                     <TextBlock Classes="hint" Text="Leave it empty for the default storage. Letters, digits, _ and $." />
                     <TextBlock x:Name="PrefixErrorText"
                                Classes="error"

@@ -21,6 +21,7 @@
                         Content="{x:Static fs:FileStorageToolbar.EditMetadataHeader}"
                         Command="{Binding EditMetadataCommand}" />
                 <Button x:Name="DeleteButton"
+                        Classes="danger"
                         Content="{x:Static fs:FileStorageToolbar.DeleteHeader}"
                         Command="{Binding DeleteCommand}" />
             </WrapPanel>

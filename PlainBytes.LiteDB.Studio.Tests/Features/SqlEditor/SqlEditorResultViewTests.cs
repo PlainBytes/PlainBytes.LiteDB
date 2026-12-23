@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
@@ -134,6 +135,8 @@ public sealed class SqlEditorResultViewTests : IDisposable
             text.IsEffectivelyVisible.Should().BeTrue();
             text.FontFamily.Name.Should().Be(Mono);
             text.IsReadOnly.Should().BeTrue();
+            text.TextWrapping.Should().Be(TextWrapping.NoWrap);
+            text.Bounds.Height.Should().Be(((Control)text.GetVisualParent()!).Bounds.Height, "it fills the pane");
             var values = query.SelectedResult!.Values;
             text.Text.Should().Be(string.Join('\n', values.Select(value => JsonSerializer.Serialize(value))));
             text.Text!.Split('\n').Should().HaveCount(2, "one document per line");
@@ -173,6 +176,8 @@ public sealed class SqlEditorResultViewTests : IDisposable
             var box = Named<TextBox>(view, "ParametersBox");
             box.FontFamily.Name.Should().Be(Mono);
             box.PlaceholderText.Should().Be(SqlEditorViewModel.ParametersHintText);
+            box.TextWrapping.Should().Be(TextWrapping.NoWrap);
+            box.Bounds.Height.Should().Be(32, "it is one line tall until it holds more, not a text area");
             box.PlaceholderText.Should().EndWith("(not in INSERT … VALUES)", "INSERT … VALUES reads JSON, not expressions");
 
             box.Text = "[1]";

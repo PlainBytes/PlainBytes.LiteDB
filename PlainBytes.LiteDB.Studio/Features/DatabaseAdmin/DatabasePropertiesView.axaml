@@ -43,25 +43,25 @@
 
                 <StackPanel Classes="field" IsEnabled="{Binding CanEdit}">
                     <TextBlock Classes="label" Text="User version" />
-                    <TextBox x:Name="UserVersionBox" Classes="code properties-number" Text="{Binding UserVersionText}" />
+                    <TextBox x:Name="UserVersionBox" Classes="mono properties-number" Text="{Binding UserVersionText}" />
                     <TextBlock Classes="hint" Text="A number of your own, such as the version of your data model." />
                 </StackPanel>
 
                 <StackPanel Classes="field" IsEnabled="{Binding CanEdit}">
                     <TextBlock Classes="label" Text="Timeout" />
-                    <TextBox x:Name="TimeoutBox" Classes="code properties-number" Text="{Binding TimeoutText}" />
+                    <TextBox x:Name="TimeoutBox" Classes="mono properties-number" Text="{Binding TimeoutText}" />
                     <TextBlock Classes="hint" Text="How many seconds a transaction waits for a lock." />
                 </StackPanel>
 
                 <StackPanel Classes="field" IsEnabled="{Binding CanEdit}">
                     <TextBlock Classes="label" Text="Size limit" />
-                    <TextBox x:Name="LimitSizeBox" Classes="code properties-number" Text="{Binding LimitSizeText}" />
+                    <TextBox x:Name="LimitSizeBox" Classes="mono properties-number" Text="{Binding LimitSizeText}" />
                     <TextBlock Classes="hint" Text="The largest the file may grow, in bytes. Leave it empty for no limit." />
                 </StackPanel>
 
                 <StackPanel Classes="field" IsEnabled="{Binding CanEdit}">
                     <TextBlock Classes="label" Text="Checkpoint size" />
-                    <TextBox x:Name="CheckpointBox" Classes="code properties-number" Text="{Binding CheckpointText}" />
+                    <TextBox x:Name="CheckpointBox" Classes="mono properties-number" Text="{Binding CheckpointText}" />
                     <TextBlock Classes="hint" Text="How many pages the log holds before they are written to the data file." />
                     <TextBlock x:Name="CheckpointHintText" Classes="hint" Text="{x:Static admin:DatabasePropertiesViewModel.CheckpointHint}" />
                 </StackPanel>

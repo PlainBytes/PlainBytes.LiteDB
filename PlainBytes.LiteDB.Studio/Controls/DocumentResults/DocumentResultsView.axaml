@@ -21,7 +21,9 @@
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
                            Text="{Binding CountText}" />
+                <!-- Unclipped, so the focus rings of the buttons at its edges show in full. -->
                 <ContentControl x:Name="ToolbarHost"
+                                ClipToBounds="False"
                                 VerticalAlignment="Center"
                                 Content="{Binding ToolbarContent}"
                                 IsVisible="{Binding HasToolbarContent}" />

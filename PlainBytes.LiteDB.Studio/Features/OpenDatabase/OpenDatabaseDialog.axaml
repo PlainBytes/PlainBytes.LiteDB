@@ -120,7 +120,7 @@
 
                         <StackPanel Classes="field" IsEnabled="{Binding CanSetCompareOptions}">
                             <TextBlock Classes="label" Text="Compare options" />
-                            <WrapPanel>
+                            <WrapPanel LineSpacing="{DynamicResource Space2}">
                                 <CheckBox x:Name="IgnoreCaseCheck" Content="Ignore case" IsChecked="{Binding IgnoreCase}" Margin="{DynamicResource OptionMargin}" />
                                 <CheckBox x:Name="OrdinalCheck" Content="Compare by character code" IsChecked="{Binding Ordinal}" Margin="{DynamicResource OptionMargin}" />
                                 <CheckBox x:Name="IgnoreNonSpaceCheck" Content="Ignore accents" IsChecked="{Binding IgnoreNonSpace}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />

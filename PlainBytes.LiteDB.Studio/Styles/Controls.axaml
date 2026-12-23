@@ -1,8 +1,9 @@
 <!--
-    Maps the PlainBytes app guide (PlainBytes.Ui, rules/apps.md) onto the Fluent controls: 32px
-    controls with corners from the radius scale by role, hairlines, the app type scale and a 2px
-    focus ring in the accent, Indigo. Colours come from the tokens of PlainBytesTheme as dynamic
-    resources, so they follow the OS theme. Paddings and margins use the Thickness resources that
+    The Studio's own styles on top of PlainBytesTheme, which gives the buttons, inputs, choices and
+    scroll bars their look: the app type scale, panels and toolbars, segmented switches, and the
+    data grid, which the theme leaves to Fluent. They follow the PlainBytes app guide
+    (PlainBytes.Ui, rules/apps.md). Colours come from the theme's tokens as dynamic resources, so
+    they follow the OS theme. Paddings and margins use the Thickness resources that
     SpacingResources builds from the Space tokens.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
@@ -11,22 +12,16 @@
     <Styles.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- The Button and ToggleButton themes. -->
-                <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Buttons.axaml" />
-                <!-- The CheckBox and RadioButton themes. Segments keep their own template, below. -->
-                <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Choices.axaml" />
-                <!-- The ScrollBar theme: flat, square and always shown. -->
-                <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/ScrollBars.axaml" />
                 <!-- The GridSplitter theme: SplitView's divider, a hairline with a grip on a wider grab area. -->
                 <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Splitters.axaml" />
             </ResourceDictionary.MergedDictionaries>
             <!-- Fluent reads these for its control templates. -->
-            <!-- Inputs take RadiusS (Field); buttons and rows set their own. -->
-            <StaticResource x:Key="ControlCornerRadius" ResourceKey="RadiusS" />
             <!-- Menus, drop-downs and flyouts take RadiusL (Menu); tooltips set RadiusS in Popups.axaml. -->
             <StaticResource x:Key="OverlayCornerRadius" ResourceKey="RadiusL" />
             <StaticResource x:Key="TabItemHeaderFontSize" ResourceKey="TypeAppLabelSize" />
             <StaticResource x:Key="TabItemHeaderThemeFontWeight" ResourceKey="TypeAppLabelWeight" />
+            <!-- The corner where a data grid's scroll bars meet stands on whatever is behind it. -->
+            <SolidColorBrush x:Key="DataGridScrollBarsSeparatorBackground" Color="Transparent" />
         </ResourceDictionary>
     </Styles.Resources>
 
@@ -50,41 +45,11 @@
     </Style>
 
     <!--
-        Scroll bars always show, so a scroll viewer gives them their own row and column rather
-        than laying them over its content. Controls hand their own value to the scroll viewers
-        and scroll bars in their templates, so every control sets it.
+        Focus: PlainBytesTheme draws the ring, a 2px accent outline. These need their own: a
+        segment, as the ring of the theme's radio button is round a box that a segment doesn't
+        have, and tree and grid rows and cells, which are square and clip to their bounds, so
+        their ring is square and inside them.
     -->
-    <Style Selector=":is(Control)">
-        <Setter Property="ScrollViewer.AllowAutoHide" Value="False" />
-    </Style>
-
-    <!--
-        Focus: a 2px accent outline on every control, its corners the control's own grown by the
-        ring's offset, as an outline's are. On most controls it stands 2px out, so a button's
-        RadiusM corners give a RadiusL ring, a choice's RadiusXs box a RadiusS ring and a
-        segment's RadiusS option a RadiusM ring. An input's ring hugs its edge (Field: offset 0).
-        Grid and tree rows are square, and so is their ring.
-    -->
-    <Style Selector=":is(Control)">
-        <Setter Property="FocusAdorner">
-            <FocusAdornerTemplate>
-                <Border BorderBrush="{DynamicResource IndigoBrush}"
-                        BorderThickness="{DynamicResource FocusRingThickness}"
-                        CornerRadius="{StaticResource RadiusL}"
-                        Margin="{DynamicResource FocusRingMargin}" />
-            </FocusAdornerTemplate>
-        </Setter>
-    </Style>
-    <Style Selector="CheckBox, RadioButton">
-        <Setter Property="FocusAdorner">
-            <FocusAdornerTemplate>
-                <Border BorderBrush="{DynamicResource IndigoBrush}"
-                        BorderThickness="{DynamicResource FocusRingThickness}"
-                        CornerRadius="{StaticResource RadiusS}"
-                        Margin="{DynamicResource FocusRingMargin}" />
-            </FocusAdornerTemplate>
-        </Setter>
-    </Style>
     <Style Selector="RadioButton.segment">
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
@@ -95,10 +60,6 @@
             </FocusAdornerTemplate>
         </Setter>
     </Style>
-    <!-- The templates of these draw the ring themselves; an auto-complete box's is its text box's. -->
-    <Style Selector="TextBox, ComboBox, AutoCompleteBox">
-        <Setter Property="FocusAdorner" Value="{x:Null}" />
-    </Style>
     <!-- A splitter's ring is on its grip (Splitters.axaml), not round the whole divider. -->
     <Style Selector="GridSplitter">
         <Setter Property="FocusAdorner" Value="{x:Null}" />
@@ -108,8 +69,7 @@
             <FocusAdornerTemplate>
                 <Border BorderBrush="{DynamicResource IndigoBrush}"
                         BorderThickness="{DynamicResource FocusRingThickness}"
-                        CornerRadius="{StaticResource Radius0}"
-                        Margin="{DynamicResource FocusRingMargin}" />
+                        CornerRadius="{StaticResource Radius0}" />
             </FocusAdornerTemplate>
         </Setter>
     </Style>
@@ -168,11 +128,6 @@
         <Setter Property="FontWeight" Value="{StaticResource TypeAppMonoWeight}" />
     </Style>
     <Style Selector="SelectableTextBlock.code">
-        <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeAppMonoSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeAppMonoWeight}" />
-    </Style>
-    <Style Selector="TextBox.code">
         <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
         <Setter Property="FontSize" Value="{StaticResource TypeAppMonoSize}" />
         <Setter Property="FontWeight" Value="{StaticResource TypeAppMonoWeight}" />
@@ -277,49 +232,9 @@
         <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
     </Style>
 
-    <!-- Inputs and selects (Field): surface fill, 1px line-strong border, RadiusS corners,
-         app-body type, ControlM tall. Their colours in each state are in Inputs.axaml. -->
-    <Style Selector="TextBox">
-        <Setter Property="MinHeight" Value="{StaticResource ControlM}" />
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusS}" />
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
-    </Style>
-    <Style Selector="ComboBox">
-        <Setter Property="MinHeight" Value="{StaticResource ControlM}" />
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusS}" />
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LineStrongBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
-    </Style>
-
-    <!-- A disabled drop-down's text and glyph are muted, as disabled items' and buttons' are.
-         Fluent colours the parts themselves when disabled, so these do too. -->
-    <Style Selector="ComboBox:disabled /template/ ContentControl#ContentPresenter">
-        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
-    </Style>
-    <Style Selector="ComboBox:disabled /template/ TextBlock#PlaceholderTextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
-    </Style>
-    <Style Selector="ComboBox:disabled /template/ PathIcon#DropDownGlyph">
-        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
-    </Style>
-
-    <!-- A one-line box centres its text, in line with a button's beside it. -->
-    <Style Selector="TextBox[AcceptsReturn=False]">
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
     <!-- Unclipped, so the ring of the text box inside shows round it. -->
     <Style Selector="AutoCompleteBox">
         <Setter Property="ClipToBounds" Value="False" />
-        <Setter Property="MinHeight" Value="{StaticResource ControlM}" />
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusS}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
     </Style>
 
     <!-- An error: signal-fail, always in words. -->
@@ -375,21 +290,6 @@
     <!-- Under the pointer a tab's text is ink, selected or not, rather than Fluent's grey. -->
     <Style Selector="TabStripItem:pointerover /template/ Border#PART_LayoutRoot, TabStripItem:pressed /template/ Border#PART_LayoutRoot">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource InkBrush}" />
-    </Style>
-
-    <!-- Icon buttons keep the themes in Buttons.axaml, rather than PlainBytesTheme's own for the icon class. -->
-    <Style Selector="Button.icon">
-        <Setter Property="Theme" Value="{StaticResource {x:Type Button}}" />
-    </Style>
-    <Style Selector="ToggleButton.icon">
-        <Setter Property="Theme" Value="{StaticResource {x:Type ToggleButton}}" />
-    </Style>
-
-    <!-- Icon buttons in the dense rows of a tab, list, tree or grid are ControlS squares. -->
-    <Style Selector=":is(ListBoxItem) Button.icon, TreeViewItem Button.icon, DataGridRow Button.icon,
-                     :is(ListBoxItem) ToggleButton.icon, TreeViewItem ToggleButton.icon, DataGridRow ToggleButton.icon">
-        <Setter Property="Width" Value="{StaticResource ControlS}" />
-        <Setter Property="Height" Value="{StaticResource ControlS}" />
     </Style>
 
     <!-- A toolbar over a document's content: a surface strip with a 1px line edge below. -->
@@ -463,9 +363,6 @@
     <Style Selector="TextBlock.message">
         <Setter Property="Margin" Value="{DynamicResource MessagePadding}" />
     </Style>
-
-    <!-- Inputs on the surface in every state, with no grey Fluent fill. -->
-    <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Inputs.axaml" />
 
     <!-- Menus, tooltips and drop-downs: raised panels that float, with ShadowOverlay. -->
     <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Popups.axaml" />

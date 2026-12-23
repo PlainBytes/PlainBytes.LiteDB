@@ -89,14 +89,13 @@ public class StyleRulesTests
     public void Controls_show_a_2px_accent_focus_ring()
     {
         var button = new Button { Content = "Open database" };
-        var panel = new Panel { Children = { button } };
-        var window = Show(panel);
+        var window = Show(new Panel { Children = { button } });
         try
         {
-            button.FocusAdorner.Should().NotBeNull();
-            var ring = button.FocusAdorner!.Build().Should().BeOfType<Border>().Subject;
-            panel.Children.Add(ring);
-            window.UpdateLayout();
+            button.Focus(NavigationMethod.Tab);
+            Settle();
+            var adorner = AdornerLayer.GetAdornerLayer(button)!.Children.Should().ContainSingle(a => AdornerLayer.GetAdornedElement(a) == button).Subject;
+            var ring = adorner.GetSelfAndVisualDescendants().OfType<Border>().Should().ContainSingle().Subject;
 
             ring.BorderThickness.Should().Be(new Thickness((double)Resource("FocusWidth")!));
             window.TryFindResource("IndigoBrush", window.ActualThemeVariant, out var accent).Should().BeTrue();
@@ -104,9 +103,13 @@ public class StyleRulesTests
                 .Which.Color.Should().Be(((ISolidColorBrush)accent!).Color, "the ring is the accent")
                 .And.Be((Color)Resource("Indigo")!, "the accent is Indigo");
 
-            // The ring follows the button's RadiusM corner, hugging it or 2px out from it.
+            // The ring stands FocusOffset out from the button and keeps that distance round its
+            // RadiusM corners.
+            double reach = (double)Resource("FocusOffset")! + (double)Resource("FocusWidth")!;
             StylePending.Check("rule focus ring corners", RuleGroup.Controls, () =>
-                ring.CornerRadius.Should().BeOneOf((CornerRadius)Resource("RadiusM")!, (CornerRadius)Resource("RadiusL")!));
+                ring.CornerRadius.Should().Be(new CornerRadius(((CornerRadius)Resource("RadiusM")!).TopLeft + reach)));
+            ring.TranslatePoint(default, button).Should().Be(new Point(-reach, -reach));
+            ring.Bounds.Size.Should().Be(button.Bounds.Size.Inflate(new Thickness(reach)));
         }
         finally
         {
@@ -162,16 +165,18 @@ public class StyleRulesTests
         }
     }
 
-    // The ring's corners are the target's grown by the ring's offset, as an outline's are: an
-    // input's ring hugs its RadiusS edge (Field: offset 0), RadiusM round its own 2px, a choice's RadiusXs box gets a
-    // RadiusS ring 2px out, and square grid and tree rows a square one, never RadiusL.
+    // The ring's corners are the target's grown by how far out the ring reaches, as an outline's
+    // are: an input's ring hugs its RadiusS edge (Field: offset 0), so RadiusM round its own 2px; a
+    // choice's stands 2px out from its box, so 4px more than the box's corners, RadiusM round a
+    // check box's RadiusXs and RadiusL round a radio button's RadiusS; and square grid and tree
+    // rows, which clip to their bounds, get a square one inside them.
     [AvaloniaTheory]
     [InlineData("TextBox", "RadiusM", 1)]
     [InlineData("ComboBox", "RadiusM", 1)]
-    [InlineData("CheckBox", "RadiusS", 2)]
-    [InlineData("RadioButton", "RadiusS", 2)]
-    [InlineData("TreeViewItem", "Radius0", 2)]
-    [InlineData("DataGridRow", "Radius0", 2)]
+    [InlineData("CheckBox", "RadiusM", 2)]
+    [InlineData("RadioButton", "RadiusL", 2)]
+    [InlineData("TreeViewItem", "Radius0", 0)]
+    [InlineData("DataGridRow", "Radius0", 0)]
     public void Focus_rings_follow_their_targets_corners(string kind, string corners, int widthsOut)
     {
         Control target = kind switch
@@ -188,19 +193,28 @@ public class StyleRulesTests
         try
         {
             Border ring;
-            if (target is TextBox or ComboBox)
+            double outset;
+            if (target is TextBox or ComboBox or CheckBox or RadioButton)
             {
                 target.FocusAdorner.Should().BeNull("the template draws the ring, so a second one would lie over it");
                 ring = target.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "Ring");
                 ring.IsVisible.Should().BeFalse();
                 target.Focus(NavigationMethod.Tab);
                 ring.IsVisible.Should().BeTrue();
+                outset = ring.Margin.Left;
+                // A choice's ring is a Border in one that stands off by the offset.
+                if (ring.Child is Border inner)
+                {
+                    ring = inner;
+                    outset += inner.Margin.Left;
+                }
             }
             else
             {
                 target.FocusAdorner.Should().NotBeNull();
                 ring = target.FocusAdorner!.Build().Should().BeOfType<Border>().Subject;
                 panel.Children.Add(ring);
+                outset = ring.Margin.Left;
             }
 
             window.UpdateLayout();
@@ -209,7 +223,7 @@ public class StyleRulesTests
             ring.CornerRadius.Should().Be((CornerRadius)Resource(corners)!);
             ring.BorderBrush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be((Color)Resource("Indigo")!);
             ring.BorderThickness.Should().Be(new Thickness(width));
-            ring.Margin.Should().Be(new Thickness(-widthsOut * width), "the ring's outer edge is its offset and its own width out");
+            outset.Should().Be(-widthsOut * width, "the ring's outer edge is its offset and its own width out, or the target's own edge");
         }
         finally
         {
@@ -233,6 +247,8 @@ public class StyleRulesTests
             Settle();
 
             box.FocusAdorner.Should().BeNull("the text box inside draws the ring");
+            var inner = box.GetVisualDescendants().OfType<TextBox>().Single();
+            inner.Padding.Should().Be((Thickness)Resource("FieldTextPadding")!, "its text lines up with a text box's");
             using var frame = window.CaptureRenderedFrame()!;
             Application.Current!.TryGetResource("Indigo", variant, out var indigo).Should().BeTrue();
             var at = new Rect(box.TranslatePoint(default, window)!.Value, box.Bounds.Size);

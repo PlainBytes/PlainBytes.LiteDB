@@ -18,7 +18,7 @@
                 <TextBlock Grid.Column="0" Classes="label" Text="{Binding ParameterLabel}" />
                 <TextBox x:Name="ParameterBox"
                          Grid.Column="1"
-                         Classes="code"
+                         Classes="mono"
                          PlaceholderText="{Binding ParameterPlaceholder}"
                          Text="{Binding ParameterText}" />
                 <Button x:Name="LoadButton"

@@ -273,9 +273,24 @@ public sealed class ControlGallery
             foreach (var part in parts)
             {
                 ((IPseudoClasses)part.Classes).Set(pseudoClass, on);
+                if (pseudoClass == ":pressed" && HasNoPressedLook(control))
+                {
+                    ((IPseudoClasses)part.Classes).Set(":pointerover", on);
+                }
             }
         }
     }
+
+    // The controls whose PlainBytesTheme theme has a :pointerover rule and none for :pressed, by
+    // design: a press keeps the hover look, so only a press under the pointer has a look to check.
+    // What the Studio styles itself takes :pressed alone, as Space held on a focused control does.
+    private static bool HasNoPressedLook(Control control) => control switch
+    {
+        RadioButton radio => !radio.Classes.Contains("segment"),
+        ToggleButton toggle => toggle.Classes.Contains("icon"),
+        Button or TextBox or ComboBox or AutoCompleteBox => true,
+        _ => false,
+    };
 
     private IEnumerable<T> Placed<T>() where T : Control =>
         _subjects.SelectMany(subject => subject.GetSelfAndVisualDescendants()).OfType<T>().Where(c => c.TemplatedParent is null);
@@ -285,7 +300,7 @@ public sealed class ControlGallery
     {
         // Accent's rules are the accent keys and the frame's pixels: none of these is a subject.
         Show("PrimaryButton", new Button { Content = "Run", Classes = { "primary" } });
-        Show("CheckedToggle", new ToggleButton { Content = "Wrap", IsChecked = true });
+        Show("CheckedToggle", new ToggleButton { Content = "H", Classes = { "icon" }, IsChecked = true });
         Show("CheckedBox", new CheckBox { Content = "Indent", IsChecked = true });
         Show("CheckedRadio", new RadioButton { Content = "Grid", GroupName = "accent", IsChecked = true });
         Show("Segments", Segments("accent-segment"));
@@ -308,13 +323,16 @@ public sealed class ControlGallery
     {
         Add("SecondaryButton", new Button { Content = "Refresh" });
         Add("PrimaryButton", new Button { Content = "Run", Classes = { "primary" } });
-        Add("DisabledSecondary", new Button { Content = "Delete", IsEnabled = false });
+        Add("DangerButton", new Button { Content = "Delete", Classes = { "danger" } });
+        Add("DisabledSecondary", new Button { Content = "Previous", IsEnabled = false });
         Add("DisabledPrimary", new Button { Content = "Save", Classes = { "primary" }, IsEnabled = false });
+        Add("DisabledDanger", new Button { Content = "Drop index", Classes = { "danger" }, IsEnabled = false });
         Add("IconButton", new Button { Content = "x", Classes = { "icon" } });
         Add("DisabledIconButton", new Button { Content = "x", Classes = { "icon" }, IsEnabled = false });
         Add("PressedIconToggle", new ToggleButton { Content = "H", Classes = { "icon" }, IsChecked = true });
-        Add("ToggleButton", new ToggleButton { Content = "Wrap" });
-        Add("CheckedToggle", new ToggleButton { Content = "History", IsChecked = true });
+        Add("IconToggle", new ToggleButton { Content = "W", Classes = { "icon" } });
+        Add("SmallIconButton", new Button { Content = "x", Classes = { "icon", "s" } });
+        Add("SmallPressedIconToggle", new ToggleButton { Content = "H", Classes = { "icon", "s" }, IsChecked = true });
         Add("Segments", Segments("buttons-segment"));
         Add("TextBox", new TextBox { Text = "customers", Width = 160 });
         Add("ComboBox", new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, SelectedIndex = 0, Width = 160 });

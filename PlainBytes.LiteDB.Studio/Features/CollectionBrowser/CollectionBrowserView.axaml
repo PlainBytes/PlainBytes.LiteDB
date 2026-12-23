@@ -21,7 +21,7 @@
                 <StackPanel x:Name="EditButtons" Classes="browser-edit">
                     <Button x:Name="InsertButton" Content="Insert" Command="{Binding InsertCommand}" />
                     <Button x:Name="EditButton" Content="Edit" Command="{Binding EditCommand}" />
-                    <Button x:Name="DeleteButton" Content="Delete" Command="{Binding DeleteCommand}" />
+                    <Button x:Name="DeleteButton" Classes="danger" Content="Delete" Command="{Binding DeleteCommand}" />
                 </StackPanel>
                 <StackPanel x:Name="Pager" Classes="browser-pager">
                     <Button x:Name="PreviousButton" Content="Previous" Command="{Binding PreviousCommand}" />
@@ -64,12 +64,12 @@
                                  IsChecked="{Binding IsIndexesShown}" />
                 </StackPanel>
                 <TextBox x:Name="FilterBox"
-                         Classes="code browser-expression"
+                         Classes="mono browser-expression"
                          PlaceholderText="Filter: $.age &gt; 30"
                          Text="{Binding FilterText}"
                          IsVisible="{Binding IsDocumentsShown}" />
                 <TextBox x:Name="SortBox"
-                         Classes="code browser-expression"
+                         Classes="mono browser-expression"
                          PlaceholderText="Sort: $.name"
                          Text="{Binding SortText}"
                          IsVisible="{Binding IsDocumentsShown}" />

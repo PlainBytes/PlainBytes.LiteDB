@@ -51,6 +51,33 @@
     </Style>
 
     <!--
+        The toggles in its text boxes, such as Match case, look like the theme's icon toggles, which
+        need a class the panel doesn't give them: muted on no fill, ink on SurfaceHover under the
+        pointer or pressed, and the accent on IndigoTint when checked. Their glyphs take the
+        toggle's own text colour, which Fluent's theme for them leaves as it is in every state.
+    -->
+    <Style Selector="search|SearchPanel TextBox ToggleButton">
+        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="search|SearchPanel TextBox ToggleButton:pointerover, search|SearchPanel TextBox ToggleButton:pressed">
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+    <Style Selector="search|SearchPanel TextBox ToggleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     search|SearchPanel TextBox ToggleButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="search|SearchPanel TextBox ToggleButton:checked">
+        <Setter Property="Foreground" Value="{DynamicResource IndigoBrush}" />
+    </Style>
+    <Style Selector="search|SearchPanel TextBox ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource IndigoTintBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <!--
         The search panel's expander, which opens and closes the replace row: a muted glyph on no
         fill, ink on SurfaceHover under the pointer or pressed, checked or not, with RadiusS corners. Its own theme
         colours it from triggered styles, so these name both checked states.

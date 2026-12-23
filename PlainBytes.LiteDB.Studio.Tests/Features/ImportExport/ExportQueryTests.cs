@@ -213,7 +213,7 @@ public sealed class ExportQueryTests : IAsyncLifetime
             Find<StackPanel>(query, "QueryFields").IsEffectivelyVisible.Should().BeTrue();
             var box = Find<TextBox>(query, "SqlBox");
             box.Text.Should().Be("SELECT $ FROM many");
-            box.Classes.Should().Contain("code");
+            box.Classes.Should().Contain("mono");
             box.FontFamily.Should().Be((FontFamily)Resource("FontMono")!);
 
             box.Text = "SELECT _id FROM many";

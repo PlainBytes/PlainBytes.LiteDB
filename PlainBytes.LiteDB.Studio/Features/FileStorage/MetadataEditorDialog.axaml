@@ -27,7 +27,7 @@
             <StackPanel Classes="field" Margin="{DynamicResource DialogSectionMargin}">
                 <TextBlock x:Name="HeadingText" Classes="label" TextWrapping="Wrap" Text="{Binding Heading}" />
                 <TextBox x:Name="MetadataBox"
-                         Classes="code metadata"
+                         Classes="mono metadata"
                          AcceptsReturn="True"
                          AcceptsTab="False"
                          TextWrapping="NoWrap"

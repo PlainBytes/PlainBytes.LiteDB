@@ -145,6 +145,131 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    // The first click of a destructive action is a danger button; the dialog it opens confirms it.
+    [AvaloniaTheory]
+    [InlineData("browser-grid", "DeleteButton")]
+    [InlineData("browser-indexes", "DropIndexButton")]
+    [InlineData("files", "DeleteButton")]
+    public async Task Delete_and_drop_buttons_are_danger_buttons(string screen, string name)
+    {
+        Window? window = null;
+        try
+        {
+            (window, _) = await ShowAsync(screen, ThemeVariant.Light);
+            Settle();
+            window.GetVisualDescendants().OfType<Button>().Where(b => b.Name == name && b.IsEffectivelyVisible)
+                .Should().ContainSingle().Which.Classes.Should().Contain("danger");
+        }
+        finally
+        {
+            window?.Close();
+            foreach (var cleanup in Enumerable.Reverse(_cleanup))
+            {
+                await cleanup();
+            }
+        }
+    }
+
+    // Focused from the keyboard, each control's ring shows in full: nothing that clips, up from the
+    // control or from the ring in its template, cuts it.
+    [AvaloniaTheory]
+    [MemberData(nameof(Screens))]
+    public async Task No_focus_ring_is_clipped(string screen, string theme)
+    {
+        Window? window = null;
+        try
+        {
+            (window, _) = await ShowAsync(screen, theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light);
+            Settle();
+            var cuts = new List<string>();
+            int rings = 0;
+            foreach (var control in window.GetVisualDescendants().OfType<Control>().Where(c => c.Focusable).ToList())
+            {
+                // The keys that move through a grid's cells scroll to them, but the focus alone doesn't.
+                if (control is DataGridCell { DataContext: { } row } && control.FindAncestorOfType<DataGrid>() is { } grid)
+                {
+                    grid.ScrollIntoView(row, grid.Columns.FirstOrDefault(c => c.GetCellContent(row)?.FindAncestorOfType<DataGridCell>() == control));
+                    Settle(2);
+                }
+
+                // A control can be gone or hidden once another has had the focus. One that has the
+                // focus already, as a dialog's first button, shows its ring once it gets it by key.
+                window.FocusManager!.Focus(null);
+                if (!control.IsAttachedToVisualTree() || !control.IsEffectivelyVisible || !control.IsEffectivelyEnabled || !control.Focus(NavigationMethod.Tab))
+                {
+                    continue;
+                }
+
+                Settle(2);
+                var found = FocusRings(control).ToList();
+                output.WriteLine($"{Describe(control)}: {found.Count} rings");
+                rings += found.Count;
+                cuts.AddRange(found.SelectMany(ring => Cuts(ring, window, ClipsItself(control) ? control : null)).Select(cut => $"{Describe(control)}: {cut}"));
+            }
+
+            cuts.ForEach(output.WriteLine);
+            rings.Should().BePositive("the screen has controls to focus");
+            cuts.Should().BeEmpty();
+        }
+        finally
+        {
+            window?.Close();
+            foreach (var cleanup in Enumerable.Reverse(_cleanup))
+            {
+                await cleanup();
+            }
+        }
+    }
+
+    // Text that clips to its own bounds, so the theme's ring round it never shows: the code
+    // editor's text, where the caret marks the focus, and selectable text.
+    private static bool ClipsItself(Control control) => control is AvaloniaEdit.Editing.TextArea or SelectableTextBlock;
+
+    // The borders that draw a focused control's ring: in its adorner, or in the part of its
+    // template that is the ring, as a field's or a splitter's grip's.
+    private static IEnumerable<Border> FocusRings(Control control)
+    {
+        var adorners = AdornerLayer.GetAdornerLayer(control)?.Children.Where(a => AdornerLayer.GetAdornedElement(a) is { } adorned && (adorned == control || control.IsVisualAncestorOf(adorned))) ?? [];
+        var parts = control.GetVisualDescendants().OfType<Control>().Where(c => c.Name is "Ring" or "PART_GripFocus" && c.TemplatedParent == control);
+        return adorners.Concat(parts)
+            .SelectMany(c => c.GetSelfAndVisualDescendants()).OfType<Border>()
+            .Where(b => b.IsEffectivelyVisible && b.BorderBrush is not null && b.BorderThickness != default)
+            .Distinct();
+    }
+
+    // What cuts the ring. An adorner is drawn in the adorner layer, but with the clip of the
+    // control it adorns. The ring of a control that clips itself isn't checked further.
+    private static IEnumerable<string> Cuts(Border ring, Window window, Control? clipsItself)
+    {
+        if (clipsItself is not null)
+        {
+            clipsItself.ClipToBounds.Should().BeTrue("a control that no longer clips itself is checked as the others are");
+            yield break;
+        }
+
+        var clippers = ring.GetVisualAncestors().ToList();
+        if (clippers.OfType<Control>().Prepend(ring).FirstOrDefault(c => AdornerLayer.GetAdornedElement(c) is not null) is { } adorner
+            && AdornerLayer.GetIsClipEnabled(adorner))
+        {
+            clippers.AddRange(AdornerLayer.GetAdornedElement(adorner)!.GetSelfAndVisualAncestors());
+        }
+
+        var bounds = InWindow(ring);
+        foreach (var clipper in clippers.Distinct().Where(c => c.ClipToBounds || c == window))
+        {
+            var clip = InWindow(clipper).Inflate(0.01);
+            if (!clip.Contains(bounds))
+            {
+                yield return $"ring {bounds} is cut by {Describe(clipper)} at {InWindow(clipper)}";
+            }
+        }
+
+        Rect InWindow(Visual visual) => new Rect(visual.Bounds.Size).TransformToAABB(visual.TransformToVisual(window)!.Value);
+    }
+
+    private static string Describe(Visual visual) =>
+        $"{visual.GetType().Name}{(visual is Control { Name: { Length: > 0 } name } ? "#" + name : string.Empty)}{((visual as ContentControl)?.Content is string text ? $" \"{text}\"" : string.Empty)}";
+
     // The controls a pointer can rest on or press, as the gallery forces them: buttons, items,
     // column headers, menu bar items and splitters. Scroll bars are template parts of their
     // scrollers, so they take the state with them.

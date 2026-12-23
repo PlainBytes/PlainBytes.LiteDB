@@ -33,9 +33,6 @@ public static class SpacingResources
             : throw new InvalidOperationException("The style token RadiusM is missing.");
 
         resources["PanelHeaderPadding"] = new Thickness(space3, space2);
-        // The AppButton component's padding: none above and below, Space3 at the sides. It reuses
-        // Fluent's own key, so Fluent controls that read ButtonPadding get it too.
-        resources["ButtonPadding"] = new Thickness(space3, 0);
         resources["TabPadding"] = new Thickness(space3, 0, space1, 0);
         resources["DialogPadding"] = new Thickness(space6);
         resources["DialogSectionMargin"] = new Thickness(0, 0, 0, space6);
@@ -75,10 +72,8 @@ public static class SpacingResources
         resources["FocusRingThickness"] = new Thickness(focus);
         // The ring sits FocusWidth out from the control: its offset plus its own width.
         resources["FocusRingMargin"] = new Thickness(-2 * focus);
-        // An input's padding (Field's pb-input): 5px above and below, 10px at the sides.
+        // Fluent's key for the padding of an auto-complete box: a text box's, so their text lines up.
         resources["TextControlThemePadding"] = new Thickness(10, 5);
-        // A select's, the same; Fluent's drop-down glyph has a column of its own at the right.
-        resources["ComboBoxPadding"] = new Thickness(10, 5, 0, 5);
 
         // The transparent margin that shows a floating list's shadow in its popup's own window. The
         // margin takes the pointer, so there is none above, where it would cover what the list

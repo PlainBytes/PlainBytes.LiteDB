@@ -12,7 +12,7 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Classes="browser-edit">
                     <Button x:Name="CreateIndexButton" Content="Create index…" Command="{Binding CreateCommand}" />
-                    <Button x:Name="DropIndexButton" Content="Drop index…" Command="{Binding DropCommand}" />
+                    <Button x:Name="DropIndexButton" Classes="danger" Content="Drop index…" Command="{Binding DropCommand}" />
                     <Button x:Name="RefreshIndexesButton" Content="Refresh" Command="{Binding LoadCommand}" />
                 </StackPanel>
                 <TextBlock x:Name="IndexCountText"
