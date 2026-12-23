@@ -27,7 +27,7 @@
         <Setter Property="Margin" Value="-4,0" />
         <Setter Property="PreviewContent">
             <Template>
-                <Rectangle Fill="{DynamicResource AccentBrush}" />
+                <Rectangle Fill="{DynamicResource IndigoBrush}" />
             </Template>
         </Setter>
         <Setter Property="Template">
@@ -54,7 +54,7 @@
                             VerticalAlignment="Center"
                             IsVisible="False"
                             CornerRadius="{StaticResource RadiusXs}"
-                            BorderBrush="{DynamicResource AccentBrush}"
+                            BorderBrush="{DynamicResource IndigoBrush}"
                             BorderThickness="{DynamicResource FocusRingThickness}" />
                 </Panel>
             </ControlTemplate>
@@ -85,7 +85,7 @@
 
         <Style Selector="^:pointerover /template/ Border#PART_Rule, ^:pressed /template/ Border#PART_Rule, ^:focus-visible /template/ Border#PART_Rule">
             <Setter Property="Width" Value="2" />
-            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource IndigoBrush}" />
         </Style>
         <Style Selector="^[ResizeDirection=Rows]:pointerover /template/ Border#PART_Rule,
                          ^[ResizeDirection=Rows]:pressed /template/ Border#PART_Rule,
@@ -94,7 +94,7 @@
             <Setter Property="Height" Value="2" />
         </Style>
         <Style Selector="^:pointerover /template/ Border#PART_Grip, ^:pressed /template/ Border#PART_Grip">
-            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource IndigoBrush}" />
             <Setter Property="BorderThickness" Value="0" />
         </Style>
     </ControlTheme>

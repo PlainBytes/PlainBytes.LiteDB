@@ -3,12 +3,12 @@
     Space3 side padding, app-label type (Archivo 600 13px), RadiusM corners and no transitions.
     Secondary by default: a sunken fill with a 1px line-strong edge, SurfaceHover under the
     pointer. Primary with the primary class: the accent fill, one step darker under the pointer
-    (AccentPrimaryHoverBrush). A checked ToggleButton fills with the accent and keeps it under the
+    (ButtonPrimaryHoverBrush). A checked ToggleButton fills with the accent and keeps it under the
     pointer. Disabled buttons, primary ones too, are sunken with a line edge and muted text. The
-    accent is the system accent colour.
+    accent is Indigo.
 
     Icon buttons take the icon class: a ControlM square with RadiusM corners and no fill, muted
-    ink at rest, ink on SurfaceHover under the pointer, the accent on its selection tint when a
+    ink at rest, ink on SurfaceHover under the pointer, the accent on SurfaceSelected when a
     toggle is pressed, and line-strong when disabled. In the dense rows of a tab, list, tree or
     grid they are ControlS (Controls.axaml).
 
@@ -56,13 +56,13 @@
         </Style>
 
         <Style Selector="^.primary">
-            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource IndigoBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource OnIndigoBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndigoBrush}" />
         </Style>
         <Style Selector="^.primary:pointerover, ^.primary:pressed">
-            <Setter Property="Background" Value="{DynamicResource AccentPrimaryHoverBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimaryHoverBrush}" />
+            <Setter Property="Background" Value="{DynamicResource ButtonPrimaryHoverBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ButtonPrimaryHoverBrush}" />
         </Style>
 
         <Style Selector="^.icon">
@@ -114,9 +114,9 @@
 
         <!-- Checked keeps its look under the pointer. -->
         <Style Selector="^:checked">
-            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource IndigoBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource OnIndigoBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndigoBrush}" />
         </Style>
 
         <Style Selector="^.icon">
@@ -133,10 +133,10 @@
             <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         </Style>
-        <!-- A pressed icon toggle: the accent on its selection tint, under the pointer too. -->
+        <!-- A pressed icon toggle: the accent on SurfaceSelected, under the pointer too. -->
         <Style Selector="^.icon:checked">
-            <Setter Property="Background" Value="{DynamicResource AccentSelectedBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceSelectedBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource IndigoBrush}" />
         </Style>
 
         <Style Selector="^:disabled">

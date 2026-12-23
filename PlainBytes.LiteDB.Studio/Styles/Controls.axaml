@@ -1,9 +1,9 @@
 <!--
     Maps the PlainBytes app guide (PlainBytes.Ui, rules/apps.md) onto the Fluent controls: 32px
     controls with corners from the radius scale by role, hairlines, the app type scale and a 2px
-    focus ring in the system accent. Colours come from the vendored
-    tokens.avalonia.axaml as dynamic resources, so they follow the OS theme. Paddings and margins
-    use the Thickness resources that SpacingResources builds from the Space tokens.
+    focus ring in the accent, Indigo. Colours come from the tokens of PlainBytesTheme as dynamic
+    resources, so they follow the OS theme. Paddings and margins use the Thickness resources that
+    SpacingResources builds from the Space tokens.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -27,29 +27,6 @@
             <StaticResource x:Key="OverlayCornerRadius" ResourceKey="RadiusL" />
             <StaticResource x:Key="TabItemHeaderFontSize" ResourceKey="TypeAppLabelSize" />
             <StaticResource x:Key="TabItemHeaderThemeFontWeight" ResourceKey="TypeAppLabelWeight" />
-            <!--
-                The Studio's accents follow the system accent colour; Indigo is kept for the logo
-                and the SQL syntax colours. Fills pair with text as Fluent pairs them: the Dark1 shade with white in light, the Light2 shade with black
-                in dark. A primary button under the pointer takes the next shade towards ink:
-                Dark2 in light, Light1 in dark. The hover and selection tints keep ink text
-                readable on them. Default also covers an unknown OS theme.
-            -->
-            <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Default">
-                    <SolidColorBrush x:Key="AccentBrush" Color="{DynamicResource SystemAccentColorDark1}" />
-                    <SolidColorBrush x:Key="AccentPrimaryHoverBrush" Color="{DynamicResource SystemAccentColorDark2}" />
-                    <SolidColorBrush x:Key="OnAccentBrush" Color="White" />
-                    <SolidColorBrush x:Key="AccentHoverBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.06" />
-                    <SolidColorBrush x:Key="AccentSelectedBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.14" />
-                </ResourceDictionary>
-                <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="AccentBrush" Color="{DynamicResource SystemAccentColorLight2}" />
-                    <SolidColorBrush x:Key="AccentPrimaryHoverBrush" Color="{DynamicResource SystemAccentColorLight1}" />
-                    <SolidColorBrush x:Key="OnAccentBrush" Color="Black" />
-                    <SolidColorBrush x:Key="AccentHoverBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.10" />
-                    <SolidColorBrush x:Key="AccentSelectedBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.24" />
-                </ResourceDictionary>
-            </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
     </Styles.Resources>
 
@@ -85,13 +62,13 @@
         Focus: a 2px accent outline on every control, its corners the control's own grown by the
         ring's offset, as an outline's are. On most controls it stands 2px out, so a button's
         RadiusM corners give a RadiusL ring, a choice's RadiusXs box a RadiusS ring and a
-        segment's RadiusS option a RadiusM ring. An input's ring hugs its edge (Field: offset 0),
-        so it keeps the input's RadiusS. Grid and tree rows are square, and so is their ring.
+        segment's RadiusS option a RadiusM ring. An input's ring hugs its edge (Field: offset 0).
+        Grid and tree rows are square, and so is their ring.
     -->
     <Style Selector=":is(Control)">
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
-                <Border BorderBrush="{DynamicResource AccentBrush}"
+                <Border BorderBrush="{DynamicResource IndigoBrush}"
                         BorderThickness="{DynamicResource FocusRingThickness}"
                         CornerRadius="{StaticResource RadiusL}"
                         Margin="{DynamicResource FocusRingMargin}" />
@@ -101,7 +78,7 @@
     <Style Selector="CheckBox, RadioButton">
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
-                <Border BorderBrush="{DynamicResource AccentBrush}"
+                <Border BorderBrush="{DynamicResource IndigoBrush}"
                         BorderThickness="{DynamicResource FocusRingThickness}"
                         CornerRadius="{StaticResource RadiusS}"
                         Margin="{DynamicResource FocusRingMargin}" />
@@ -111,22 +88,16 @@
     <Style Selector="RadioButton.segment">
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
-                <Border BorderBrush="{DynamicResource AccentBrush}"
+                <Border BorderBrush="{DynamicResource IndigoBrush}"
                         BorderThickness="{DynamicResource FocusRingThickness}"
                         CornerRadius="{StaticResource RadiusM}"
                         Margin="{DynamicResource FocusRingMargin}" />
             </FocusAdornerTemplate>
         </Setter>
     </Style>
+    <!-- The templates of these draw the ring themselves; an auto-complete box's is its text box's. -->
     <Style Selector="TextBox, ComboBox, AutoCompleteBox">
-        <Setter Property="FocusAdorner">
-            <FocusAdornerTemplate>
-                <Border BorderBrush="{DynamicResource AccentBrush}"
-                        BorderThickness="{DynamicResource FocusRingThickness}"
-                        CornerRadius="{StaticResource RadiusS}"
-                        Margin="{DynamicResource FocusRingHugMargin}" />
-            </FocusAdornerTemplate>
-        </Setter>
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
     </Style>
     <!-- A splitter's ring is on its grip (Splitters.axaml), not round the whole divider. -->
     <Style Selector="GridSplitter">
@@ -135,7 +106,7 @@
     <Style Selector="TreeViewItem, DataGridRow, DataGridCell">
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
-                <Border BorderBrush="{DynamicResource AccentBrush}"
+                <Border BorderBrush="{DynamicResource IndigoBrush}"
                         BorderThickness="{DynamicResource FocusRingThickness}"
                         CornerRadius="{StaticResource Radius0}"
                         Margin="{DynamicResource FocusRingMargin}" />
@@ -343,7 +314,9 @@
     <Style Selector="TextBox[AcceptsReturn=False]">
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
+    <!-- Unclipped, so the ring of the text box inside shows round it. -->
     <Style Selector="AutoCompleteBox">
+        <Setter Property="ClipToBounds" Value="False" />
         <Setter Property="MinHeight" Value="{StaticResource ControlM}" />
         <Setter Property="CornerRadius" Value="{StaticResource RadiusS}" />
         <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
@@ -390,7 +363,7 @@
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
     <Style Selector="TabStripItem:selected /template/ Border#PART_SelectedPipe">
-        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Background" Value="{DynamicResource IndigoBrush}" />
     </Style>
     <!-- The underline is square. The template gives it the control corner radius itself, which
          outranks a plain style; a style with a pseudo-class outranks the template, so this names
@@ -402,6 +375,14 @@
     <!-- Under the pointer a tab's text is ink, selected or not, rather than Fluent's grey. -->
     <Style Selector="TabStripItem:pointerover /template/ Border#PART_LayoutRoot, TabStripItem:pressed /template/ Border#PART_LayoutRoot">
         <Setter Property="TextElement.Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+
+    <!-- Icon buttons keep the themes in Buttons.axaml, rather than PlainBytesTheme's own for the icon class. -->
+    <Style Selector="Button.icon">
+        <Setter Property="Theme" Value="{StaticResource {x:Type Button}}" />
+    </Style>
+    <Style Selector="ToggleButton.icon">
+        <Setter Property="Theme" Value="{StaticResource {x:Type ToggleButton}}" />
     </Style>
 
     <!-- Icon buttons in the dense rows of a tab, list, tree or grid are ControlS squares. -->

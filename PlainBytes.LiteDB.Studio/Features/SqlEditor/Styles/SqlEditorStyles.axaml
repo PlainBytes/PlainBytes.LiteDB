@@ -1,7 +1,7 @@
 <!--
     The SQL editor: code in app-mono (JetBrains Mono 13/400, CodeView), on the sunken surface code sits on,
-    with muted line numbers and the accent selection tint. The transaction indicator is the words
-    "In transaction" in the system accent: magenta already marks strings in the editor. Colours are dynamic, so they follow the OS theme.
+    with muted line numbers and FieldSelection under selected text. The transaction indicator is the words
+    "In transaction" in the accent: magenta already marks strings in the editor. Colours are dynamic, so they follow the OS theme.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -21,7 +21,7 @@
     </Style>
 
     <Style Selector="ae|TextEditor.sql editing|TextArea">
-        <Setter Property="SelectionBrush" Value="{DynamicResource AccentSelectedBrush}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource FieldSelectionBrush}" />
         <Setter Property="SelectionForeground" Value="{DynamicResource InkBrush}" />
     </Style>
 
@@ -71,7 +71,7 @@
     </Style>
 
     <Style Selector="TextBlock.transaction">
-        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource IndigoBrush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 </Styles>

@@ -41,7 +41,7 @@
                                   Width="14"
                                   Height="14"
                                   Data="M 3.5,7 L 6,9.5 L 10.5,5"
-                                  Stroke="{DynamicResource OnAccentBrush}"
+                                  Stroke="{DynamicResource OnIndigoBrush}"
                                   StrokeThickness="2"
                                   StrokeJoin="Miter"
                                   StrokeLineCap="Square"
@@ -51,7 +51,7 @@
                                        Height="2"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"
-                                       Fill="{DynamicResource OnAccentBrush}"
+                                       Fill="{DynamicResource OnIndigoBrush}"
                                        IsVisible="False" />
                         </Panel>
                     </Border>
@@ -70,8 +70,8 @@
         </Setter>
 
         <Style Selector="^:checked /template/ Border#PART_Box, ^:indeterminate /template/ Border#PART_Box">
-            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource IndigoBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndigoBrush}" />
         </Style>
         <Style Selector="^:checked /template/ Path#CheckGlyph">
             <Setter Property="IsVisible" Value="True" />
@@ -82,7 +82,7 @@
 
         <!-- Pressed looks the same as hover. -->
         <Style Selector="^:pointerover /template/ Border#PART_Box, ^:pressed /template/ Border#PART_Box">
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndigoBrush}" />
         </Style>
 
         <Style Selector="^:disabled /template/ Border#PART_Box">
@@ -133,7 +133,7 @@
                                 Height="10"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center"
-                                Background="{DynamicResource AccentBrush}"
+                                Background="{DynamicResource IndigoBrush}"
                                 IsVisible="False" />
                     </Border>
                     <ContentPresenter x:Name="PART_ContentPresenter"
@@ -156,7 +156,7 @@
 
         <!-- Pressed looks the same as hover. -->
         <Style Selector="^:pointerover /template/ Border#PART_Box, ^:pressed /template/ Border#PART_Box">
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource IndigoBrush}" />
         </Style>
 
         <Style Selector="^:disabled /template/ Border#PART_Box">

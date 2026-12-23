@@ -1,7 +1,6 @@
 <!--
     Rows of lists, the tree, the results grid, drop-downs, the completion list and menus
-    (DataTable, Menu). A selected item fills with the system accent's selection tint,
-    AccentSelectedBrush, with ink text, at rest, under the pointer and pressed. Other items draw
+    (DataTable, Menu). A selected item fills with SurfaceSelected, with ink text, at rest, under the pointer and pressed. Other items draw
     no fill, or SurfaceHover under the pointer or pressed. Item text is ink in every state. Grid
     column headers take SurfaceHover under the pointer or pressed, with Line separators. Menu bar
     and menu items use SurfaceHover when hovered, pressed or open. List rows and menu bar items
@@ -10,9 +9,7 @@
     surface; the completion list is a floating panel (Popups.axaml). No transitions.
 
     These are styles that reach into Fluent's template parts, so they win over Fluent's control
-    themes. Fluent's own per-control keys, such as TreeViewItemBackgroundSelected, would each need
-    a copy of a tint's colour and opacity: an alias here can't follow the theme variant of a brush
-    defined in Controls.axaml. Type selectors match exact types, so tabs (TabStripItem) keep their
+    themes. Type selectors match exact types, so tabs (TabStripItem) keep their
     own look from Controls.axaml.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
@@ -32,6 +29,10 @@
     <!-- List rows (pb-list) take RadiusM; tree rows stay square, as grid rows and cells are. -->
     <Style Selector="ListBoxItem, ComboBoxItem">
         <Setter Property="CornerRadius" Value="{StaticResource RadiusM}" />
+    </Style>
+    <!-- The Studio's rows have two lines, so they need room above and below; the theme's are one line. -->
+    <Style Selector="ListBox > ListBoxItem">
+        <Setter Property="Padding" Value="{DynamicResource ListRowPadding}" />
     </Style>
     <Style Selector="TreeViewItem">
         <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
@@ -62,7 +63,7 @@
     </Style>
     <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter,
                      ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource AccentSelectedBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceSelectedBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
 
@@ -72,7 +73,7 @@
         <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
     </Style>
     <Style Selector="TreeViewItem:selected /template/ Border#PART_LayoutRoot">
-        <Setter Property="Background" Value="{DynamicResource AccentSelectedBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SurfaceSelectedBrush}" />
     </Style>
     <Style Selector="TreeViewItem:selected /template/ ContentPresenter#PART_HeaderPresenter">
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
@@ -102,7 +103,7 @@
         <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
-        <Setter Property="Fill" Value="{DynamicResource AccentSelectedBrush}" />
+        <Setter Property="Fill" Value="{DynamicResource SurfaceSelectedBrush}" />
         <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="DataGridRow:selected">

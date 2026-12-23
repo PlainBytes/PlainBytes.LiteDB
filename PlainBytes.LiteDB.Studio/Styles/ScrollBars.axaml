@@ -1,8 +1,7 @@
 <!--
     Flat square scroll bars: always shown, 8px thick at rest, on hover and while dragging, with a
     transparent track and a square line-strong thumb that turns to the accent under the pointer
-    and while dragged. No arrow buttons, not even hidden ones, and no transitions. The accent is
-    the system accent colour.
+    and while dragged. No arrow buttons, not even hidden ones, and no transitions.
 
     This replaces Fluent's implicit ScrollBar theme, so ScrollViewers, lists, the tree, the
     editor and the results grid all take it. ScrollBarSize is Fluent's own key: the results grid's
@@ -28,7 +27,7 @@
             </ControlTemplate>
         </Setter>
         <Style Selector="^:pointerover, ^:pressed">
-            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource IndigoBrush}" />
         </Style>
     </ControlTheme>
 

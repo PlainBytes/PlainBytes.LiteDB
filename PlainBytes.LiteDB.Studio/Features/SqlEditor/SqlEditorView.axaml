@@ -115,6 +115,7 @@
                              AutomationProperties.Name="Parameters"
                              AcceptsReturn="True"
                              TextWrapping="NoWrap"
+                             MinHeight="{StaticResource ControlM}"
                              MaxHeight="96"
                              PlaceholderText="{x:Static sql:SqlEditorViewModel.ParametersHintText}"
                              Text="{Binding ParametersText}" />

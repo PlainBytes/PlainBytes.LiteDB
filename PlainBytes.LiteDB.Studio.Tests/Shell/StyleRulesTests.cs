@@ -1,10 +1,14 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Styling;
 using AwesomeAssertions;
 using PlainBytes.LiteDB.Studio.Tests.Shell.Gallery;
@@ -95,10 +99,10 @@ public class StyleRulesTests
             window.UpdateLayout();
 
             ring.BorderThickness.Should().Be(new Thickness((double)Resource("FocusWidth")!));
-            window.TryFindResource("AccentBrush", window.ActualThemeVariant, out var accent).Should().BeTrue();
+            window.TryFindResource("IndigoBrush", window.ActualThemeVariant, out var accent).Should().BeTrue();
             ring.BorderBrush.Should().BeAssignableTo<ISolidColorBrush>()
-                .Which.Color.Should().Be(((ISolidColorBrush)accent!).Color, "the ring is the system accent")
-                .And.NotBe((Color)Resource("Indigo")!, "Indigo is the logo's and the SQL syntax's alone");
+                .Which.Color.Should().Be(((ISolidColorBrush)accent!).Color, "the ring is the accent")
+                .And.Be((Color)Resource("Indigo")!, "the accent is Indigo");
 
             // The ring follows the button's RadiusM corner, hugging it or 2px out from it.
             StylePending.Check("rule focus ring corners", RuleGroup.Controls, () =>
@@ -159,11 +163,11 @@ public class StyleRulesTests
     }
 
     // The ring's corners are the target's grown by the ring's offset, as an outline's are: an
-    // input's ring hugs its RadiusS edge (Field: offset 0), a choice's RadiusXs box gets a
+    // input's ring hugs its RadiusS edge (Field: offset 0), RadiusM round its own 2px, a choice's RadiusXs box gets a
     // RadiusS ring 2px out, and square grid and tree rows a square one, never RadiusL.
     [AvaloniaTheory]
-    [InlineData("TextBox", "RadiusS", 1)]
-    [InlineData("ComboBox", "RadiusS", 1)]
+    [InlineData("TextBox", "RadiusM", 1)]
+    [InlineData("ComboBox", "RadiusM", 1)]
     [InlineData("CheckBox", "RadiusS", 2)]
     [InlineData("RadioButton", "RadiusS", 2)]
     [InlineData("TreeViewItem", "Radius0", 2)]
@@ -183,15 +187,100 @@ public class StyleRulesTests
         var window = Show(panel);
         try
         {
-            target.FocusAdorner.Should().NotBeNull();
-            var ring = target.FocusAdorner!.Build().Should().BeOfType<Border>().Subject;
-            panel.Children.Add(ring);
+            Border ring;
+            if (target is TextBox or ComboBox)
+            {
+                target.FocusAdorner.Should().BeNull("the template draws the ring, so a second one would lie over it");
+                ring = target.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "Ring");
+                ring.IsVisible.Should().BeFalse();
+                target.Focus(NavigationMethod.Tab);
+                ring.IsVisible.Should().BeTrue();
+            }
+            else
+            {
+                target.FocusAdorner.Should().NotBeNull();
+                ring = target.FocusAdorner!.Build().Should().BeOfType<Border>().Subject;
+                panel.Children.Add(ring);
+            }
+
             window.UpdateLayout();
 
             double width = (double)Resource("FocusWidth")!;
             ring.CornerRadius.Should().Be((CornerRadius)Resource(corners)!);
+            ring.BorderBrush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be((Color)Resource("Indigo")!);
             ring.BorderThickness.Should().Be(new Thickness(width));
             ring.Margin.Should().Be(new Thickness(-widthsOut * width), "the ring's outer edge is its offset and its own width out");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // The text box inside an auto-complete box takes the focus and draws the ring, outside its
+    // edge, so nothing may cut it off: the frame shows it whole, FocusWidth thick on every side.
+    [AvaloniaTheory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public void A_focused_auto_complete_box_shows_its_whole_ring(string theme)
+    {
+        var variant = theme == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
+        var box = new AutoCompleteBox { Width = 160, Margin = new Thickness(20) };
+        var window = Show(new Panel { Children = { box } }, variant);
+        try
+        {
+            box.Focus(NavigationMethod.Tab);
+            Settle();
+
+            box.FocusAdorner.Should().BeNull("the text box inside draws the ring");
+            using var frame = window.CaptureRenderedFrame()!;
+            Application.Current!.TryGetResource("Indigo", variant, out var indigo).Should().BeTrue();
+            var at = new Rect(box.TranslatePoint(default, window)!.Value, box.Bounds.Size);
+            for (int step = 1; step <= (int)(double)Resource("FocusWidth")!; step++)
+            {
+                Pixel(frame, at.Center.X, at.Top - step).Should().Be((Color)indigo!, $"the ring shows {step}px above the box");
+                Pixel(frame, at.Center.X, at.Bottom + step - 1).Should().Be((Color)indigo!, $"the ring shows {step}px below the box");
+                Pixel(frame, at.Left - step, at.Center.Y).Should().Be((Color)indigo!, $"the ring shows {step}px left of the box");
+                Pixel(frame, at.Right + step - 1, at.Center.Y).Should().Be((Color)indigo!, $"the ring shows {step}px right of the box");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // The suggestions' panel doesn't clip, as that would hide its shadow, so its square scroll
+    // bar has to stay within the rounded corners by itself.
+    [AvaloniaFact]
+    public void A_long_suggestion_list_keeps_its_scroll_bar_within_the_rounded_corners()
+    {
+        var box = new AutoCompleteBox
+        {
+            ItemsSource = Enumerable.Range(1, 40).Select(i => $"item {i}").ToArray(),
+            MinimumPrefixLength = 0,
+            MaxDropDownHeight = 160,
+            Width = 160,
+        };
+        var window = Show(new Panel { Children = { box } });
+        try
+        {
+            box.Focus();
+            box.Text = "item";
+            box.IsDropDownOpen = true;
+            Settle();
+
+            var panel = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_SuggestionsContainer");
+            var bar = panel.GetVisualDescendants().OfType<ScrollBar>().Single(b => b.Orientation == Avalonia.Layout.Orientation.Vertical && b.IsEffectivelyVisible);
+            var at = new Rect(bar.TranslatePoint(default, panel)!.Value, bar.Bounds.Size);
+            double radius = panel.CornerRadius.TopRight;
+            double inner = radius - panel.BorderThickness.Right;
+            foreach (var (corner, y) in new[] { (at.TopRight, radius), (at.BottomRight, panel.Bounds.Height - radius) })
+            {
+                double dx = Math.Max(0, corner.X - (panel.Bounds.Width - radius));
+                double dy = y == radius ? Math.Max(0, y - corner.Y) : Math.Max(0, corner.Y - y);
+                Math.Sqrt((dx * dx) + (dy * dy)).Should().BeLessThanOrEqualTo(inner, "the thumb stays inside the panel's edge");
+            }
         }
         finally
         {
@@ -225,7 +314,7 @@ public class StyleRulesTests
             ring.Bounds.Size.Should().Be(new Size(width, height));
             ring.BorderThickness.Should().Be(new Thickness((double)Resource("FocusWidth")!));
             ring.CornerRadius.Should().Be((CornerRadius)Resource("RadiusXs")!);
-            window.TryFindResource("AccentBrush", window.ActualThemeVariant, out var accent).Should().BeTrue();
+            window.TryFindResource("IndigoBrush", window.ActualThemeVariant, out var accent).Should().BeTrue();
             ring.BorderBrush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)accent!).Color);
         }
         finally
@@ -274,11 +363,31 @@ public class StyleRulesTests
         }
     }
 
-    private static Window Show(Control content)
+    private static Window Show(Control content, ThemeVariant? theme = null)
     {
-        var window = new Window { RequestedThemeVariant = ThemeVariant.Light, Content = content };
+        var window = new Window { RequestedThemeVariant = theme ?? ThemeVariant.Light, Content = content };
         window.Show();
         return window;
+    }
+
+    private static void Settle()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+    }
+
+    private static Color Pixel(WriteableBitmap frame, double x, double y)
+    {
+        using var buffer = frame.Lock();
+        buffer.Format.BitsPerPixel.Should().Be(32);
+        int value = Marshal.ReadInt32(buffer.Address, ((int)y * buffer.RowBytes) + ((int)x * 4));
+        var (low, high) = ((byte)value, (byte)(value >> 16));
+        return buffer.Format == PixelFormat.Bgra8888
+            ? Color.FromRgb(high, (byte)(value >> 8), low)
+            : Color.FromRgb(low, (byte)(value >> 8), high);
     }
 
     private static object? Resource(string key)

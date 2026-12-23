@@ -13,7 +13,7 @@ using Xunit;
 namespace PlainBytes.LiteDB.Studio.Tests.Shell;
 
 /// <summary>
-/// A floating panel stands in a transparent margin for its shadow (Popups.axaml). A press in
+/// A floating panel stands in a transparent margin for its shadow. A press in
 /// that margin closes the popup, as a press outside it does: in the window's overlay layer the
 /// margin doesn't take the pointer, so Fluent's light dismiss sees the press; on the desktop the
 /// margin is part of the popup's window, so PopupMarginDismiss closes it.
@@ -29,7 +29,7 @@ public class PopupMarginDismissTests
         {
             combo.IsDropDownOpen = true;
             Settle();
-            var point = InMargin(OpenPanel(window, "PopupBorder"), window);
+            var point = InMargin(OpenPanel(window, "PopupBorder").FindAncestorOfType<Panel>()!, window);
 
             window.MouseDown(point, MouseButton.Left);
             window.MouseUp(point, MouseButton.Left);

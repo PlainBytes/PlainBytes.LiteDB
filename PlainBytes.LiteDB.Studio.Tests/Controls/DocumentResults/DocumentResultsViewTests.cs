@@ -207,7 +207,7 @@ public class DocumentResultsViewTests
     }
 
     [AvaloniaFact]
-    public void Selected_rows_take_an_accent_tint()
+    public void Selected_rows_take_the_selection_fill()
     {
         var results = new DocumentResultsViewModel();
         results.Show([new BsonDocument { ["_id"] = 1 }, new BsonDocument { ["_id"] = 2 }]);
@@ -222,7 +222,7 @@ public class DocumentResultsViewTests
 
             var row = view.GetVisualDescendants().OfType<DataGridRow>().Single(row => row.DataContext == results.Rows[0]);
             var fill = row.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Rectangle>().Single(shape => shape.Name == "BackgroundRectangle").Fill;
-            window.TryFindResource("AccentSelectedBrush", window.ActualThemeVariant, out var tint).Should().BeTrue();
+            window.TryFindResource("SurfaceSelectedBrush", window.ActualThemeVariant, out var tint).Should().BeTrue();
             var expected = (ISolidColorBrush)tint!;
             var actual = fill.Should().BeAssignableTo<ISolidColorBrush>().Subject;
             actual.Color.Should().Be(expected.Color);

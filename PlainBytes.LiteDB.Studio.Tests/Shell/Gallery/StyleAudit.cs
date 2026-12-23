@@ -24,7 +24,7 @@ namespace PlainBytes.LiteDB.Studio.Tests.Shell.Gallery;
 /// </summary>
 public sealed class StyleAudit
 {
-    /// <summary>Fluent's accent colours: the app leaves them to Fluent and the platform.</summary>
+    /// <summary>Fluent's accent colours, which PlainBytesTheme sets to Indigo and the brand ramp around it.</summary>
     public static readonly string[] AccentKeys =
     [
         "SystemAccentColor",
@@ -36,8 +36,8 @@ public sealed class StyleAudit
         "SystemAccentColorDark3",
     ];
 
-    /// <summary>The Studio's accent brushes, all from the system accent colour.</summary>
-    public static readonly string[] AccentBrushes = ["AccentBrush", "OnAccentBrush", "AccentPrimaryHoverBrush", "AccentHoverBrush", "AccentSelectedBrush"];
+    /// <summary>The Studio's accent brushes, all from the tokens of PlainBytesTheme.</summary>
+    public static readonly string[] AccentBrushes = ["IndigoBrush", "OnIndigoBrush", "ButtonPrimaryHoverBrush", "SurfaceHoverBrush", "SurfaceSelectedBrush"];
 
     // The lists whose selection the gallery shows.
     private static readonly (string Name, Func<Control, bool> Is)[] ListKinds =
@@ -71,7 +71,7 @@ public sealed class StyleAudit
         _gallery = gallery;
         _window = window;
         // Before any stage opens a popup that the probe's window could close by taking focus.
-        foreach (var key in AccentBrushes)
+        foreach (var key in AccentBrushes.Append("FieldSelectionBrush"))
         {
             ThemeBrush(key);
         }
@@ -114,8 +114,7 @@ public sealed class StyleAudit
                 CheckScrollBars();
                 CheckSplitters();
                 _group = RuleGroup.Holds;
-                CheckNoIndigo(_window, nested: true);
-                CheckNoFluentBlue(_window);
+                CheckAccentIsIndigo(_window, nested: true);
                 break;
         }
     }
@@ -242,76 +241,74 @@ public sealed class StyleAudit
         FloatingHost(visual) is { } host
         && visual.GetVisualAncestors().TakeWhile(v => v != host).All(v => !Draws(v));
 
-    // The app sets none of Fluent's accent keys, so they resolve to Fluent's or the platform's
-    // values; the Studio's accent brushes are the system accent's shades; and nothing the gallery
-    // shows draws in the Indigo token, which is the logo's and the SQL syntax's alone.
+    // Fluent's accent keys resolve to Indigo and brand shades, none of them Fluent's or the
+    // platform's own; the Studio's accent brushes are their tokens at full strength; and every
+    // accent the gallery shows is Indigo.
     private void CheckAccent()
     {
         _group = RuleGroup.Holds;
-        var variant = _window.ActualThemeVariant;
-        Color Fluent(string key) => FluentColor(key);
-
         foreach (var key in AccentKeys)
         {
-            if (!_window.TryFindResource(key, variant, out var value) || value is not Color color)
+            if (!_window.TryFindResource(key, _window.ActualThemeVariant, out var value) || value is not Color color)
             {
                 Note($"resource {key}: not a Color");
             }
-            else if (color != Fluent(key))
+            else if (key == "SystemAccentColor" ? color != ThemeColor("Indigo") : !BrandColors().Contains(color))
             {
-                Note($"resource {key}: {color}, not Fluent's {Fluent(key)}: the app overrides it");
+                Note($"resource {key}: {color}, not {(key == "SystemAccentColor" ? "Indigo" : "a brand shade")}");
             }
         }
 
-        bool dark = variant == ThemeVariant.Dark;
-        var expected = new (string Key, Color Color, double Opacity)[]
+        foreach (var key in AccentBrushes)
         {
-            ("AccentBrush", Fluent(dark ? "SystemAccentColorLight2" : "SystemAccentColorDark1"), 1),
-            ("AccentPrimaryHoverBrush", Fluent(dark ? "SystemAccentColorLight1" : "SystemAccentColorDark2"), 1),
-            ("OnAccentBrush", dark ? Colors.Black : Colors.White, 1),
-            ("AccentHoverBrush", Fluent("SystemAccentColor"), dark ? 0.10 : 0.06),
-            ("AccentSelectedBrush", Fluent("SystemAccentColor"), dark ? 0.24 : 0.14),
-        };
-        foreach (var (key, color, opacity) in expected)
-        {
-            if (ThemeBrush(key) is not ISolidColorBrush brush || brush.Color != color || Math.Abs(brush.Opacity - opacity) > 0.001)
+            var color = ThemeColor(key[..^"Brush".Length]);
+            if (!IsColor(ThemeBrush(key), color))
             {
-                Note($"resource {key}: {Describe(ThemeBrush(key))}, not {color} at {opacity:0.##}");
+                Note($"resource {key}: {Describe(ThemeBrush(key))}, not its token {color}");
             }
         }
 
         // Accent shows its controls for context rather than as subjects, so the whole window.
-        CheckNoIndigo(_window, nested: true);
-        CheckNoFluentBlue(_window);
+        CheckAccentIsIndigo(_window, nested: true);
+        var indigo = ThemeColor("Indigo");
+        if (!Visible(_window).SelectMany(BrushesOf).Any(b => IsColor(b, indigo)))
+        {
+            Note("nothing draws in Indigo");
+        }
     }
 
-    // Nothing draws in Fluent's accent ramp but through the Studio's accent brushes: the
-    // AccentBrush shade in full, or the system accent at the hover or selection tint's strength.
-    private void CheckNoFluentBlue(Visual root)
+    // The brand ramp around Indigo, Brand10 to Brand160.
+    private HashSet<Color> BrandColors() => Enumerable.Range(1, 16).Select(step => ThemeColor($"Brand{step * 10}")).ToHashSet();
+
+    // The brushes a visual draws in: its fill, edge, stroke and text.
+    private static IEnumerable<IBrush?> BrushesOf(Visual visual) =>
+    [
+        FillOf(visual),
+        EdgeOf(visual).Brush,
+        visual is Shape shape ? shape.Stroke : null,
+        visual is TextBlock text ? text.Foreground : null,
+    ];
+
+    // Every accent the control and its parts draw in is one of the Studio's accent brushes, at
+    // full strength: no other shade of the ramp, which only Fluent's own styles would use, and
+    // never Fluent's blue, the platform's accent.
+    // Nested items, such as a list's, are left to their own family unless nested is set.
+    private void CheckAccentIsIndigo(Visual control, bool nested = false)
     {
-        var allowed = AccentBrushes.Select(ThemeBrush).OfType<ISolidColorBrush>()
-            .Select(b => (Rgb: Color.FromRgb(b.Color.R, b.Color.G, b.Color.B), Alpha: b.Color.A / 255.0 * b.Opacity))
-            .ToList();
-        var ramp = AccentKeys
-            .Select(key => _window.TryFindResource(key, _window.ActualThemeVariant, out var value) && value is Color color ? (Color?)Color.FromRgb(color.R, color.G, color.B) : null)
-            .OfType<Color>()
-            .ToHashSet();
-        foreach (var visual in Visible(root))
+        var allowed = AccentBrushes.Select(BrushColor).ToHashSet();
+        var blue = AccentKeys.Select(FluentColor).ToHashSet();
+        var ramp = AccentKeys.Select(ThemeColor).ToHashSet();
+        foreach (var visual in Visible(control).Where(v => nested || !IsInNestedContainer(v, control)))
         {
-            var brushes = new[]
+            foreach (var brush in BrushesOf(visual).OfType<ISolidColorBrush>())
             {
-                FillOf(visual),
-                EdgeOf(visual).Brush,
-                visual is Shape shape ? shape.Stroke : null,
-                visual is TextBlock text ? text.Foreground : null,
-            };
-            foreach (var brush in brushes.OfType<ISolidColorBrush>().Where(b => !IsTransparent(b)))
-            {
-                var rgb = Color.FromRgb(brush.Color.R, brush.Color.G, brush.Color.B);
-                double alpha = brush.Color.A / 255.0 * brush.Opacity;
-                if (ramp.Contains(rgb) && !allowed.Any(a => a.Rgb == rgb && Math.Abs(a.Alpha - alpha) < 0.01))
+                if (blue.Any(color => HasColor(brush, color)))
                 {
-                    Report(visual, $"{StateLabel}{Describe(brush)} is Fluent's accent, not one of the Studio's accent brushes");
+                    Report(visual, $"{StateLabel}{Describe(brush)} is Fluent's accent, not Indigo");
+                }
+                else if (ramp.Any(color => HasColor(brush, color)) && !allowed.Any(color => IsColor(brush, color)))
+                {
+                    Report(visual, $"{StateLabel}{Describe(brush)} is an accent shade, not one of the Studio's accent brushes");
                 }
             }
         }
@@ -322,7 +319,7 @@ public sealed class StyleAudit
     // accent, a step towards ink under the pointer. A checked toggle keeps the accent in every
     // state. Disabled: sunken with a Line edge and muted text, whatever the kind. Icon buttons
     // (IconButton): square, RadiusM, no fill and muted ink at rest, SurfaceHover and ink under
-    // the pointer, the accent on its selection tint when a toggle is pressed, line-strong when
+    // the pointer, the accent on SurfaceSelected when a toggle is pressed, line-strong when
     // disabled. Segmented switches (PaneHeader's pb-seg): see CheckSegments. Inputs (Field):
     // ControlM tall, RadiusS, app-body type, the surface with a strong edge, a muted-ink edge
     // under the pointer, and an accent edge when focused.
@@ -330,8 +327,8 @@ public sealed class StyleAudit
     {
         var sunken = ThemeColor("SurfaceSunken");
         var strong = ThemeColor("LineStrong");
-        var accent = BrushColor("AccentBrush");
-        var onAccent = BrushColor("OnAccentBrush");
+        var accent = BrushColor("IndigoBrush");
+        var onAccent = BrushColor("OnIndigoBrush");
         var ink = ThemeColor("Ink");
         var inkMuted = ThemeColor("InkMuted");
         var surface = ThemeColor("Surface");
@@ -344,7 +341,7 @@ public sealed class StyleAudit
         foreach (var button in Placed<Button>().Where(c => c is not CheckBox && !IsChoiceRadio(c) && !IsSearchPanelButton(c)))
         {
             _group = RuleGroup.Holds;
-            CheckNoIndigo(button);
+            CheckAccentIsIndigo(button);
 
             _group = RuleGroup.Controls;
             bool icon = button.Classes.Contains("icon");
@@ -390,8 +387,8 @@ public sealed class StyleAudit
                 case var _ when isChecked:
                 case GalleryState.Rest when primary:
                     _group = RuleGroup.Holds;
-                    ExpectFill(chrome, accent, "AccentBrush");
-                    ExpectText(button, onAccent, "OnAccentBrush");
+                    ExpectFill(chrome, accent, "IndigoBrush");
+                    ExpectText(button, onAccent, "OnIndigoBrush");
                     break;
                 case GalleryState.Rest:
                     ExpectFill(chrome, sunken, "SurfaceSunken");
@@ -402,7 +399,7 @@ public sealed class StyleAudit
                 // Pressed looks the same as hover.
                 case GalleryState.Hover or GalleryState.Pressed when primary:
                     ExpectPrimaryHover(chrome);
-                    ExpectText(button, onAccent, "OnAccentBrush");
+                    ExpectText(button, onAccent, "OnIndigoBrush");
                     break;
                 case GalleryState.Hover or GalleryState.Pressed:
                     ExpectFill(chrome, surfaceHover, "SurfaceHover");
@@ -463,7 +460,7 @@ public sealed class StyleAudit
                     && Math.Abs(v.Bounds.Width - chrome.Bounds.Width) < 0.5 && Math.Abs(v.Bounds.Height - chrome.Bounds.Height) < 0.5);
                 if (!edged)
                 {
-                    Report(chrome, $"{StateLabel}focused, but no 1px AccentBrush edge");
+                    Report(chrome, $"{StateLabel}focused, but no 1px IndigoBrush edge");
                 }
             }
             else if (_stage.State == GalleryState.Rest)
@@ -488,10 +485,10 @@ public sealed class StyleAudit
                 }
             }
 
-            // Selected text: the accent selection tint with ink text, as in the SQL editor.
-            if (input is TextBox box && (!SameBrush(box.SelectionBrush, ThemeBrush("AccentSelectedBrush")) || !IsColor(box.SelectionForegroundBrush, ink)))
+            // Selected text: FieldSelection with ink text, as in the SQL editor.
+            if (input is TextBox box && (!SameBrush(box.SelectionBrush, ThemeBrush("FieldSelectionBrush")) || !IsColor(box.SelectionForegroundBrush, ink)))
             {
-                Report(box, $"selection {Describe(box.SelectionBrush)} with {Describe(box.SelectionForegroundBrush)} text, not AccentSelectedBrush with Ink");
+                Report(box, $"selection {Describe(box.SelectionBrush)} with {Describe(box.SelectionForegroundBrush)} text, not FieldSelectionBrush with Ink");
             }
         }
 
@@ -504,7 +501,7 @@ public sealed class StyleAudit
     }
 
     // An icon button: muted ink on no fill at rest, ink on SurfaceHover under the pointer or
-    // pressed; a pressed toggle, the accent on the accent selection tint in every state; disabled,
+    // pressed; a pressed toggle, the accent on SurfaceSelected in every state; disabled,
     // line-strong on no fill.
     private void CheckIconButton(Button button)
     {
@@ -522,13 +519,13 @@ public sealed class StyleAudit
 
         if (button is ToggleButton { IsChecked: true })
         {
-            var tint = ThemeBrush("AccentSelectedBrush");
+            var tint = ThemeBrush("SurfaceSelectedBrush");
             if (!fills.Any(v => SameEffectiveColor(v, button, tint)))
             {
-                Report(button, $"{StateLabel}pressed toggle: no AccentSelectedBrush fill");
+                Report(button, $"{StateLabel}pressed toggle: no SurfaceSelectedBrush fill");
             }
 
-            ExpectText(button, BrushColor("AccentBrush"), "pressed toggle: AccentBrush");
+            ExpectText(button, BrushColor("IndigoBrush"), "pressed toggle: IndigoBrush");
             return;
         }
 
@@ -552,13 +549,9 @@ public sealed class StyleAudit
         }
     }
 
-    // The primary button under the pointer darkens a step: Fluent's SystemAccentColorDark2 by
-    // day, SystemAccentColorLight1 by night, one step from AccentBrush's shade.
-    private void ExpectPrimaryHover(Visual chrome)
-    {
-        var key = _window.ActualThemeVariant == ThemeVariant.Dark ? "SystemAccentColorLight1" : "SystemAccentColorDark2";
-        ExpectFill(chrome, FluentColor(key), key);
-    }
+    // The primary button under the pointer takes ButtonPrimaryHover.
+    private void ExpectPrimaryHover(Visual chrome) =>
+        ExpectFill(chrome, ThemeColor("ButtonPrimaryHover"), "ButtonPrimaryHover");
 
     // A colour of Fluent's own theme for the window's variant, as the platform leaves it.
     private Color FluentColor(string key)
@@ -667,13 +660,13 @@ public sealed class StyleAudit
     // edge is the accent. Disabled ones are muted in every state.
     private void CheckChoices()
     {
-        var accent = BrushColor("AccentBrush");
-        var onAccent = BrushColor("OnAccentBrush");
+        var accent = BrushColor("IndigoBrush");
+        var onAccent = BrushColor("OnIndigoBrush");
         var xs = Radius("RadiusXs");
         foreach (var choice in Placed<ToggleButton>().Where(c => c is CheckBox || IsChoiceRadio(c)))
         {
             _group = RuleGroup.Holds;
-            CheckNoIndigo(choice);
+            CheckAccentIsIndigo(choice);
 
             var marks = Visible(choice).Where(v => v != choice && !IsInContent(v, choice)).ToList();
             var box = marks.Where(v => IsSquare(v.Bounds) && v.Bounds.Width is >= 12 and <= 24 && Draws(v))
@@ -709,7 +702,7 @@ public sealed class StyleAudit
             {
                 if (!SameBounds(box, choice).Any(v => IsColor(EdgeOf(v).Brush, accent) && EdgeOf(v).Width > 0))
                 {
-                    Report(box, $"{StateLabel}edge {Describe(EdgeOf(box).Brush)}, not AccentBrush");
+                    Report(box, $"{StateLabel}edge {Describe(EdgeOf(box).Brush)}, not IndigoBrush");
                 }
             }
 
@@ -722,12 +715,12 @@ public sealed class StyleAudit
             {
                 if (!IsColor(FillOf(box), accent))
                 {
-                    Report(box, $"indeterminate fill {Describe(FillOf(box))}, not AccentBrush");
+                    Report(box, $"indeterminate fill {Describe(FillOf(box))}, not IndigoBrush");
                 }
 
                 if (!marks.Any(v => v is Shape && IsColor(FillOf(v), onAccent) && v.Bounds.Width > v.Bounds.Height))
                 {
-                    Report(choice, "no OnAccentBrush indeterminate bar");
+                    Report(choice, "no OnIndigoBrush indeterminate bar");
                 }
 
                 continue;
@@ -747,7 +740,7 @@ public sealed class StyleAudit
             {
                 if (!IsColor(FillOf(box), accent))
                 {
-                    Report(box, $"checked fill {Describe(FillOf(box))}, not AccentBrush");
+                    Report(box, $"checked fill {Describe(FillOf(box))}, not IndigoBrush");
                 }
 
                 bool glyph = marks.Any(v => v switch
@@ -759,7 +752,7 @@ public sealed class StyleAudit
                 });
                 if (!glyph)
                 {
-                    Report(choice, "no OnAccentBrush check glyph");
+                    Report(choice, "no OnIndigoBrush check glyph");
                 }
             }
             else
@@ -769,7 +762,7 @@ public sealed class StyleAudit
                     && IsColor(FillOf(v), accent) && RadiusOf(v).TopLeft <= xs && v is not Ellipse);
                 if (mark is null)
                 {
-                    Report(choice, "no filled 10px AccentBrush square mark");
+                    Report(choice, "no filled 10px IndigoBrush square mark");
                 }
             }
         }
@@ -779,7 +772,7 @@ public sealed class StyleAudit
     // a surface glyph when checked; a line-strong radio mark; muted label text; and no accent.
     private void CheckDisabledChoice(ToggleButton choice, Visual box, List<Visual> marks)
     {
-        var accent = BrushColor("AccentBrush");
+        var accent = BrushColor("IndigoBrush");
         var strong = ThemeColor("LineStrong");
         bool filledCheck = choice is CheckBox && choice.IsChecked != false;
         ExpectFill(box, filledCheck ? strong : ThemeColor("SurfaceSunken"), filledCheck ? "disabled: LineStrong" : "disabled: SurfaceSunken");
@@ -819,7 +812,7 @@ public sealed class StyleAudit
         }
     }
 
-    // Selected items fill with the accent selection tint in every state; other items show
+    // Selected items fill with SurfaceSelected in every state; other items show
     // nothing, or SurfaceHover while hovered or pressed. Menu bar and menu items use SurfaceHover
     // or nothing, open or not. List rows take RadiusM corners, menu rows RadiusS, tree and grid
     // rows none, and menu rows are ControlM tall in 14px app-body type. The selected tab has ink text, an accent underline and no
@@ -827,7 +820,7 @@ public sealed class StyleAudit
     private void CheckLists()
     {
         var subjects = _gallery.Subjects(_stage).ToList();
-        var selected = ThemeBrush("AccentSelectedBrush");
+        var selected = ThemeBrush("SurfaceSelectedBrush");
         var hover = new ImmutableSolidColorBrush(ThemeColor("SurfaceHover"));
         var ink = ThemeColor("Ink");
         var items = subjects.SelectMany(Visible).OfType<Control>()
@@ -935,7 +928,7 @@ public sealed class StyleAudit
 
                 foreach (var fill in fills.Where(v => !SameEffectiveColor(v, item, selected)))
                 {
-                    Report(fill, $"{StateLabel}selection fill {DescribeEffective(fill, item)}, not AccentSelectedBrush {Describe(selected)}");
+                    Report(fill, $"{StateLabel}selection fill {DescribeEffective(fill, item)}, not SurfaceSelectedBrush {Describe(selected)}");
                 }
             }
             else
@@ -1030,7 +1023,7 @@ public sealed class StyleAudit
     private void CheckTabs(IEnumerable<Control> subjects)
     {
         var ink = ThemeColor("Ink");
-        var accent = BrushColor("AccentBrush");
+        var accent = BrushColor("IndigoBrush");
         var tabs = subjects.SelectMany(Visible).OfType<TabStripItem>().Distinct().ToList();
         foreach (var tab in tabs)
         {
@@ -1052,7 +1045,7 @@ public sealed class StyleAudit
             bool IsPipe(Visual v) => IsColor(FillOf(v), accent) && Math.Min(v.Bounds.Width, v.Bounds.Height) <= 4;
             if (fills.FirstOrDefault(IsPipe) is not { } pipe)
             {
-                Report(tab, $"{StateLabel}no AccentBrush underline");
+                Report(tab, $"{StateLabel}no IndigoBrush underline");
             }
             else if (Math.Abs(Math.Min(pipe.Bounds.Width, pipe.Bounds.Height) - 2) > 0.01)
             {
@@ -1254,6 +1247,14 @@ public sealed class StyleAudit
                 {
                     Report(chrome, $"{popup.Name}: BoxShadow {(shadow.Count == 0 ? "none" : shadow.ToString())}, not ShadowOverlay");
                 }
+
+                // A visual that clips to the panel's own bounds, the panel included, hides the shadow.
+                var clip = chrome.GetSelfAndVisualAncestors().TakeWhile(v => v == chrome || v != FloatingHost(chrome))
+                    .FirstOrDefault(v => v.ClipToBounds && BoundsIn(v, _window).Bottom - BoundsIn(chrome, _window).Bottom < 0.5);
+                if (clip is not null)
+                {
+                    Report(chrome, $"{popup.Name}: {clip.GetType().Name} clips to its bounds, which hides ShadowOverlay");
+                }
             }
 
             // A tooltip's text is the surface on its ink fill, in 12px app-caption type.
@@ -1281,12 +1282,12 @@ public sealed class StyleAudit
     }
 
     // On the desktop a popup is a transparent window as big as its content, so a panel's shadow
-    // shows only as far as the room round the panel inside its popup, and that room takes the
-    // pointer. A tooltip has room as far as ShadowOverlay reaches on every side. A panel that
-    // opens below its owner or the pointer has it on every side but the top, where it would
-    // cover its owner, and the shadow is faint; a submenu, beside the row that opened it, has
-    // none on the left either. The editor's search panel draws over the code, in the window,
-    // and needs no room.
+    // shows only as far as the room round the panel inside its popup. The completion and
+    // auto-complete lists have it on every side but the top, where it would cover their owner on
+    // the desktop, and the shadow is faint. PlainBytesTheme's panels have room as far as
+    // ShadowOverlay reaches on every side here, in the window's overlay layer, where the room
+    // takes no pointer, and a drop-down its gap to the box besides. The editor's search panel
+    // draws over the code, in the window, and needs no room.
     private void CheckShadowRoom(string name, Visual chrome)
     {
         if (FloatingHost(chrome) is not { } host || host is AvaloniaEdit.Search.SearchPanel)
@@ -1294,11 +1295,14 @@ public sealed class StyleAudit
             return;
         }
 
-        var reach = Studio.Styles.SpacingResources.ShadowRoom(Application.Current!.Resources);
-        bool submenu = chrome is StyledElement { TemplatedParent: MenuItem { Parent: not Menu } };
-        var room = chrome.FindAncestorOfType<ToolTip>(includeSelf: true) is not null ? reach
-            : submenu ? new Thickness(0, 0, reach.Right, reach.Bottom)
-            : new Thickness(reach.Left, 0, reach.Right, reach.Bottom);
+        var reach = Studio.Styles.SpacingResources.ShadowRoom(Application.Current!);
+        var room = chrome switch
+        {
+            StyledElement { TemplatedParent: AutoCompleteBox } => new Thickness(reach.Left, 0, reach.Right, reach.Bottom),
+            _ when chrome.FindAncestorOfType<AvaloniaEdit.CodeCompletion.CompletionList>() is not null => new Thickness(reach.Left, 0, reach.Right, reach.Bottom),
+            StyledElement { TemplatedParent: ComboBox } => reach + Token<Thickness>("FieldListGap"),
+            _ => reach,
+        };
         var panel = BoundsIn(chrome, host);
         var free = new Thickness(panel.Left, panel.Top, host.Bounds.Width - panel.Right, host.Bounds.Height - panel.Bottom);
         double[] got = [free.Left, free.Top, free.Right, free.Bottom];
@@ -1334,7 +1338,8 @@ public sealed class StyleAudit
         }
     }
 
-    // A drop-down opens just under its owner, centred on it and at least as wide; a menu bar's
+    // A drop-down opens under its owner, a select's FieldListGap below it and an auto-complete
+    // box's just under it, centred on it and at least as wide; a menu bar's
     // menu just under its item, their left edges aligned; and a submenu's panel meets its
     // parent's, overlapping it by the inset, with its first row level with the row that opened it.
     private void CheckPlacement(string name, Visual chrome)
@@ -1348,11 +1353,11 @@ public sealed class StyleAudit
         var at = BoundsIn(owner, _window);
         string? problem = owner switch
         {
-            ComboBox or AutoCompleteBox when Math.Abs(panel.Top - at.Bottom) > 0.5 || panel.Width < at.Width - 0.5 || Math.Abs(panel.Center.X - at.Center.X) > 0.5 =>
-                $"panel at {panel}, not centred just under its owner at {at}, at least as wide",
+            ComboBox or AutoCompleteBox when Math.Abs(panel.Top - at.Bottom - (owner is ComboBox ? Token<Thickness>("FieldListGap").Top : 0)) > 0.5 || panel.Width < at.Width - 0.5 || Math.Abs(panel.Center.X - at.Center.X) > 0.5 =>
+                $"panel at {panel}, not centred under its owner at {at}, at least as wide",
             MenuItem { Parent: Menu } when Math.Abs(panel.Top - at.Bottom) > 0.5 || Math.Abs(panel.Left - at.Left) > 0.5 =>
                 $"panel at {panel}, not just under its item at {at}, left edges aligned",
-            MenuItem { Parent: MenuItem } when Math.Abs(panel.Left - (at.Right + Token<double>("Hairline"))) > 0.5
+            MenuItem { Parent: MenuItem } when Math.Abs(panel.Left - at.Right) > 0.5
                 || chrome.GetVisualDescendants().OfType<MenuItem>().FirstOrDefault() is not { } first
                 || Math.Abs(BoundsIn(first, _window).Top - at.Top) > 0.5 =>
                 $"panel at {panel}, not meeting the row at {at} with its first row level with it",
@@ -1515,10 +1520,10 @@ public sealed class StyleAudit
             }
 
             bool hot = _stage.State is GalleryState.Hover or GalleryState.Pressed;
-            var expected = hot ? BrushColor("AccentBrush") : strong;
+            var expected = hot ? BrushColor("IndigoBrush") : strong;
             if (Chrome(thumb) is not { } chrome || !IsColor(FillOf(chrome), expected))
             {
-                Report(thumb, $"{StateLabel}fill {Describe(Chrome(thumb) is { } c ? FillOf(c) : null)}, not {(hot ? "AccentBrush" : "LineStrong")}");
+                Report(thumb, $"{StateLabel}fill {Describe(Chrome(thumb) is { } c ? FillOf(c) : null)}, not {(hot ? "IndigoBrush" : "LineStrong")}");
             }
 
             // The thumb stands out from what it is drawn on by at least 1.5:1.
@@ -1554,8 +1559,8 @@ public sealed class StyleAudit
     private void CheckSplitters()
     {
         bool hot = _stage.State != GalleryState.Rest;
-        var expected = hot ? BrushColor("AccentBrush") : ThemeColor("Line");
-        var name = hot ? "AccentBrush" : "Line";
+        var expected = hot ? BrushColor("IndigoBrush") : ThemeColor("Line");
+        var name = hot ? "IndigoBrush" : "Line";
         double ruleWidth = hot ? 2 : 1;
         double xs = Radius("RadiusXs");
         foreach (var splitter in Placed<GridSplitter>().ToList())
@@ -1631,7 +1636,7 @@ public sealed class StyleAudit
 
                 if (hot)
                 {
-                    ExpectFill(grip, expected, "grip: AccentBrush");
+                    ExpectFill(grip, expected, "grip: IndigoBrush");
                 }
                 else
                 {
@@ -1721,28 +1726,6 @@ public sealed class StyleAudit
         }
     }
 
-    // No fill, edge or text of the control and its parts is the Indigo token: the Studio's
-    // accents are the system accent's.
-    // Nested items, such as a list's, are left to their own family unless nested is set.
-    private void CheckNoIndigo(Visual control, bool nested = false)
-    {
-        var indigo = ThemeColor("Indigo");
-        foreach (var visual in Visible(control).Where(v => nested || !IsInNestedContainer(v, control)))
-        {
-            var brushes = new[]
-            {
-                FillOf(visual),
-                EdgeOf(visual).Brush,
-                visual is Shape shape ? shape.Stroke : null,
-                visual is TextBlock text ? text.Foreground : null,
-            };
-            foreach (var brush in brushes.Where(b => HasColor(b, indigo)))
-            {
-                Report(visual, $"{StateLabel}{Describe(brush)} is Indigo");
-            }
-        }
-    }
-
     private void ExpectFill(Visual chrome, Color color, string name)
     {
         if (!IsColor(FillOf(chrome), color))
@@ -1799,7 +1782,7 @@ public sealed class StyleAudit
             ? color
             : throw new InvalidOperationException($"The theme colour {key} is missing.");
 
-    // The colour of an opaque theme brush, such as AccentBrush.
+    // The colour of an opaque theme brush, such as IndigoBrush.
     private Color BrushColor(string key) => ((ISolidColorBrush)ThemeBrush(key)).Color;
 
     // Resolved on a probe in a window of its own with the same theme, as a control resolves it,
@@ -1915,7 +1898,7 @@ public sealed class StyleAudit
     private void CheckItemText(Control item)
     {
         var ink = ThemeColor("Ink");
-        var classed = new[] { ThemeColor("InkMuted"), ThemeColor("SignalFail"), ThemeColor("SignalOk"), BrushColor("AccentBrush") };
+        var classed = new[] { ThemeColor("InkMuted"), ThemeColor("SignalFail"), ThemeColor("SignalOk"), BrushColor("IndigoBrush") };
         foreach (var text in Visible(item).OfType<TextBlock>().Where(t => !IsInNestedContainer(t, item)))
         {
             if (IsColor(text.Foreground, ink))

@@ -6,17 +6,19 @@ using Avalonia.Styling;
 namespace PlainBytes.LiteDB.Studio.Styles;
 
 /// <summary>
-/// Builds the Thickness resources that Controls.axaml uses from the vendored Space tokens,
+/// Builds the Thickness resources that Controls.axaml uses from the Space tokens of PlainBytesTheme,
 /// since XAML can't compose a Thickness from double resources.
 /// </summary>
 public static class SpacingResources
 {
-    public static void AddTo(IResourceDictionary resources)
+    /// <summary>Adds the resources to the application, once its styles have loaded the tokens.</summary>
+    public static void AddTo(Application app)
     {
-        ArgumentNullException.ThrowIfNull(resources);
+        ArgumentNullException.ThrowIfNull(app);
+        var resources = app.Resources;
 
         double Token(string key) =>
-            resources.TryGetResource(key, null, out var value) && value is double size
+            app.TryGetResource(key, null, out var value) && value is double size
                 ? size
                 : throw new InvalidOperationException($"The style token {key} is missing.");
 
@@ -26,8 +28,7 @@ public static class SpacingResources
         var space4 = Token("Space4");
         var space6 = Token("Space6");
         var focus = Token("FocusWidth");
-        var hairline = Token("Hairline");
-        var radiusM = resources.TryGetResource("RadiusM", null, out var radius) && radius is CornerRadius corners
+        var radiusM = app.TryGetResource("RadiusM", null, out var radius) && radius is CornerRadius corners
             ? corners.TopLeft
             : throw new InvalidOperationException("The style token RadiusM is missing.");
 
@@ -51,6 +52,7 @@ public static class SpacingResources
         resources["OptionMargin"] = new Thickness(0, 0, space4, 0);
         resources["ToolbarPadding"] = new Thickness(space3, space2);
         resources["ToolbarItemMargin"] = new Thickness(0, 0, space3, 0);
+        resources["ListRowPadding"] = new Thickness(space3, space2);
         resources["JsonEntryPadding"] = new Thickness(space3, space2);
         // A results grid's header and cells share it, so a cell's text lines up under its header
         // and never meets the next column's.
@@ -73,48 +75,25 @@ public static class SpacingResources
         resources["FocusRingThickness"] = new Thickness(focus);
         // The ring sits FocusWidth out from the control: its offset plus its own width.
         resources["FocusRingMargin"] = new Thickness(-2 * focus);
-        // An input's ring hugs its edge (Field): offset 0, so only its own width out.
-        resources["FocusRingHugMargin"] = new Thickness(-focus);
         // An input's padding (Field's pb-input): 5px above and below, 10px at the sides.
         resources["TextControlThemePadding"] = new Thickness(10, 5);
         // A select's, the same; Fluent's drop-down glyph has a column of its own at the right.
         resources["ComboBoxPadding"] = new Thickness(10, 5, 0, 5);
 
-        AddShadowRoom(resources, space1, hairline);
-    }
-
-    /// <summary>
-    /// On the desktop a popup is a transparent window of its own, as big as its content, so a
-    /// panel's ShadowOverlay would be cut off at the panel's edge. A floating panel stands in a
-    /// transparent margin as wide as the shadow reaches past it, and Avalonia places a popup by
-    /// its child's edges inside that margin, so the panel stays where Fluent places it. The
-    /// margin is part of the popup's window and takes the pointer, so it never covers what the
-    /// panel opens from: a tooltip has room on every side (<c>OverlayShadowRoom</c>); a panel
-    /// that opens below its owner or the pointer, such as a drop-down, a menu or the completion
-    /// list, none above (<c>OverlayShadowRoomBelow</c>), where its shadow is faint; and a
-    /// submenu, beside the row that opened it, none on the left either
-    /// (<c>SubmenuShadowRoom</c>). A press in the margin closes the popup (PopupMarginDismiss).
-    /// A submenu's panel meets its parent's, overlapping it by the inset, with its first row
-    /// level with the row that opened it.
-    /// </summary>
-    private static void AddShadowRoom(IResourceDictionary resources, double space1, double hairline)
-    {
-        var room = ShadowRoom(resources);
-        resources["OverlayShadowRoom"] = room;
+        // The transparent margin that shows a floating list's shadow in its popup's own window. The
+        // margin takes the pointer, so there is none above, where it would cover what the list
+        // opens from. PlainBytesTheme gives its own panels theirs.
+        var room = ShadowRoom(app);
         resources["OverlayShadowRoomBelow"] = new Thickness(room.Left, 0, room.Right, room.Bottom);
-        resources["SubmenuShadowRoom"] = new Thickness(0, 0, room.Right, room.Bottom);
-        // Fluent's key for the submenu's horizontal offset, from the row's right edge.
-        resources["MenuFlyoutSubItemPopupHorizontalOffset"] = hairline;
-        resources["SubmenuVerticalOffset"] = -(space1 + hairline);
     }
 
     /// <summary>
     /// How far ShadowOverlay reaches past a panel on each side: its blur less its spread, moved
     /// by its offset. The shadow's shape is the same in both themes; only its colour differs.
     /// </summary>
-    public static Thickness ShadowRoom(IResourceDictionary resources)
+    public static Thickness ShadowRoom(Application app)
     {
-        if (!resources.TryGetResource("ShadowOverlay", ThemeVariant.Light, out var value) || value is not BoxShadows { Count: > 0 } shadows)
+        if (!app.TryGetResource("ShadowOverlay", ThemeVariant.Light, out var value) || value is not BoxShadows { Count: > 0 } shadows)
         {
             throw new InvalidOperationException("The style token ShadowOverlay is missing.");
         }
