@@ -12,5 +12,7 @@ public static class TestAppBuilder
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UseSkia()
-            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+            // Spinners stand still, so a frame doesn't depend on when it is drawn.
+            .AfterSetup(builder => builder.Instance!.Resources["ReduceMotion"] = true);
 }

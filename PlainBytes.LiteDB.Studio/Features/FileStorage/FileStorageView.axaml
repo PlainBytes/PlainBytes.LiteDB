@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
              xmlns:fs="using:PlainBytes.LiteDB.Studio.Features.FileStorage"
              x:Class="PlainBytes.LiteDB.Studio.Features.FileStorage.FileStorageView"
              x:DataType="fs:FileStorageViewModel">
@@ -35,7 +36,9 @@
                 DockPanel.Dock="Bottom"
                 IsVisible="{Binding HasStatus}">
             <StackPanel>
-                <TextBlock x:Name="ProgressText" IsVisible="{Binding HasProgress}" />
+                <controls:WaitLine IsVisible="{Binding HasProgress}">
+                    <TextBlock x:Name="ProgressText" />
+                </controls:WaitLine>
                 <TextBlock x:Name="TransferErrorText"
                            Classes="error"
                            Text="{Binding TransferError}"
@@ -48,10 +51,9 @@
         </Border>
 
         <Panel>
-            <TextBlock x:Name="Loading"
-                       Classes="message muted"
-                       Text="{x:Static fs:FileStorageViewModel.LoadingText}"
-                       IsVisible="{Binding IsLoading}" />
+            <controls:WaitLine Margin="{DynamicResource MessagePadding}" IsVisible="{Binding IsLoading}">
+                <TextBlock x:Name="Loading" Classes="muted" Text="{x:Static fs:FileStorageViewModel.LoadingText}" />
+            </controls:WaitLine>
             <TextBlock x:Name="Error"
                        Classes="message error"
                        Text="{Binding Error}"

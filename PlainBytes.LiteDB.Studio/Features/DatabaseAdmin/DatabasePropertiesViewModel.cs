@@ -149,7 +149,7 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
 
     /// <summary>What the last save or checkpoint did, in words, or null. An edit after it clears it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DoneText), nameof(PlainStatus))]
+    [NotifyPropertyChangedFor(nameof(DoneText), nameof(PlainStatus), nameof(IsReading))]
     public partial string? Status { get; private set; }
 
     /// <summary>The status when it is a result worth confirming, or null.</summary>
@@ -157,6 +157,9 @@ public sealed partial class DatabasePropertiesViewModel : ObservableObject, IDoc
 
     /// <summary>Any other status, such as that the properties are being read, or null.</summary>
     public string? PlainStatus => DoneText is null ? Status : null;
+
+    /// <summary>Whether the status says that the properties are being read.</summary>
+    public bool IsReading => Status == LoadingText;
 
     /// <summary>Whether a field differs from the value read, or holds a value that is not valid.</summary>
     public bool HasUnsavedEdits => Loaded is not null && ReadChanges() is var (changes, error) && (changes.Count > 0 || error is not null);

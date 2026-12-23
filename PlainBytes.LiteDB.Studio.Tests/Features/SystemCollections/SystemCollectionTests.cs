@@ -373,7 +373,7 @@ public sealed class SystemCollectionTests : IDisposable
             Dispatcher.UIThread.RunJobs();
 
             Find<TextBlock>(window, "PromptText").IsEffectivelyVisible.Should().BeTrue();
-            Find<TextBlock>(window, "PromptText").Text.Should().Be("This collection needs a parameter.");
+            Find<TextBlock>(window, "PromptText").Text.Should().Be("This collection needs a parameter");
             Find<TextBox>(window, "ParameterBox").IsEffectivelyVisible.Should().BeTrue();
             Find<Button>(window, "LoadButton").Content.Should().Be("Load documents");
             Find<ContentControl>(window, "Results").IsVisible.Should().BeFalse();
@@ -388,7 +388,7 @@ public sealed class SystemCollectionTests : IDisposable
             Find<TextBox>(window, "ParameterBox").Text = "SELECT $ FROM people";
             await tab.LoadCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
-            Find<TextBlock>(window, "PromptText").IsVisible.Should().BeFalse();
+            Find<TextBlock>(window, "PromptText").IsEffectivelyVisible.Should().BeFalse();
             Find<ContentControl>(window, "Results").IsEffectivelyVisible.Should().BeTrue();
             error.IsVisible.Should().BeFalse();
         }
@@ -410,7 +410,7 @@ public sealed class SystemCollectionTests : IDisposable
 
             Find<TextBox>(window, "ParameterBox").IsEffectivelyVisible.Should().BeFalse();
             Find<TextBlock>(window, "ParameterHintText").IsVisible.Should().BeFalse();
-            Find<TextBlock>(window, "PromptText").IsVisible.Should().BeFalse();
+            Find<TextBlock>(window, "PromptText").IsEffectivelyVisible.Should().BeFalse();
             Find<ContentControl>(window, "Results").IsEffectivelyVisible.Should().BeTrue();
         }
         finally

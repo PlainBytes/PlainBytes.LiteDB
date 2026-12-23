@@ -19,10 +19,9 @@
                 <!-- Not a field, which would name the list's first row. -->
                 <StackPanel Spacing="{DynamicResource Space1}">
                     <TextBlock Classes="label" Text="File storages" />
-                    <TextBlock x:Name="LoadingText"
-                               Classes="hint"
-                               Text="{x:Static fs:OpenFileStorageViewModel.LoadingText}"
-                               IsVisible="{Binding IsLoading}" />
+                    <controls:WaitLine IsVisible="{Binding IsLoading}">
+                        <TextBlock x:Name="LoadingText" Classes="hint" Text="{x:Static fs:OpenFileStorageViewModel.LoadingText}" />
+                    </controls:WaitLine>
                     <TextBlock x:Name="LoadErrorText" Classes="error" Text="{Binding LoadError}" />
                     <TextBlock x:Name="NoStoragesText"
                                Classes="hint"

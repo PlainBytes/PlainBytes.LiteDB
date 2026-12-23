@@ -132,12 +132,11 @@
 
                 <DockPanel Grid.Column="2">
                     <HeaderedContentControl Classes="pane-header" DockPanel.Dock="Top" Background="Transparent" Header="Recent files" />
-                    <TextBlock x:Name="NoRecentFiles"
-                               DockPanel.Dock="Top"
-                               Classes="hint"
-                               Margin="{DynamicResource PanePadding}"
-                               Text="No recent files."
-                               IsVisible="{Binding !RecentFiles.Count}" />
+                    <StackPanel x:Name="NoRecentFiles" Margin="{DynamicResource EmptyStatePadding}" Classes="empty" DockPanel.Dock="Top" IsVisible="{Binding !RecentFiles.Count}">
+                        <PathIcon Data="M0 0M24 24M12 3A9 9 0 1 1 12 21A9 9 0 1 1 12 3ZM12 4.5A7.5 7.5 0 1 0 12 19.5A7.5 7.5 0 1 0 12 4.5ZM11.25 7H12.75V11.25H16V12.75H11.25Z" />
+                        <TextBlock Classes="title" AutomationProperties.HeadingLevel="2" Text="No recent files" />
+                        <TextBlock Text="Files you open are listed here." />
+                    </StackPanel>
                     <ListBox x:Name="RecentList"
                              Classes="two-line"
                              TextBlock.TextWrapping="NoWrap"

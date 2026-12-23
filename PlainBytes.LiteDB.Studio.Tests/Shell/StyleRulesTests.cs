@@ -161,11 +161,10 @@ public class StyleRulesTests
         }
     }
 
-    // The app type scale: app-title once per view, app-heading for panels and dialogs (whose
+    // The app type scale: app-heading for panels and dialogs (whose
     // titles are subheadings), app-body, app-label, app-caption for meta, and app-mono for code,
     // data values and versions.
     [AvaloniaTheory]
-    [InlineData("title", "TypeAppTitle")]
     [InlineData("heading", "TypeAppHeading")]
     [InlineData("subheading", "TypeAppHeading")]
     [InlineData("body", "TypeAppBody")]
@@ -185,6 +184,32 @@ public class StyleRulesTests
                 text.FontSize.Should().Be((double)Resource(type + "Size")!);
                 text.FontWeight.Should().Be((FontWeight)Resource(type + "Weight")!);
             });
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    // An empty state (EmptyState) keeps the theme's look: a title in app-heading type over a sentence
+    // in muted app-body, centred.
+    [AvaloniaFact]
+    public void An_empty_state_is_a_heading_over_a_muted_sentence_in_the_centre()
+    {
+        var title = new TextBlock { Text = "No files", Classes = { "title" } };
+        var sentence = new TextBlock { Text = "Upload a file to store it here." };
+        var empty = new StackPanel { Classes = { "empty" }, Children = { new PathIcon(), title, sentence } };
+        var window = Show(empty);
+        try
+        {
+            title.FontSize.Should().Be((double)Resource("TypeAppHeadingSize")!);
+            title.FontWeight.Should().Be((FontWeight)Resource("TypeAppHeadingWeight")!);
+            title.LineHeight.Should().Be((double)Resource("TypeAppHeadingLineHeight")!);
+            ((ISolidColorBrush)title.Foreground!).Color.Should().Be((Color)Resource("Ink")!);
+            sentence.FontSize.Should().Be((double)Resource("TypeAppBodySize")!);
+            ((ISolidColorBrush)sentence.Foreground!).Color.Should().Be((Color)Resource("InkMuted")!);
+            title.HorizontalAlignment.Should().Be(Avalonia.Layout.HorizontalAlignment.Center);
+            empty.VerticalAlignment.Should().Be(Avalonia.Layout.VerticalAlignment.Center);
         }
         finally
         {

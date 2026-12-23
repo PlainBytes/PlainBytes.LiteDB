@@ -98,6 +98,10 @@ public sealed partial class QueryHistoryViewModel : ObservableObject
     /// <summary>The queries, newest first.</summary>
     public ObservableCollection<QueryHistoryItem> Entries { get; } = [];
 
+    /// <summary>Whether the history was read and has no query.</summary>
+    [ObservableProperty]
+    public partial bool IsEmpty { get; private set; }
+
     /// <summary>The query Run again and Insert take.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(RunAgainCommand), nameof(InsertCommand))]
@@ -176,6 +180,8 @@ public sealed partial class QueryHistoryViewModel : ObservableObject
         {
             Entries.Add(new QueryHistoryItem(entry));
         }
+
+        IsEmpty = Entries.Count == 0;
 
         // A run of the newest query again replaces it in the store with a newer entry: that one is the pick then.
         Selected = Entries.FirstOrDefault(item => item.Entry == selected)

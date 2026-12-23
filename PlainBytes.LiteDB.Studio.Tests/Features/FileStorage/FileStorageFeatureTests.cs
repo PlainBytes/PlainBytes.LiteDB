@@ -348,7 +348,7 @@ public sealed class FileStorageFeatureTests : IDisposable
             await loading;
             Dispatcher.UIThread.RunJobs();
 
-            Find<TextBlock>(dialog, "LoadingText").IsVisible.Should().BeFalse();
+            Find<TextBlock>(dialog, "LoadingText").IsEffectivelyVisible.Should().BeFalse();
             Find<TextBlock>(dialog, "NoStoragesText").IsVisible.Should().BeFalse();
             Find<ListBox>(dialog, "StorageList").IsEffectivelyVisible.Should().BeTrue();
             Find<ListBox>(dialog, "StorageList").ItemCount.Should().Be(1);

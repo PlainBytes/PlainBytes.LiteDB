@@ -53,6 +53,7 @@ public sealed partial class ImportViewModel : ObservableObject
         _database = database;
         _picker = picker;
         _imported = imported;
+        Preview.EmptyText = "Choose another file to import.";
         if (collection is not null)
         {
             IsExistingCollection = true;
@@ -365,6 +366,12 @@ public sealed partial class ImportViewModel : ObservableObject
         }
 
         var (filename, options) = prepared;
+
+        if (Preview.Count == 0)
+        {
+            // That the file had no documents may no longer be true, and the read may fail.
+            ClearPreview();
+        }
 
         Start($"Reading the first {PreviewLimit} documents of {Path.GetFileName(filename)}…", PreviewRunningText);
         try

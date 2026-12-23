@@ -86,7 +86,7 @@ public sealed class ExportDialogTests : IAsyncLifetime
             Find<Button>(dialog, "ExportButton").Classes.Should().Contain("primary");
             Find<Button>(dialog, "CancelButton").Content.Should().Be("Cancel");
             Find<TextBlock>(dialog, "ErrorText").IsVisible.Should().BeFalse();
-            Find<TextBlock>(dialog, "ProgressText").IsVisible.Should().BeFalse();
+            Find<TextBlock>(dialog, "ProgressText").IsEffectivelyVisible.Should().BeFalse();
             dialog.Classes.Should().Contain("dialog");
         }
         finally

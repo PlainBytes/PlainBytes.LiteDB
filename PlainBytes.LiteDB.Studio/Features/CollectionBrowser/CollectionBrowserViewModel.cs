@@ -132,6 +132,12 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
                 $"Documents {page.Offset + 1:N0}–{page.Offset + page.Documents.Count:N0} of {page.Total:N0}");
     }
 
+    /// <summary>What to do when a query finds no documents.</summary>
+    private string EmptyTextFor(BrowserQuery query) =>
+        !string.IsNullOrWhiteSpace(query.Filter) ? "Nothing matches the filter. Change it or clear it."
+        : IsDatabaseReadOnly ? "The database is open read-only, so none can be added."
+        : "Insert a document to start the collection.";
+
     /// <summary>
     /// Points the browser and its index list at the collection's new name after a rename, and
     /// retitles its tab. A read still running reads again from the new name.
@@ -225,7 +231,13 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
         }
     }
 
-    partial void OnIsLoadingChanged(bool value) => RaiseCanMove();
+    partial void OnIsLoadingChanged(bool value)
+    {
+        Results.IsLoading = value;
+        RaiseCanMove();
+    }
+
+    partial void OnErrorChanged(string? value) => Results.HasError = value is not null;
 
     partial void OnCurrentPageChanged(BrowserPage? value) => RaiseCanMove();
 
@@ -258,6 +270,7 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
 
             // Pages of one result keep their columns; keys a page adds follow them.
             var columns = newResult || Results.IsScalar || Results.Columns.Count == 0 ? null : Results.Columns;
+            Results.EmptyText = EmptyTextFor(query);
             Results.Show(page.Documents.Select(document => (BsonValue)document), columns, CaptionFor(page));
             _applied = query with { PageIndex = page.PageIndex };
             _requested = _applied;
@@ -355,6 +368,11 @@ public sealed partial class CollectionBrowserViewModel : ObservableObject, IDocu
         {
             // The page is empty now: show the one before it.
             await Move(-1);
+        }
+        else if (Results.Count == 0 && CurrentPage is { Total: > 0 })
+        {
+            // The first page is empty now, but later ones aren't: show what follows.
+            await RunAsync(Current(), newResult: false);
         }
     }
 

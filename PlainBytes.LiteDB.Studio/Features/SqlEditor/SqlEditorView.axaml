@@ -60,7 +60,8 @@
                            DataContext="{Binding History}"
                            IsVisible="{Binding IsOpen}">
                     <HeaderedContentControl Classes="pane-header" DockPanel.Dock="Top" Header="History" />
-                    <Border Classes="toolbar" DockPanel.Dock="Bottom">
+                    <!-- Without a query there is nothing to run or insert, and the pane is short. -->
+                    <Border Classes="toolbar" DockPanel.Dock="Bottom" IsVisible="{Binding !IsEmpty}">
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="RunAgainButton"
                                     Classes="primary"
@@ -72,35 +73,42 @@
                                     Command="{Binding InsertCommand}" />
                         </StackPanel>
                     </Border>
-                    <ListBox x:Name="HistoryList"
-                             Classes="two-line"
-                             AutomationProperties.Name="History"
-                             ItemsSource="{Binding Entries}"
-                             SelectedItem="{Binding Selected}">
-                        <ListBox.Styles>
-                            <Style Selector="ListBoxItem" x:DataType="sql:QueryHistoryItem">
-                                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
-                            </Style>
-                        </ListBox.Styles>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="sql:QueryHistoryItem">
-                                <StackPanel>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Classes="mono muted"
-                                                   Margin="{DynamicResource ToolbarItemMargin}"
-                                                   Text="{Binding TimeText}" />
-                                        <TextBlock Classes="label error"
-                                                   Text="{x:Static sql:QueryHistoryItem.FailedText}"
-                                                   IsVisible="{Binding Failed}" />
+                    <Panel>
+                        <ListBox x:Name="HistoryList"
+                                 Classes="two-line"
+                                 AutomationProperties.Name="History"
+                                 ItemsSource="{Binding Entries}"
+                                 SelectedItem="{Binding Selected}">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem" x:DataType="sql:QueryHistoryItem">
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="sql:QueryHistoryItem">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Classes="mono muted"
+                                                       Margin="{DynamicResource ToolbarItemMargin}"
+                                                       Text="{Binding TimeText}" />
+                                            <TextBlock Classes="label error"
+                                                       Text="{x:Static sql:QueryHistoryItem.FailedText}"
+                                                       IsVisible="{Binding Failed}" />
+                                        </StackPanel>
+                                        <TextBlock Classes="mono"
+                                                   Classes.error="{Binding Failed}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding FirstLine}" />
                                     </StackPanel>
-                                    <TextBlock Classes="mono"
-                                               Classes.error="{Binding Failed}"
-                                               TextTrimming="CharacterEllipsis"
-                                               Text="{Binding FirstLine}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel x:Name="NoHistory" Classes="empty" IsVisible="{Binding IsEmpty}">
+                            <PathIcon Data="M0 0M24 24M12 3A9 9 0 1 1 12 21A9 9 0 1 1 12 3ZM12 4.5A7.5 7.5 0 1 0 12 19.5A7.5 7.5 0 1 0 12 4.5ZM11.25 7H12.75V11.25H16V12.75H11.25Z" />
+                            <TextBlock Classes="title" AutomationProperties.HeadingLevel="2" Text="No history" />
+                            <TextBlock Text="Queries you run on this database are listed here." />
+                        </StackPanel>
+                    </Panel>
                 </DockPanel>
             </Grid>
             <Border x:Name="ParametersBar" Grid.Row="1" Classes="toolbar">
@@ -141,10 +149,9 @@
                                Text="{x:Static sql:SqlEditorViewModel.InTransactionText}"
                                IsVisible="{Binding IsInTransaction}" />
                     <Panel>
-                        <TextBlock x:Name="StatusText"
-                                   Classes="muted"
-                                   Text="{Binding Status}"
-                                   IsVisible="{Binding HasStatus}" />
+                        <controls:WaitLine IsWaiting="{Binding IsRunning}" IsVisible="{Binding HasStatus}">
+                            <TextBlock x:Name="StatusText" Classes="muted" Text="{Binding Status}" />
+                        </controls:WaitLine>
                         <TextBlock x:Name="RunErrorText"
                                    Classes="error"
                                    Text="{Binding RunError}"
@@ -188,6 +195,11 @@
                 </ListBox>
                 <GridSplitter Grid.Column="1" ResizeDirection="Columns" AutomationProperties.Name="Resize statements" />
                 <Panel Grid.Column="2">
+                    <StackPanel x:Name="NoResults" Classes="empty" IsVisible="{Binding ShowsNoResults}">
+                        <PathIcon Data="M0 0M24 24M4 5.25H20V6.75H4ZM4 11.25H15V12.75H4ZM4 17.25H10V18.75H4Z" />
+                        <TextBlock Classes="title" AutomationProperties.HeadingLevel="2" Text="No results" />
+                        <TextBlock Text="Run the script to see what it returns." />
+                    </StackPanel>
                     <ContentControl x:Name="Results"
                                     Content="{Binding Results}"
                                     IsVisible="{Binding ShowsValues}" />

@@ -52,7 +52,13 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
     public const long ImagePixelLimit = 50_000_000;
 
     /// <summary>Shown while nothing, or more than one file, is selected.</summary>
-    public const string NoSelectionText = "Select a file to preview it.";
+    public const string NoSelectionText = "No preview";
+
+    /// <summary>What to do under <see cref="NoSelectionText"/>.</summary>
+    public const string NoSelectionHint = "Select a file to preview it.";
+
+    /// <summary>What to do with a file that has no preview.</summary>
+    public const string NoPreviewHint = "Download the file to open it in another program.";
 
     /// <summary>Shown while the preview is read.</summary>
     public const string LoadingText = "Loading the preview";
@@ -75,7 +81,7 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsMessage), nameof(IsText), nameof(IsImage))]
+    [NotifyPropertyChangedFor(nameof(IsMessage), nameof(IsText), nameof(IsImage), nameof(IsEmpty))]
     public partial FilePreviewKind Kind { get; private set; }
 
     public bool IsMessage => Kind == FilePreviewKind.Message;
@@ -92,9 +98,22 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string? Message { get; private set; } = NoSelectionText;
 
+    /// <summary>The sentence under the <see cref="Message"/> while <see cref="IsEmpty"/>.</summary>
+    [ObservableProperty]
+    public partial string? Hint { get; private set; } = NoSelectionHint;
+
     /// <summary>Whether <see cref="Message"/> tells why the preview could not be read.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEmpty))]
     public partial bool IsError { get; private set; }
+
+    /// <summary>Whether <see cref="Message"/> tells that the preview is being read.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    public partial bool IsLoading { get; private set; }
+
+    /// <summary>Whether there is nothing to preview: no file, or one without a preview.</summary>
+    public bool IsEmpty => IsMessage && !IsLoading && !IsError;
 
     /// <summary>The text while <see cref="IsText"/>.</summary>
     [ObservableProperty]
@@ -125,18 +144,19 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
         _file = file;
         if (file is null)
         {
-            ShowMessage(null, NoSelectionText);
+            ShowMessage(null, NoSelectionText, NoSelectionHint);
             return;
         }
 
         var kind = KindOf(file);
         if (kind == FilePreviewKind.Message)
         {
-            ShowMessage(file.Filename, NoPreview(file));
+            ShowNoPreview(file);
             return;
         }
 
         ShowMessage(file.Filename, LoadingText);
+        IsLoading = true;
         try
         {
             if (kind == FilePreviewKind.Text)
@@ -150,7 +170,7 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
 
                 if (text is null)
                 {
-                    ShowMessage(file.Filename, NoPreview(file));
+                    ShowNoPreview(file);
                     return;
                 }
 
@@ -173,7 +193,7 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
 
                 if (image is null)
                 {
-                    ShowMessage(file.Filename, NoPreview(file));
+                    ShowNoPreview(file);
                     return;
                 }
 
@@ -186,7 +206,8 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
         {
             if (ReferenceEquals(_file, file))
             {
-                ShowMessage(file.Filename, $"The preview of {file.Filename} could not be read. {ex.Message}", isError: true);
+                ShowMessage(file.Filename, $"The preview of {file.Filename} could not be read. {ex.Message}");
+                IsError = true;
             }
         }
     }
@@ -196,7 +217,7 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
     {
         _isDisposed = true;
         _file = null;
-        ShowMessage(null, NoSelectionText);
+        ShowMessage(null, NoSelectionText, NoSelectionHint);
     }
 
     /// <summary>How the file previews, from its MIME type, name and size.</summary>
@@ -303,12 +324,14 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
     private static string NoPreview(LiteFileInfo<BsonValue> file) =>
         $"No preview for {(string.IsNullOrEmpty(file.MimeType) ? "this file" : file.MimeType)}";
 
-    private void ShowMessage(string? fileName, string message, bool isError = false)
+    private void ShowNoPreview(LiteFileInfo<BsonValue> file) => ShowMessage(file.Filename, NoPreview(file), NoPreviewHint);
+
+    private void ShowMessage(string? fileName, string message, string? hint = null)
     {
         Clear();
         FileName = fileName;
         Message = message;
-        IsError = isError;
+        Hint = hint;
         Kind = FilePreviewKind.Message;
     }
 
@@ -320,5 +343,6 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
         Text = null;
         Note = null;
         IsError = false;
+        IsLoading = false;
     }
 }

@@ -106,10 +106,9 @@
         </controls:DialogBody>
         <ScrollViewer Grid.Row="1" Classes="dialog-status">
             <StackPanel>
-                <TextBlock x:Name="ProgressText"
-                           Classes="hint"
-                           Text="{Binding ProgressText}"
-                           IsVisible="{Binding HasProgressText}" />
+                <controls:WaitLine IsVisible="{Binding HasProgressText}">
+                    <TextBlock x:Name="ProgressText" Classes="hint" Text="{Binding ProgressText}" />
+                </controls:WaitLine>
                 <TextBlock x:Name="ResultText"
                            Classes="done"
                            Text="{Binding ResultText}"

@@ -35,15 +35,17 @@
                 <TextBlock x:Name="ParameterErrorText" Classes="error" Text="{Binding ParameterError}" />
             </StackPanel>
         </Border>
-        <TextBlock x:Name="PromptText"
-                   DockPanel.Dock="Top"
-                   Classes="muted system-prompt"
-                   Text="{x:Static sys:SystemCollectionViewModel.NeedsParameterText}"
-                   IsVisible="{Binding ShowsPrompt}" />
         <TextBlock x:Name="ErrorText"
                    DockPanel.Dock="Top"
                    Classes="error system-error"
                    Text="{Binding GeneralError}" />
-        <ContentControl x:Name="Results" Content="{Binding Results}" IsVisible="{Binding !ShowsPrompt}" />
+        <Panel>
+            <StackPanel x:Name="Prompt" Classes="empty" IsVisible="{Binding ShowsPrompt}">
+                <PathIcon Data="M0 0M24 24M4 5.25H20V6.75H4ZM4 11.25H15V12.75H4ZM4 17.25H10V18.75H4Z" />
+                <TextBlock x:Name="PromptText" Classes="title" AutomationProperties.HeadingLevel="2" Text="{x:Static sys:SystemCollectionViewModel.NeedsParameterText}" />
+                <TextBlock Text="Type it above, then load the documents." />
+            </StackPanel>
+            <ContentControl x:Name="Results" Content="{Binding Results}" IsVisible="{Binding !ShowsPrompt}" />
+        </Panel>
     </DockPanel>
 </UserControl>

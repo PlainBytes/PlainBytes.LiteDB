@@ -68,6 +68,7 @@ public sealed partial class FileStorageViewModel : ObservableObject, IDocument, 
         Toolbar = new FileStorageToolbar(UploadFilesCommand, DownloadFileCommand, EditMetadataCommand, DeleteFilesCommand);
         Results.ToolbarContent = Toolbar;
         Results.IsReadOnly = IsReadOnly;
+        Results.EmptyText = IsReadOnly ? "The database is open read-only, so none can be uploaded." : "Upload a file to store it here.";
         Results.PropertyChanged += OnResultsChanged;
         Results.EditRequested += OnEditRequested;
     }

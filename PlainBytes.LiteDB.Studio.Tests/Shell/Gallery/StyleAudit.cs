@@ -1,4 +1,6 @@
 using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
@@ -110,6 +112,8 @@ public sealed class StyleAudit
             case null:
                 CheckButtons();
                 CheckMessages();
+                CheckWaits();
+                CheckEmptyStates();
                 CheckDialog();
                 CheckChoices();
                 CheckLists();
@@ -1034,9 +1038,9 @@ public sealed class StyleAudit
         var surface = ThemeColor("Surface");
         var line = ThemeColor("Line");
 
-        // A 1px LineStrong rule under the heads, across the grid.
+        // A 1px LineStrong rule under the heads, across the grid. A grid without columns, as of an empty result, has no heads.
         _group = RuleGroup.Controls;
-        foreach (var grid in subjects.SelectMany(Visible).OfType<DataGrid>().Where(g => g.HeadersVisibility.HasFlag(DataGridHeadersVisibility.Column)).Distinct())
+        foreach (var grid in subjects.SelectMany(Visible).OfType<DataGrid>().Where(g => g.HeadersVisibility.HasFlag(DataGridHeadersVisibility.Column) && g.Columns.Count > 0).Distinct())
         {
             var rule = Visible(grid).OfType<Rectangle>().FirstOrDefault(r => r.Name == "PART_ColumnHeadersAndRowsSeparator" && r.TemplatedParent == grid);
             if (rule is null || !IsColor(rule.Fill, ThemeColor("LineStrong")) || Math.Abs(rule.Bounds.Height - 1) > 0.01)
@@ -1851,6 +1855,69 @@ public sealed class StyleAudit
             {
                 Report(text, $"field text {Describe(text.Foreground)} at {text.FontSize}px, not {color} in TypeAppCaptionSize");
             }
+        }
+    }
+
+    // A wait (Spinner): one 16px spinner in Indigo, with a word beside it that a screen reader says
+    // instead of the spinner.
+    private void CheckWaits()
+    {
+        _group = RuleGroup.Holds;
+        foreach (var spinner in Placed<PathIcon>().Where(c => c.Classes.Contains("spinner")))
+        {
+            var line = spinner.GetVisualParent()!;
+            if (Visible(line).OfType<PathIcon>().Count() != 1 || !Visible(line).OfType<TextBlock>().Any(t => (t.Inlines?.Text ?? t.Text) is { Length: > 0 }))
+            {
+                Report(spinner, "wait: not one spinner with a word beside it");
+            }
+
+            if (AutomationProperties.GetAccessibilityView(spinner) != AccessibilityView.Raw)
+            {
+                Report(spinner, "wait: a screen reader hears the spinner besides the word");
+            }
+
+            if (spinner.Bounds.Size != new Size(Token<double>("IconS"), Token<double>("IconS")) || !IsColor(spinner.Foreground, BrushColor("IndigoBrush")))
+            {
+                Report(spinner, $"wait: spinner {spinner.Bounds.Size} in {Describe(spinner.Foreground)}, not IconS in IndigoBrush");
+            }
+        }
+    }
+
+    // An empty state (EmptyState): a glyph, a title in app-heading type that is a heading to a
+    // screen reader, at most one more sentence and at most one button, all inside their pane and clear of
+    // the column heads of the grid under them.
+    private void CheckEmptyStates()
+    {
+        _group = RuleGroup.Holds;
+        foreach (var empty in Placed<StackPanel>().Where(c => c.Classes.Contains("empty")))
+        {
+            var parts = empty.Children.Where(c => c.IsVisible).ToList();
+            if (parts is not [PathIcon { Data: not null }, TextBlock title, ..] || !title.Classes.Contains("title") || string.IsNullOrEmpty(title.Text)
+                || parts.Skip(2).Count(c => c is TextBlock) > 1 || parts.Count(c => c is Button) > 1)
+            {
+                Report(empty, "empty state: not a glyph, a title, a sentence and at most one button");
+                continue;
+            }
+
+            if (Math.Abs(title.FontSize - Token<double>("TypeAppHeadingSize")) > 0.01 || AutomationProperties.GetHeadingLevel(title) == 0)
+            {
+                Report(title, "empty state: its title is not a heading in TypeAppHeading");
+            }
+
+            // The panel cuts off what is outside its own bounds, which its pane limits.
+            foreach (var part in parts.Where(part => part.Bounds.Top < -0.01 || part.Bounds.Bottom > empty.Bounds.Height + 0.01
+                || part.Bounds.Left < -0.01 || part.Bounds.Right > empty.Bounds.Width + 0.01))
+            {
+                Report(part, "empty state: cut off by its pane");
+            }
+
+            var heads = Visible(empty.GetVisualParent()!).OfType<DataGridColumnHeader>().Select(BoundsInWindow).ToList();
+            foreach (var part in parts.Where(part => heads.Any(head => head.Intersects(BoundsInWindow(part)))))
+            {
+                Report(part, "empty state: over the column heads");
+            }
+
+            Rect BoundsInWindow(Visual visual) => new Rect(visual.Bounds.Size).TransformToAABB(visual.TransformToVisual(_window)!.Value);
         }
     }
 

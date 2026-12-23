@@ -34,9 +34,9 @@ public sealed partial class SystemCollectionViewModel : ObservableObject, IDocum
     /// <summary>The most rows a load shows, as in the SQL editor.</summary>
     public const int Limit = 1000;
 
-    public const string NeedsParameterText = "This collection needs a parameter.";
+    public const string NeedsParameterText = "This collection needs a parameter";
 
-    public const string LoadingText = "Loading…";
+    public const string LoadingText = DocumentResultsViewModel.LoadingText;
 
     public const string EmptyQueryMessage = "Type a SELECT query to run.";
 
@@ -73,6 +73,7 @@ public sealed partial class SystemCollectionViewModel : ObservableObject, IDocum
         Database = node.Database;
         Name = name;
         Parameter = ParameterOf(name);
+        Results.EmptyText = $"{name} returned nothing.";
     }
 
     public DatabaseService Database { get; }
@@ -120,15 +121,16 @@ public sealed partial class SystemCollectionViewModel : ObservableObject, IDocum
     [NotifyPropertyChangedFor(nameof(ShowsPrompt))]
     public partial bool HasLoaded { get; private set; }
 
-    /// <summary>Whether "This collection needs a parameter" shows: a required parameter, before it loaded.</summary>
-    public bool ShowsPrompt => NeedsParameter && !HasLoaded;
+    /// <summary>Whether "This collection needs a parameter" shows: a required parameter, before it loads and without an error.</summary>
+    public bool ShowsPrompt => NeedsParameter && !HasLoaded && !IsBusy && Problem is null;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsPrompt))]
     [NotifyCanExecuteChangedFor(nameof(LoadCommand))]
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Error), nameof(ParameterError), nameof(GeneralError))]
+    [NotifyPropertyChangedFor(nameof(Error), nameof(ParameterError), nameof(GeneralError), nameof(ShowsPrompt))]
     private partial FormError? Problem { get; set; }
 
     /// <summary>Why the last load failed or was refused, in words, or null.</summary>
@@ -257,6 +259,8 @@ public sealed partial class SystemCollectionViewModel : ObservableObject, IDocum
         if (refusal is null && IsFile)
         {
             var path = ParameterText;
+            var caption = Results.Caption;
+            Results.Caption = LoadingText;
             IsBusy = true;
             try
             {
@@ -264,6 +268,7 @@ public sealed partial class SystemCollectionViewModel : ObservableObject, IDocum
             }
             finally
             {
+                Results.Caption = caption;
                 IsBusy = false;
             }
         }
@@ -311,4 +316,8 @@ public sealed partial class SystemCollectionViewModel : ObservableObject, IDocum
     }
 
     private bool IsIdle() => !IsBusy;
+
+    partial void OnIsBusyChanged(bool value) => Results.IsLoading = value;
+
+    partial void OnProblemChanged(FormError? value) => Results.HasError = value is not null;
 }

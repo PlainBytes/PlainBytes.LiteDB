@@ -1,9 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
              xmlns:fs="using:PlainBytes.LiteDB.Studio.Features.FileStorage"
              x:Class="PlainBytes.LiteDB.Studio.Features.FileStorage.FilePreviewView"
              x:DataType="fs:FilePreviewViewModel">
-    <!-- The selected file's preview: its name over the text, the image or a message in words. -->
+    <!-- The selected file's preview: its name over the text, the image or why there is none. -->
     <DockPanel>
         <HeaderedContentControl Classes="pane-header" DockPanel.Dock="Top" Header="Preview" />
         <TextBlock x:Name="FileNameText"
@@ -17,13 +18,18 @@
                    Text="{Binding Note}"
                    IsVisible="{Binding HasNote}" />
         <Panel>
-            <TextBlock x:Name="MessageText"
-                       Classes="message"
-                       Classes.muted="{Binding !IsError}"
-                       Classes.error="{Binding IsError}"
-                       TextWrapping="Wrap"
+            <controls:WaitLine Margin="{DynamicResource MessagePadding}" IsVisible="{Binding IsLoading}">
+                <TextBlock x:Name="LoadingText" Classes="muted" Text="{Binding Message}" />
+            </controls:WaitLine>
+            <TextBlock x:Name="ErrorText"
+                       Classes="message error"
                        Text="{Binding Message}"
-                       IsVisible="{Binding IsMessage}" />
+                       IsVisible="{Binding IsError}" />
+            <StackPanel x:Name="NoPreview" Classes="empty" IsVisible="{Binding IsEmpty}">
+                <PathIcon Data="M0 0M24 24M6 3H14L18 7V21H6ZM7.5 4.5V19.5H16.5V7.6L13.4 4.5Z" />
+                <TextBlock Classes="title" AutomationProperties.HeadingLevel="2" Text="{Binding Message}" />
+                <TextBlock Text="{Binding Hint}" />
+            </StackPanel>
             <!-- Wrapped, so a long line, such as minified JSON, doesn't lay out as one huge line. -->
             <ScrollViewer x:Name="TextScroll"
                           HorizontalScrollBarVisibility="Disabled"

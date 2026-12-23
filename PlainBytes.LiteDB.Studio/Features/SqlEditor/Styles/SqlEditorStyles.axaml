@@ -1,7 +1,7 @@
 <!--
     The SQL editor: code in app-mono (JetBrains Mono 13/400, CodeView), on the sunken surface code sits on,
-    with muted line numbers and FieldSelection under selected text. The transaction indicator is the words
-    "In transaction" in the accent: magenta already marks strings in the editor. Colours are dynamic, so they follow the OS theme.
+    with muted line numbers and FieldSelection under selected text. SqlHighlighting colours the code. The
+    transaction indicator is the words "In transaction" in the accent. Colours are dynamic, so they follow the OS theme.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

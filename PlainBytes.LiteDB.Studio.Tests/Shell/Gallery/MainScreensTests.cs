@@ -62,6 +62,8 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
         "confirm-replace", "confirm-close", "confirm-save",
         "main-error", "properties-error", "create-database-error", "open-file-storage-error", "create-index-error",
         "rebuild-error", "import-error", "export-error", "system-collection-error",
+        "main-empty", "browser-empty", "files-empty", "sql-empty", "open-database-empty", "system-prompt", "system-empty", "files-loading", "system-loading",
+        "import-empty", "indexes-empty-short", "sql-empty-small", "files-empty-small",
     ];
 
     public static TheoryData<string> ScreenNames() => [.. _screens];
@@ -464,8 +466,152 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
         "import-error" => ImportAsync(variant, error: true),
         "export-error" => ExportErrorAsync(variant),
         "system-collection-error" => SystemCollectionErrorAsync(variant),
+        "main-empty" => MainEmptyAsync(variant),
+        "browser-empty" => BrowserEmptyAsync(variant),
+        "files-empty" => FilesEmptyAsync(variant, loading: false),
+        "files-loading" => FilesEmptyAsync(variant, loading: true),
+        "sql-empty" => SqlEmptyAsync(variant),
+        "sql-empty-small" => SmallAsync(SqlEmptyAsync(variant)),
+        "files-empty-small" => SmallAsync(FilesEmptyAsync(variant, loading: false)),
+        "indexes-empty-short" => IndexesEmptyShortAsync(variant),
+        "import-empty" => ImportEmptyAsync(variant),
+        "open-database-empty" => DialogAsync(new OpenDatabaseDialog(), new OpenDatabaseViewModel(new FakeOpener(), new RecentFilesStore(_folder.File("recent-files.json")), OpenDatabaseMode.OpenExisting), variant),
+        "system-prompt" => SystemQueryAsync(variant, null, loading: false),
+        "system-empty" => SystemQueryAsync(variant, "SELECT $ FROM customers WHERE _id = 0", loading: false),
+        "system-loading" => SystemQueryAsync(variant, "SELECT $ FROM customers", loading: true),
         _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, null),
     };
+
+    // The main window as it starts: no database and no tab.
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> MainEmptyAsync(ThemeVariant variant)
+    {
+        var shell = new MainWindowViewModel([new OpenDatabaseFeature(new RecentFilesStore(_folder.File("recent-files.json")), _ => Task.CompletedTask, context => context.Shell as IDatabaseOpener), new WorkspaceFeature()]);
+        var window = new MainWindow { DataContext = shell, Width = MainWidth, Height = MainHeight, RequestedThemeVariant = variant };
+        _cleanup.Add(shell.ShutdownAsync);
+        window.Show();
+        await Task.Yield();
+        return (window, []);
+    }
+
+    // The collection browser when its filter finds nothing.
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> BrowserEmptyAsync(ThemeVariant variant)
+    {
+        var (window, popups) = await BrowserAsync(variant, DocumentResultsMode.Grid, indexes: false);
+        var browser = window.GetVisualDescendants().OfType<CollectionBrowserView>().Select(view => view.DataContext).OfType<CollectionBrowserViewModel>().Single();
+        browser.FilterText = "$._id = 0";
+        await browser.LoadAsync();
+        browser.Results.ShowsEmpty.Should().BeTrue();
+        return (window, popups);
+    }
+
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> FilesEmptyAsync(ThemeVariant variant, bool loading)
+    {
+        var (shell, window) = await MainWindowAsync(variant, new WorkspaceFeature(), new FileStorageFeature(new NoFileDialogs()));
+        var database = shell.Workspace.Databases[0].Database;
+        var tab = await FileStorageFeature.OpenAsync(shell, database, FileStorageName.Default, dialogs: new NoFileDialogs());
+        if (loading)
+        {
+            Block(database);
+            var load = tab!.LoadAsync();
+            _cleanup.Insert(1, () => load);
+            await Waits.SpinnerAsync(window, FileStorageViewModel.LoadingText);
+        }
+
+        return (window, []);
+    }
+
+    // The SQL editor before its first run, with an empty history.
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> SqlEmptyAsync(ThemeVariant variant)
+    {
+        var history = new QueryHistoryStore(_folder.File("query-history.json"));
+        var (shell, window) = await MainWindowAsync(variant, new WorkspaceFeature(), new SqlEditorFeature(null, history, confirmSave: SqlEditorPrompts.DontSave));
+        var query = (SqlEditorViewModel)shell.OpenDocument(SqlEditorFeature.DocumentKind, shell.Workspace.Databases[0].Node);
+        query.History.IsOpen = true;
+        await UiWait.UntilAsync(() => query.History.IsEmpty);
+        return (window, []);
+    }
+
+    // The screen in a small window, whose panes still hold their empty states.
+    private static async Task<(Window, IReadOnlyList<GalleryPopup>)> SmallAsync(Task<(Window Window, IReadOnlyList<GalleryPopup> Popups)> screen)
+    {
+        var (window, popups) = await screen;
+        (window.Width, window.Height) = (900, 560);
+        Settle();
+        return (window, popups);
+    }
+
+    // The indexes of a collection that is gone, in a pane with just enough room under the column heads.
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> IndexesEmptyShortAsync(ThemeVariant variant)
+    {
+        var (window, popups) = await BrowserAsync(variant, DocumentResultsMode.Grid, indexes: true);
+        var indexes = window.GetVisualDescendants().OfType<IndexListView>().Single();
+        var viewModel = (IndexListViewModel)indexes.DataContext!;
+        await UiWait.UntilAsync(() => viewModel is { IsLoaded: true, IsLoading: false });
+        viewModel.Repoint("gone");
+        await viewModel.LoadAsync();
+        viewModel.ShowsEmpty.Should().BeTrue();
+        Settle();
+        window.Height += 180 - indexes.GetVisualDescendants().OfType<DataGrid>().Single().Bounds.Height;
+        Settle();
+        return (window, popups);
+    }
+
+    // The import dialog after the preview of a file without documents.
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> ImportEmptyAsync(ThemeVariant variant)
+    {
+        var (window, popups) = await ImportAsync(variant);
+        var viewModel = (ImportViewModel)window.DataContext!;
+        viewModel.Filename = _folder.File("none.json");
+        await File.WriteAllTextAsync(viewModel.Filename, "[]", TestContext.Current.CancellationToken);
+        await viewModel.PreviewCommand.ExecuteAsync(null);
+        viewModel.HasPreview.Should().BeTrue();
+        return (window, popups);
+    }
+
+    // The $query tab: asking for its query, or once it ran one, or while it does.
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> SystemQueryAsync(ThemeVariant variant, string? sql, bool loading)
+    {
+        var (shell, window) = await MainWindowAsync(variant, new WorkspaceFeature(), new SystemCollectionsFeature());
+        var database = shell.Workspace.Databases[0].Database;
+        await shell.GetSidebarDefault(new SidebarNode(SidebarNodeKind.SystemCollection, database, "$query"))!.ExecuteAsync(null);
+        var tab = shell.ActiveDocument.Should().BeOfType<SystemCollectionViewModel>().Subject;
+        if (sql is null)
+        {
+            return (window, []);
+        }
+
+        tab.ParameterText = sql;
+        if (loading)
+        {
+            Block(database);
+        }
+
+        var load = tab.LoadCommand.ExecuteAsync(null);
+        if (loading)
+        {
+            _cleanup.Insert(1, () => load);
+            await Waits.SpinnerAsync(window, SystemCollectionViewModel.LoadingText);
+        }
+        else
+        {
+            await load;
+        }
+
+        return (window, []);
+    }
+
+    // Keeps the database's worker busy until the test cleans up.
+    private void Block(DatabaseService database)
+    {
+        var gate = new ManualResetEventSlim();
+        var blocker = database.Worker.RunAsync(() => gate.Wait());
+        _cleanup.Add(async () =>
+        {
+            gate.Set();
+            await blocker;
+            gate.Dispose();
+        });
+    }
 
     // The error banner over an empty window, its message long enough to wrap.
     private async Task<(Window, IReadOnlyList<GalleryPopup>)> MainErrorAsync(ThemeVariant variant)

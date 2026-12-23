@@ -24,10 +24,9 @@
                 <StackPanel Classes="field">
                     <Label>File</Label>
                     <TextBlock x:Name="FilenameText" Classes="mono" Text="{Binding Filename}" />
-                    <TextBlock x:Name="LoadingText"
-                               Classes="hint"
-                               Text="{x:Static admin:RebuildViewModel.LoadingText}"
-                               IsVisible="{Binding IsLoading}" />
+                    <controls:WaitLine IsVisible="{Binding IsLoading}">
+                        <TextBlock x:Name="LoadingText" Classes="hint" Text="{x:Static admin:RebuildViewModel.LoadingText}" />
+                    </controls:WaitLine>
                 </StackPanel>
 
                 <StackPanel Classes="radios">
@@ -106,10 +105,9 @@
         </controls:DialogBody>
         <ScrollViewer Grid.Row="1" Classes="dialog-status">
             <StackPanel>
-                <TextBlock x:Name="BusyText"
-                           Classes="hint"
-                           Text="{x:Static admin:RebuildViewModel.BusyText}"
-                           IsVisible="{Binding IsBusy}" />
+                <controls:WaitLine IsVisible="{Binding IsBusy}">
+                    <TextBlock x:Name="BusyText" Classes="hint" Text="{x:Static admin:RebuildViewModel.BusyText}" />
+                </controls:WaitLine>
                 <TextBlock x:Name="ResultText"
                            Classes="done"
                            Text="{Binding ResultText}"

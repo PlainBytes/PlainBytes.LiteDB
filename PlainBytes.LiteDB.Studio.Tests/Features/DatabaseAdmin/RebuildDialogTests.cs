@@ -56,7 +56,7 @@ public sealed class RebuildDialogTests : IAsyncLifetime
             Find<Button>(dialog, "RebuildButton").Classes.Should().Contain("primary");
             Find<Button>(dialog, "CancelButton").Content.Should().Be("Cancel");
             Find<TextBlock>(dialog, "ErrorText").IsVisible.Should().BeFalse();
-            Find<TextBlock>(dialog, "BusyText").IsVisible.Should().BeFalse();
+            Find<TextBlock>(dialog, "BusyText").IsEffectivelyVisible.Should().BeFalse();
             dialog.Classes.Should().Contain("dialog");
         }
         finally
@@ -174,7 +174,7 @@ public sealed class RebuildDialogTests : IAsyncLifetime
             await rebuild;
             Dispatcher.UIThread.RunJobs();
 
-            Find<TextBlock>(dialog, "BusyText").IsVisible.Should().BeFalse();
+            Find<TextBlock>(dialog, "BusyText").IsEffectivelyVisible.Should().BeFalse();
             var result = Find<TextBlock>(dialog, "ResultText");
             result.IsEffectivelyVisible.Should().BeTrue();
             result.Text.Should().Be("The database was rebuilt.");

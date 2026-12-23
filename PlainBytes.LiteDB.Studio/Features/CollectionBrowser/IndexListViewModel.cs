@@ -71,14 +71,18 @@ public sealed partial class IndexListViewModel : ObservableObject
     public bool IsLoaded { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsEmpty))]
     public partial bool IsLoading { get; private set; }
 
     /// <summary>Why the last read or write failed, in words, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
+    [NotifyPropertyChangedFor(nameof(HasError), nameof(ShowsEmpty))]
     public partial string? Error { get; private set; }
 
     public bool HasError => Error is not null;
+
+    /// <summary>Whether the list was read and has no index, as once the collection is gone.</summary>
+    public bool ShowsEmpty => IsLoaded && !IsLoading && !HasError && Indexes.Count == 0;
 
     /// <summary>Why Drop is disabled for the chosen index, in words, or null.</summary>
     public string? DropReason =>

@@ -17,11 +17,12 @@
             <results:ResultsToolbarPanel x:Name="ToolbarPanel"
                                          Spacing="{StaticResource Space3}"
                                          RowSpacing="{StaticResource Space2}">
-                <TextBlock x:Name="CountText"
-                           Classes="muted"
-                           VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis"
-                           Text="{Binding CountText}" />
+                <controls:WaitLine VerticalAlignment="Center" IsWaiting="{Binding SaysLoading}">
+                    <TextBlock x:Name="CountText"
+                               Classes="muted"
+                               TextTrimming="CharacterEllipsis"
+                               Text="{Binding CountText}" />
+                </controls:WaitLine>
                 <!-- Unclipped, so the focus rings of the buttons at its edges show in full. -->
                 <ContentControl x:Name="ToolbarHost"
                                 ClipToBounds="False"
@@ -34,7 +35,7 @@
                 </controls:SegmentedSwitch>
             </results:ResultsToolbarPanel>
         </Border>
-        <Panel>
+        <controls:EmptyStateHost>
             <DataGrid x:Name="ResultsGrid"
                       IsVisible="{Binding IsGridMode}"
                       ItemsSource="{Binding Rows}"
@@ -61,6 +62,11 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
-        </Panel>
+            <StackPanel x:Name="NoResults" Classes="empty" IsVisible="{Binding ShowsEmpty}">
+                <PathIcon Data="M0 0M24 24M6 3H18V21H6ZM7.5 4.5V19.5H16.5V4.5ZM9 8H15V9.5H9ZM9 11.25H15V12.75H9ZM9 14.5H13V16H9Z" />
+                <TextBlock Classes="title" AutomationProperties.HeadingLevel="2" Text="{Binding CountText}" />
+                <TextBlock Text="{Binding EmptyText}" IsVisible="{Binding EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+        </controls:EmptyStateHost>
     </DockPanel>
 </UserControl>

@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
              xmlns:admin="using:PlainBytes.LiteDB.Studio.Features.DatabaseAdmin"
              x:Class="PlainBytes.LiteDB.Studio.Features.DatabaseAdmin.DatabasePropertiesView"
              x:DataType="admin:DatabasePropertiesViewModel">
@@ -32,10 +33,9 @@
                 <HeaderedContentControl Classes="message fail" Header="Error" IsVisible="{Binding GeneralError, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <TextBlock x:Name="ErrorText" Text="{Binding GeneralError}" />
                 </HeaderedContentControl>
-                <TextBlock x:Name="StatusText"
-                           Classes="hint"
-                           Text="{Binding PlainStatus}"
-                           IsVisible="{Binding PlainStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <controls:WaitLine IsWaiting="{Binding IsReading}" IsVisible="{Binding PlainStatus, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock x:Name="StatusText" Classes="hint" Text="{Binding PlainStatus}" />
+                </controls:WaitLine>
 
                 <StackPanel Classes="field">
                     <Label>File</Label>

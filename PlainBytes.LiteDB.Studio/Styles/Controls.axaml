@@ -51,18 +51,11 @@
     </Style>
 
     <!--
-        The app type scale: title (app-title) once per view, heading and subheading (app-heading)
-        for panels and dialogs, body (app-body), label (app-label) for headings over a list or a choice, caption
-        (app-caption) for meta under a name, and code and mono (app-mono) for paths, ids, numbers
-        and code. Nothing smaller than 12px.
+        The app type scale: heading and subheading (app-heading) for panels and dialogs, body
+        (app-body), label (app-label) for headings over a list or a choice, caption (app-caption)
+        for meta under a name, and code and mono (app-mono) for paths, ids, numbers and code.
+        Nothing smaller than 12px.
     -->
-    <Style Selector="TextBlock.title">
-        <Setter Property="FontSize" Value="{StaticResource TypeAppTitleSize}" />
-        <Setter Property="LineHeight" Value="{StaticResource TypeAppTitleLineHeight}" />
-        <Setter Property="LetterSpacing" Value="{StaticResource TypeAppTitleLetterSpacing}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeAppTitleWeight}" />
-        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-    </Style>
     <Style Selector="TextBlock.heading">
         <Setter Property="FontSize" Value="{StaticResource TypeAppHeadingSize}" />
         <Setter Property="LineHeight" Value="{StaticResource TypeAppHeadingLineHeight}" />
@@ -149,7 +142,7 @@
     <Style Selector="ScrollViewer.dialog-status">
         <Setter Property="MaxHeight" Value="160" />
     </Style>
-    <Style Selector="ScrollViewer.dialog-status > StackPanel > TextBlock">
+    <Style Selector="ScrollViewer.dialog-status > StackPanel > :is(Control)">
         <Setter Property="Margin" Value="{DynamicResource DialogStatusGap}" />
     </Style>
 
@@ -221,9 +214,23 @@
         <Setter Property="Padding" Value="{DynamicResource JsonEntryPadding}" />
     </Style>
 
-    <!-- A message in place of a document's content, such as a loading state. -->
+    <!-- A message in place of a document's content, such as why it did not load. -->
     <Style Selector="TextBlock.message">
         <Setter Property="Margin" Value="{DynamicResource MessagePadding}" />
+    </Style>
+
+    <!-- A wait: the spinner, then the words. -->
+    <Style Selector="controls|WaitLine">
+        <Setter Property="HorizontalSpacing" Value="{StaticResource Space2}" />
+    </Style>
+
+    <!-- The theme centres an empty state's parts across; its view centres it down. -->
+    <Style Selector="StackPanel.empty">
+        <!-- A pane that is too short cuts it off instead of drawing it over its neighbours. -->
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <!-- Less space around it than the theme's, as the splitters make panes short. -->
+        <Setter Property="Margin" Value="{DynamicResource ToolbarPadding}" />
     </Style>
 
     <!-- The floating panels the theme leaves to Fluent and AvaloniaEdit. -->

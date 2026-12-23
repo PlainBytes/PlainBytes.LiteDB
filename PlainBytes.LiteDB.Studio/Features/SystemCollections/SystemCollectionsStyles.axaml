@@ -6,7 +6,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Style Selector="TextBlock.system-prompt, TextBlock.system-error">
+    <Style Selector="TextBlock.system-error">
         <Setter Property="Margin" Value="{DynamicResource ToolbarPadding}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>

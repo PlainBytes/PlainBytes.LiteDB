@@ -40,6 +40,13 @@
                 </DataTemplate>
             </TabStrip.ItemTemplate>
         </TabStrip>
-        <Panel x:Name="Pages" />
+        <Panel>
+            <Panel x:Name="Pages" />
+            <StackPanel x:Name="NoTabs" Classes="empty" IsVisible="{Binding !Documents.Count}">
+                <PathIcon Data="M0 0M24 24M3 5H21V19H3ZM4.5 9.5V17.5H19.5V9.5ZM4.5 6.5V8H19.5V6.5Z" />
+                <TextBlock Classes="title" AutomationProperties.HeadingLevel="2" Text="No open tabs" />
+                <TextBlock Text="Open a collection from the sidebar, or a database from the File menu." />
+            </StackPanel>
+        </Panel>
     </DockPanel>
 </UserControl>
