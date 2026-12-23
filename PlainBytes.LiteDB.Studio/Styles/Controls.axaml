@@ -1,7 +1,7 @@
 <!--
-    The Studio's own styles on top of PlainBytesTheme, which gives the buttons, inputs, choices and
-    scroll bars their look: the app type scale, panels and toolbars, segmented switches, and the
-    data grid, which the theme leaves to Fluent. They follow the PlainBytes app guide
+    The Studio's own styles on top of PlainBytesTheme, which gives the controls their look: the app
+    type scale, panels and toolbars, segmented switches, rows with two lines, and the data grid,
+    which the theme leaves to Fluent. They follow the PlainBytes app guide
     (PlainBytes.Ui, rules/apps.md). Colours come from the theme's tokens as dynamic resources, so
     they follow the OS theme. Paddings and margins use the Thickness resources that
     SpacingResources builds from the Space tokens.
@@ -11,15 +11,6 @@
 
     <Styles.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <!-- The GridSplitter theme: SplitView's divider, a hairline with a grip on a wider grab area. -->
-                <ResourceInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Splitters.axaml" />
-            </ResourceDictionary.MergedDictionaries>
-            <!-- Fluent reads these for its control templates. -->
-            <!-- Menus, drop-downs and flyouts take RadiusL (Menu); tooltips set RadiusS in Popups.axaml. -->
-            <StaticResource x:Key="OverlayCornerRadius" ResourceKey="RadiusL" />
-            <StaticResource x:Key="TabItemHeaderFontSize" ResourceKey="TypeAppLabelSize" />
-            <StaticResource x:Key="TabItemHeaderThemeFontWeight" ResourceKey="TypeAppLabelWeight" />
             <!-- The corner where a data grid's scroll bars meet stands on whatever is behind it. -->
             <SolidColorBrush x:Key="DataGridScrollBarsSeparatorBackground" Color="Transparent" />
         </ResourceDictionary>
@@ -34,7 +25,7 @@
         <Setter Property="FontWeight" Value="{StaticResource TypeAppBodyWeight}" />
     </Style>
 
-    <!-- Popups (menus, context menus, tooltips) are their own top levels, in app-body type. -->
+    <!-- Popups are their own top levels, in app-body type where their panel sets none, as the completion list. -->
     <Style Selector="PopupRoot">
         <Setter Property="FontFamily" Value="{DynamicResource FontSans}" />
         <Setter Property="FontSize" Value="{StaticResource TypeAppBodySize}" />
@@ -47,8 +38,8 @@
     <!--
         Focus: PlainBytesTheme draws the ring, a 2px accent outline. These need their own: a
         segment, as the ring of the theme's radio button is round a box that a segment doesn't
-        have, and tree and grid rows and cells, which are square and clip to their bounds, so
-        their ring is square and inside them.
+        have, and grid rows and cells, which are square and clip to their bounds, so their ring is
+        square and inside them.
     -->
     <Style Selector="RadioButton.segment">
         <Setter Property="FocusAdorner">
@@ -60,11 +51,7 @@
             </FocusAdornerTemplate>
         </Setter>
     </Style>
-    <!-- A splitter's ring is on its grip (Splitters.axaml), not round the whole divider. -->
-    <Style Selector="GridSplitter">
-        <Setter Property="FocusAdorner" Value="{x:Null}" />
-    </Style>
-    <Style Selector="TreeViewItem, DataGridRow, DataGridCell">
+    <Style Selector="DataGridRow, DataGridCell">
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
                 <Border BorderBrush="{DynamicResource IndigoBrush}"
@@ -259,39 +246,6 @@
         <Setter Property="Padding" Value="{DynamicResource DialogPadding}" />
     </Style>
 
-    <!-- The menu bar stands on the surface. Its drop-downs are in Popups.axaml. -->
-    <Style Selector="Menu">
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-    </Style>
-
-    <!-- Document tabs (Tabs): ControlM tall, app-label type, muted until selected, then ink with a
-         2px accent underline. -->
-    <Style Selector="TabStripItem">
-        <Setter Property="FontSize" Value="{StaticResource TypeAppLabelSize}" />
-        <Setter Property="LetterSpacing" Value="{StaticResource TypeAppLabelLetterSpacing}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeAppLabelWeight}" />
-        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
-        <Setter Property="MinHeight" Value="{StaticResource ControlM}" />
-        <Setter Property="Padding" Value="{DynamicResource TabPadding}" />
-    </Style>
-    <Style Selector="TabStripItem:selected">
-        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-    </Style>
-    <Style Selector="TabStripItem:selected /template/ Border#PART_SelectedPipe">
-        <Setter Property="Background" Value="{DynamicResource IndigoBrush}" />
-    </Style>
-    <!-- The underline is square. The template gives it the control corner radius itself, which
-         outranks a plain style; a style with a pseudo-class outranks the template, so this names
-         both states of the tab. -->
-    <Style Selector="TabStripItem:selected /template/ Border#PART_SelectedPipe,
-                     TabStripItem:not(:selected) /template/ Border#PART_SelectedPipe">
-        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
-    </Style>
-    <!-- Under the pointer a tab's text is ink, selected or not, rather than Fluent's grey. -->
-    <Style Selector="TabStripItem:pointerover /template/ Border#PART_LayoutRoot, TabStripItem:pressed /template/ Border#PART_LayoutRoot">
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource InkBrush}" />
-    </Style>
-
     <!-- A toolbar over a document's content: a surface strip with a 1px line edge below. -->
     <Style Selector="Border.toolbar">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
@@ -347,15 +301,16 @@
         <Setter Property="Margin" Value="{DynamicResource GridCellPadding}" />
     </Style>
 
-    <!-- The JSON view of results: mono blocks with a hairline between them. Hover and selection
-         are the general list item rules in Lists.axaml. -->
-    <Style Selector="ListBox.json">
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-        <Setter Property="BorderThickness" Value="0" />
+    <!-- List rows with two lines, which need room above and below. -->
+    <Style Selector="ListBox.two-line > ListBoxItem">
+        <Setter Property="Padding" Value="{DynamicResource ListRowPadding}" />
     </Style>
+
+    <!-- The JSON view of results: mono blocks with a hairline between them, so their corners are square. -->
     <Style Selector="ListBox.json > ListBoxItem">
         <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius0}" />
         <Setter Property="Padding" Value="{DynamicResource JsonEntryPadding}" />
     </Style>
 
@@ -364,9 +319,9 @@
         <Setter Property="Margin" Value="{DynamicResource MessagePadding}" />
     </Style>
 
-    <!-- Menus, tooltips and drop-downs: raised panels that float, with ShadowOverlay. -->
+    <!-- The floating panels the theme leaves to Fluent and AvaloniaEdit. -->
     <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Popups.axaml" />
 
-    <!-- Selection and hover in lists, the tree, the grid, drop-downs and menus. -->
+    <!-- The rows of the data grid and the completion list. -->
     <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Styles/Lists.axaml" />
 </Styles>

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
@@ -260,9 +261,9 @@ public sealed class ControlGallery
     {
         foreach (var control in controls.ToList())
         {
-            // A pointer over a menu item selects it, and Fluent draws a menu bar item's hover
-            // from :selected, so the item is selected as well.
-            if (control is MenuItem item && pseudoClass == ":pointerover")
+            // A pointer over a menu item selects it, and its hover look comes from :selected, so
+            // the item is selected as well.
+            if (control is MenuItem item)
             {
                 item.IsSelected = on;
             }
@@ -283,12 +284,14 @@ public sealed class ControlGallery
 
     // The controls whose PlainBytesTheme theme has a :pointerover rule and none for :pressed, by
     // design: a press keeps the hover look, so only a press under the pointer has a look to check.
-    // What the Studio styles itself takes :pressed alone, as Space held on a focused control does.
+    // Rows, menu items and tabs have none either. What the Studio styles itself, such as the grid's
+    // rows and headers, takes :pressed alone, as Space held on a focused control does.
     private static bool HasNoPressedLook(Control control) => control switch
     {
         RadioButton radio => !radio.Classes.Contains("segment"),
         ToggleButton toggle => toggle.Classes.Contains("icon"),
         Button or TextBox or ComboBox or AutoCompleteBox => true,
+        ListBoxItem or TreeViewItem or MenuItem => true,
         _ => false,
     };
 
@@ -372,7 +375,7 @@ public sealed class ControlGallery
         Add("TreeView", tree);
         var grid = DataGridOf(selected: 1, sorted: true);
         Add("DataGrid", grid);
-        Add("TabStrip", new TabStrip { ItemsSource = new[] { "Query 1", "customers" }, SelectedIndex = 0 });
+        Add("TabStrip", new TabStrip { Items = { ClosableTab("Query 1"), ClosableTab("customers") }, SelectedIndex = 0 });
         var file = new MenuItem
         {
             Header = "File",
@@ -380,10 +383,10 @@ public sealed class ControlGallery
         };
         Add("Menu", new Menu { ItemsSource = new[] { file } });
 
-        // The tabs have no hover rule: only the items of lists, the tree, the grid and the menu bar,
-        // and the grid's column headers, hover.
+        // The items of lists, the tree, the grid, the tab strip and the menu bar, and the grid's
+        // column headers, hover.
         AddPointerStages(() => _subjects.SelectMany(s => s.GetVisualDescendants()).OfType<Control>()
-            .Where(c => c is ListBoxItem and not TabStripItem or TreeViewItem or DataGridRow or DataGridColumnHeader || c is MenuItem { Parent: Menu }));
+            .Where(c => c is ListBoxItem or TreeViewItem or DataGridRow or DataGridColumnHeader || c is MenuItem { Parent: Menu }));
 
         // The selected items while their list has focus, which Fluent draws apart from unfocused.
         Stage("list-focus").Opens(() => Container(list, 1).FirstOrDefault()?.Focus(), () => { });
@@ -416,6 +419,25 @@ public sealed class ControlGallery
         AddCompletion(Stage("completion"));
     }
 
+    // A tab with a close button, as DocumentHostView builds its own.
+    private static TabStripItem ClosableTab(string title) => new()
+    {
+        Content = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Children =
+            {
+                new TextBlock { Text = title },
+                new Button
+                {
+                    Classes = { "close" },
+                    [AutomationProperties.NameProperty] = $"Close {title}",
+                    Content = new PathIcon { Data = Geometry.Parse("M0 0M24 24M12 10.94L6 4.94L4.94 6L10.94 12L4.94 18L6 19.06L12 13.06L18 19.06L19.06 18L13.06 12L19.06 6L18 4.94L12 10.94Z") },
+                },
+            },
+        },
+    };
+
     private static IEnumerable<Control> Container(ItemsControl items, int index) =>
         items.ContainerFromIndex(index) is { } container ? [container] : [];
 
@@ -424,8 +446,7 @@ public sealed class ControlGallery
     // while a menu is open, and the other two close when focus moves elsewhere.
     private void AddPopups()
     {
-        // Fluent fades a tooltip in, so the stage settles until it is opaque.
-        var tip = Stage("tooltip", settleFrames: 60);
+        var tip = Stage("tooltip");
         var tipped = new Button { Content = "Tip", [ToolTip.TipProperty] = "Close tab" };
         Show("ToolTipTarget", tipped);
         tip.Opens(() => ToolTip.SetIsOpen(tipped, true), () => ToolTip.SetIsOpen(tipped, false));

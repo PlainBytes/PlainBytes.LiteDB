@@ -157,9 +157,15 @@
                                Text="No recent files."
                                IsVisible="{Binding !RecentFiles.Count}" />
                     <ListBox x:Name="RecentList"
+                             Classes="two-line"
+                             AutomationProperties.Name="Recent files"
                              ItemsSource="{Binding RecentFiles}"
-                             SelectedItem="{Binding SelectedRecentFile}"
-                             Background="Transparent">
+                             SelectedItem="{Binding SelectedRecentFile}">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem" x:DataType="od:RecentFileItem">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                            </Style>
+                        </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="od:RecentFileItem">
                                 <StackPanel>

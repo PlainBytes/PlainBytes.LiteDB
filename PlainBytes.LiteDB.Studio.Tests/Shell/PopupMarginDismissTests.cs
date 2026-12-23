@@ -1,22 +1,29 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using AvaloniaEdit;
+using AvaloniaEdit.CodeCompletion;
 using AwesomeAssertions;
-using PlainBytes.LiteDB.Studio.Styles;
+using PlainBytes.LiteDB.Studio.Features.SqlEditor;
 using Xunit;
 
 namespace PlainBytes.LiteDB.Studio.Tests.Shell;
 
 /// <summary>
-/// A floating panel stands in a transparent margin for its shadow. A press in
-/// that margin closes the popup, as a press outside it does: in the window's overlay layer the
-/// margin doesn't take the pointer, so Fluent's light dismiss sees the press; on the desktop the
-/// margin is part of the popup's window, so PopupMarginDismiss closes it.
+/// A floating panel stands in a transparent margin for its shadow. A press in that margin closes
+/// the popup, as a press outside it does. In the window's overlay layer the margin doesn't take
+/// the pointer, so the light dismiss sees the press. On the desktop the margin is part of the
+/// popup's window: PlainBytesTheme closes its own panels, and PopupMarginDismiss the completion
+/// list and the suggestions of an auto-complete box.
 /// </summary>
 public class PopupMarginDismissTests
 {
@@ -67,38 +74,79 @@ public class PopupMarginDismissTests
         }
     }
 
-    // On the desktop the press lands in the popup's own window, outside its panel: the dismissal
-    // closes what a press outside would.
-    [AvaloniaFact]
-    public void Dismissing_closes_drop_downs_context_menus_and_whole_menus()
+    [AvaloniaTheory]
+    [InlineData("drop-down")]
+    [InlineData("context menu")]
+    [InlineData("submenu")]
+    [InlineData("suggestions")]
+    [InlineData("completion list")]
+    public void A_press_in_the_margin_of_a_popup_window_closes_it(string kind)
     {
-        var combo = new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, Width = 160 };
+        using var popups = new PopupWindows();
+        var popup = OpenedPopup.Open(kind);
+        try
+        {
+            Settle();
+            popup.IsOpen().Should().BeTrue();
+            var root = TopLevel.GetTopLevel(popup.Panel()).Should().BeOfType<PopupRoot>().Subject;
+
+            var panel = popup.Panel();
+            var below = panel.TranslatePoint(new Point(panel.Bounds.Width / 2, panel.Bounds.Height + 5), root)!.Value;
+
+            root.MouseDown(below, MouseButton.Left);
+
+            popup.IsOpen().Should().BeFalse();
+        }
+        finally
+        {
+            popup.Window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("suggestions")]
+    [InlineData("completion list")]
+    public void A_press_on_the_panel_of_a_popup_window_reaches_it(string kind)
+    {
+        using var popups = new PopupWindows();
+        var popup = OpenedPopup.Open(kind);
+        try
+        {
+            Settle();
+            var root = TopLevel.GetTopLevel(popup.Panel()).Should().BeOfType<PopupRoot>().Subject;
+            var row = popup.Panel().GetVisualDescendants().OfType<ListBoxItem>().First();
+            bool? handled = null;
+            row.AddHandler(InputElement.PointerPressedEvent, (_, e) => handled = e.Handled, RoutingStrategies.Tunnel, handledEventsToo: true);
+
+            root.MouseDown(row.TranslatePoint(new Point(5, 5), root)!.Value, MouseButton.Left);
+
+            handled.Should().BeFalse();
+        }
+        finally
+        {
+            popup.Window.Close();
+        }
+    }
+
+    // A popup with nothing round its panel to press on, such as one of an app's own, stays.
+    [AvaloniaFact]
+    public void A_press_beside_the_panel_of_another_popup_is_left_alone()
+    {
+        using var popups = new PopupWindows();
         var target = new Border { Width = 120, Height = 40 };
-        var contextMenu = new ContextMenu { Items = { new MenuItem { Header = "Rename" } } };
-        var recent = new MenuItem { Header = "Recent", ItemsSource = new[] { new MenuItem { Header = "orders.db" } } };
-        var file = new MenuItem { Header = "File", ItemsSource = new object[] { new MenuItem { Header = "Open" }, recent } };
-        var bar = new Menu { ItemsSource = new[] { file } };
-        var window = Show(new StackPanel { Children = { combo, target, bar } });
+        var panel = new Border { Width = 100, Height = 40, Margin = new Thickness(20), Background = Brushes.White };
+        var popup = new Popup { PlacementTarget = target, Child = panel };
+        var window = Show(new Panel { Children = { target, popup } });
         try
         {
-            combo.IsDropDownOpen = true;
+            popup.IsOpen = true;
             Settle();
-            PopupMarginDismiss.Dismiss(PopupOf(combo));
-            combo.IsDropDownOpen.Should().BeFalse();
+            var root = TopLevel.GetTopLevel(panel).Should().BeOfType<PopupRoot>().Subject;
 
-            contextMenu.Open(target);
+            root.MouseDown(new Point(5, 5), MouseButton.Left);
             Settle();
-            PopupMarginDismiss.Dismiss((Popup)contextMenu.Parent!);
-            contextMenu.IsOpen.Should().BeFalse();
 
-            file.Open();
-            Settle();
-            recent.Open();
-            Settle();
-            PopupMarginDismiss.Dismiss(PopupOf(recent));
-            Settle();
-            recent.IsSubMenuOpen.Should().BeFalse();
-            file.IsSubMenuOpen.Should().BeFalse("a press in a submenu's margin closes the whole menu");
+            popup.IsOpen.Should().BeTrue();
         }
         finally
         {
@@ -106,33 +154,86 @@ public class PopupMarginDismissTests
         }
     }
 
-    [AvaloniaFact]
-    public void Only_points_outside_the_panel_are_in_its_margin()
+    // The lists would also close as focus moves to their window, which hides whether the press
+    // closes them, so neither depends on the focus here.
+    private sealed record OpenedPopup(Window Window, Func<Control> Panel, Func<bool> IsOpen)
     {
-        var panel = new Border
+        public static OpenedPopup Open(string kind)
         {
-            Width = 100,
-            Height = 50,
-            Margin = new Thickness(20, 0, 20, 28),
-            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
-            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top,
-        };
-        var host = new Panel { Children = { panel } };
-        var window = Show(host);
-        try
-        {
-            PopupMarginDismiss.IsInMargin(panel, host, new Point(10, 10)).Should().BeTrue();
-            PopupMarginDismiss.IsInMargin(panel, host, new Point(30, 10)).Should().BeFalse();
-            PopupMarginDismiss.IsInMargin(panel, host, new Point(30, 60)).Should().BeTrue();
-        }
-        finally
-        {
-            window.Close();
+            switch (kind)
+            {
+                case "drop-down":
+                    var combo = new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, Width = 160 };
+                    var window = Show(combo);
+                    combo.IsDropDownOpen = true;
+                    return new OpenedPopup(window, () => ChildOf(combo), () => combo.IsDropDownOpen);
+
+                case "context menu":
+                    var target = new Border { Width = 120, Height = 40 };
+                    var context = new ContextMenu { Placement = PlacementMode.Bottom, Items = { new MenuItem { Header = "Rename" } } };
+                    window = Show(target);
+                    context.Open(target);
+                    return new OpenedPopup(window, () => context, () => context.IsOpen);
+
+                case "submenu":
+                    var recent = new MenuItem { Header = "Recent", ItemsSource = new[] { new MenuItem { Header = "orders.db" } } };
+                    var file = new MenuItem { Header = "File", ItemsSource = new object[] { new MenuItem { Header = "Open" }, recent } };
+                    window = Show(new Menu { ItemsSource = new[] { file } });
+                    file.Open();
+                    Settle();
+                    recent.Open();
+                    // The whole menu closes.
+                    return new OpenedPopup(window, () => ChildOf(recent), () => recent.IsSubMenuOpen || file.IsSubMenuOpen);
+
+                case "suggestions":
+                    var box = new AutoCompleteBox { ItemsSource = new[] { "en-US", "en-GB" }, Width = 160, MinimumPopulateDelay = TimeSpan.Zero };
+                    window = Show(box);
+                    box.Text = "en";
+                    Settle();
+                    box.IsDropDownOpen = true;
+                    return new OpenedPopup(window, () => ChildOf(box), () => box.IsDropDownOpen);
+
+                default:
+                    var editor = new TextEditor { Width = 200, Height = 100 };
+                    editor.Styles.Add(AvaloniaEditTheme());
+                    window = Show(editor);
+                    editor.TextArea.Focus();
+                    var completion = new CompletionWindow(editor.TextArea) { CloseAutomatically = false };
+                    completion.CompletionList.CompletionData.Add(new SqlCompletionData("SELECT", SqlCompletionKind.Keyword));
+                    completion.Styles.Add(AvaloniaEditTheme());
+                    completion.Show();
+                    return new OpenedPopup(window, () => completion.CompletionList, () => completion.IsOpen);
+            }
         }
     }
 
-    private static Popup PopupOf(TemplatedControl control) =>
-        control.GetVisualDescendants().OfType<Popup>().Single(p => p.Name == "PART_Popup");
+    private static Control ChildOf(Control owner) => owner.GetVisualDescendants().OfType<Popup>().First().Child!;
+
+    private static StyleInclude AvaloniaEditTheme() => new(new Uri("avares://PlainBytes.LiteDB.Studio/"))
+    {
+        Source = new Uri("avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml"),
+    };
+
+    /// <summary>
+    /// Gives each popup a window of its own, as the desktop does. Headless windows host popups in
+    /// their overlay layer, by an option with no public way to change it once the app runs.
+    /// </summary>
+    private sealed class PopupWindows : IDisposable
+    {
+        private readonly AvaloniaHeadlessPlatformOptions _options;
+
+        public PopupWindows()
+        {
+            var window = new Window();
+            var platform = window.PlatformImpl!;
+            _options = (AvaloniaHeadlessPlatformOptions)platform.GetType()
+                .GetField("_options", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(platform)!;
+            window.Close();
+            _options.OverlayPopups = false;
+        }
+
+        public void Dispose() => _options.OverlayPopups = true;
+    }
 
     private static Border OpenPanel(Window window, string name) =>
         window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == name && b.IsEffectivelyVisible);

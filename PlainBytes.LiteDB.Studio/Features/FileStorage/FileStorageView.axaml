@@ -59,7 +59,7 @@
             <!-- The file list, and the selected file's preview in a side pane. -->
             <Grid x:Name="FilesPane" ColumnDefinitions="*,Auto,320" IsVisible="{Binding IsLoaded}">
                 <ContentControl x:Name="Results" Content="{Binding Results}" />
-                <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+                <GridSplitter Grid.Column="1" ResizeDirection="Columns" AutomationProperties.Name="Resize preview" />
                 <fs:FilePreviewView x:Name="Preview" Grid.Column="2" DataContext="{Binding Preview}" />
             </Grid>
         </Panel>

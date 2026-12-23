@@ -32,6 +32,9 @@ public sealed class QueryHistoryItem
     /// <summary>Its first line with text, trimmed, with <c>…</c> when more lines follow.</summary>
     public string FirstLine { get; }
 
+    /// <summary>What a screen reader calls the row: its time, that it failed, and its first line.</summary>
+    public string AccessibleName => Failed ? $"{TimeText}, {FailedText}, {FirstLine}" : $"{TimeText}, {FirstLine}";
+
     private static string FirstLineOf(string sql)
     {
         var lines = sql.Split('\n').Select(line => line.Trim()).SkipWhile(line => line.Length == 0).ToList();

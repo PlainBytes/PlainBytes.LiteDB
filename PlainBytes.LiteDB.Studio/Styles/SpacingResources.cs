@@ -33,7 +33,6 @@ public static class SpacingResources
             : throw new InvalidOperationException("The style token RadiusM is missing.");
 
         resources["PanelHeaderPadding"] = new Thickness(space3, space2);
-        resources["TabPadding"] = new Thickness(space3, 0, space1, 0);
         resources["DialogPadding"] = new Thickness(space6);
         resources["DialogSectionMargin"] = new Thickness(0, 0, 0, space6);
         resources["DialogDividerMargin"] = new Thickness(space6, 0);
@@ -55,20 +54,10 @@ public static class SpacingResources
         // and never meets the next column's.
         resources["GridCellPadding"] = new Thickness(space3, 0);
         resources["MessagePadding"] = new Thickness(space4, space3);
-        // Fluent's own padding keys for popup panels, so menus, tooltips and drop-downs take
-        // theirs from the tokens: Space1 round the rows of a menu and of every floating list
-        // (Menu's 4px inset), Space2 by Space1 around a tooltip's text and Space3 around a
-        // flyout's content. The scrollers and margins inside add nothing to the inset.
-        resources["MenuFlyoutPresenterThemePadding"] = new Thickness(space1);
-        resources["MenuFlyoutScrollerMargin"] = new Thickness(0);
-        // A menu row (pb-menu__item): 10px at the sides, centred in its ControlM height.
-        resources["MenuFlyoutItemThemePaddingNarrow"] = new Thickness(10, 0);
-        resources["ComboBoxDropdownBorderPadding"] = new Thickness(space1);
-        resources["ComboBoxDropdownContentMargin"] = new Thickness(0);
+        // Fluent's own keys for the suggestions of an auto-complete box: its rows are inset by
+        // Space1, as a menu's, and the margin inside adds nothing.
         resources["AutoCompleteListPadding"] = new Thickness(space1);
         resources["AutoCompleteListMargin"] = new Thickness(0);
-        resources["ToolTipBorderThemePadding"] = new Thickness(space2, space1);
-        resources["FlyoutContentThemePadding"] = new Thickness(space3);
         resources["FocusRingThickness"] = new Thickness(focus);
         // The ring sits FocusWidth out from the control: its offset plus its own width.
         resources["FocusRingMargin"] = new Thickness(-2 * focus);

@@ -1,5 +1,7 @@
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
@@ -39,6 +41,15 @@ public sealed class SidebarViewTests : IDisposable
             databaseItems.Should().HaveCount(2);
             var firstHeader = databaseItems[0].GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == "first.db").Parent as Control;
             ToolTip.GetTip(firstHeader!).Should().Be(FilePaths.Normalize(first));
+
+            tree.GetVisualDescendants().OfType<TreeViewItem>().Where(item => item.IsEffectivelyVisible)
+                .Select(item => ControlAutomationPeer.CreatePeerForElement(item).GetName())
+                .Should().Equal("first.db", "Collections", "customers", "orders", "System collections", "second.db, read-only", "Collections", "notes", "System collections");
+
+            // A name too long for the sidebar is cut, so its tooltip shows it.
+            var customers = tree.GetVisualDescendants().OfType<TextBlock>().First(text => text.Text == "customers");
+            customers.TextTrimming.Should().Be(TextTrimming.CharacterEllipsis);
+            ToolTip.GetTip((Control)customers.Parent!).Should().Be("customers");
 
             var orders = shell.Workspace.Databases[0].Collections.Items[1];
             tree.SelectedItem = orders;

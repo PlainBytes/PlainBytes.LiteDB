@@ -39,6 +39,8 @@ public sealed class DatabaseNodeViewModel : SidebarItemViewModel
 
     public bool HasMarker => Marker is not null;
 
+    public override string AccessibleName => HasMarker ? $"{Name}, {Marker}" : Name;
+
     public GroupNodeViewModel Collections { get; }
 
     public GroupNodeViewModel SystemCollections { get; }

@@ -52,6 +52,7 @@ public sealed class StyleAudit
     // The states of items the Lists gallery shows besides the selected ones.
     private static readonly string[] ListStates =
         ["hovered item", "hovered selected item", "hovered ComboBox item", "menu bar item", "hovered menu bar item", "open menu bar item", "hovered menu item", "selected tab",
+            "hovered tab", "hovered selected tab", "pressed tab", "pressed selected tab",
             "hovered column header", "focused selected item", "disabled menu item", "sorted column header"];
 
     private readonly ControlGallery _gallery;
@@ -339,8 +340,9 @@ public sealed class StyleAudit
         double space3 = Token<double>("Space3");
 
         // ToggleButton, RadioButton and CheckBox are Buttons too. Check boxes are choices. The
-        // editor search panel's toggles are exempt from size and type, but not from the generic checks.
-        foreach (var button in Placed<Button>().Where(c => c is not CheckBox && !IsChoiceRadio(c) && !IsSearchPanelButton(c)))
+        // editor search panel's toggles are exempt from size and type, but not from the generic
+        // checks. A tab's close button has a look of its own (CheckTabClose).
+        foreach (var button in Placed<Button>().Where(c => c is not CheckBox && !IsChoiceRadio(c) && !IsSearchPanelButton(c) && !IsTabClose(c)))
         {
             _group = RuleGroup.Holds;
             CheckAccentIsIndigo(button);
@@ -835,10 +837,11 @@ public sealed class StyleAudit
     }
 
     // Selected items fill with SurfaceSelected in every state; other items show
-    // nothing, or SurfaceHover while hovered or pressed. Menu bar and menu items use SurfaceHover
-    // or nothing, open or not. List rows take RadiusM corners, menu rows RadiusS, tree and grid
-    // rows none, and menu rows are ControlM tall in 14px app-body type. The selected tab has ink text, an accent underline and no
-    // fill. Lists stand on the surface.
+    // nothing, or SurfaceHover while hovered or pressed, which a hovered one always shows. Menu bar
+    // and menu items use SurfaceHover or nothing, open or not. List rows take RadiusM corners, menu
+    // rows, menu bar items and drop-down rows RadiusS, and tree, grid and JSON rows none. Menu rows
+    // are ControlM tall in 14px app-body type, and tree rows FileTreeRowHeight. Lists stand on the
+    // surface.
     private void CheckLists()
     {
         var subjects = _gallery.Subjects(_stage).ToList();
@@ -852,8 +855,9 @@ public sealed class StyleAudit
             // Menu rows in a menu are step 13's; menu bar items and list rows step 12's.
             var restyle = item is MenuItem { Parent: not Menu } ? RuleGroup.Overlays : RuleGroup.Controls;
             _group = restyle;
-            // Grid and tree rows keep square corners (DataTable, FileTree); menu rows take RadiusS
-            // (Menu); list rows RadiusM (DataTable's pb-list).
+            // Grid and tree rows keep square corners (DataTable, FileTree), and so do JSON rows, as
+            // the hairlines between them need; menu and drop-down rows take RadiusS (Menu, Select);
+            // list rows RadiusM (DataTable's pb-list).
             switch (item)
             {
                 // Square grid and tree rows held before the restyle, so they are Holds.
@@ -866,9 +870,16 @@ public sealed class StyleAudit
                     _group = RuleGroup.Holds;
                     ExpectCorners((TemplatedControl)item, "Radius0", "tree row");
                     _group = restyle;
+                    CheckTreeRowHeight((TreeViewItem)item);
                     break;
-                case MenuItem { Parent: not Menu }:
+                case MenuItem:
                     ExpectCorners((TemplatedControl)item, "RadiusS", "menu row");
+                    break;
+                case ComboBoxItem:
+                    ExpectCorners((TemplatedControl)item, "RadiusS", "drop-down row");
+                    break;
+                case ListBoxItem { Parent: ListBox list } when list.Classes.Contains("json"):
+                    ExpectCorners((TemplatedControl)item, "Radius0", "JSON row");
                     break;
                 default:
                     ExpectCorners((TemplatedControl)item, "RadiusM", "row");
@@ -929,7 +940,7 @@ public sealed class StyleAudit
             }
 
             // Items keep ink text in every state, so it doesn't shift on hover or selection. Menu
-            // items keep Fluent's.
+            // items' text is checked above.
             if (item is TemplatedControl textual and not MenuItem && (isSelected || item is not DataGridRow))
             {
                 if (!IsColor(ItemTextColor(textual), ink))
@@ -961,6 +972,13 @@ public sealed class StyleAudit
                 {
                     Report(fill, $"{StateLabel}fill {DescribeEffective(fill, item)}, not {(hoverAllowed ? $"Transparent or SurfaceHover {Describe(hover)}" : "Transparent")}");
                 }
+
+                // A menu shows the item under the pointer as selected, one at a time.
+                bool shows = item is MenuItem entry ? entry.IsSelected : item.Classes.Contains(":pointerover");
+                if (shows && item.IsEffectivelyEnabled && !fills.Any(v => SameEffectiveColor(v, item, hover)))
+                {
+                    Report(item, $"{StateLabel}hovered, but no SurfaceHover fill");
+                }
             }
         }
 
@@ -981,8 +999,19 @@ public sealed class StyleAudit
         }
     }
 
-    // Column headers stand on the surface: no tint at rest, SurfaceHover or nothing while hovered
-    // or pressed, and separators in Line or none.
+    // A tree row is FileTreeRowHeight tall, without the rows it holds.
+    private void CheckTreeRowHeight(TreeViewItem item)
+    {
+        double want = Token<double>("FileTreeRowHeight");
+        var row = item.GetVisualDescendants().OfType<Border>().First(b => b.Name == "PART_LayoutRoot" && b.TemplatedParent == item);
+        if (Math.Abs(row.Bounds.Height - want) > 0.01)
+        {
+            Report(item, $"{StateLabel}row {row.Bounds.Height}px tall, not FileTreeRowHeight {want}");
+        }
+    }
+
+    // Column headers stand on the surface: no tint at rest, SurfaceHover while hovered or pressed,
+    // and separators in Line or none.
     private void CheckColumnHeaders(IEnumerable<Control> subjects, IBrush hover)
     {
         var surface = ThemeColor("Surface");
@@ -1020,6 +1049,12 @@ public sealed class StyleAudit
                 ExpectText(header, ThemeColor("InkMuted"), "InkMuted");
             }
 
+            if (hovered && header.Name != "PART_TopLeftCornerHeader" && header.Content is not null
+                && !Visible(header).Any(v => SameEffectiveColor(v, header, hover)))
+            {
+                Report(header, $"{StateLabel}no SurfaceHover fill");
+            }
+
             // Glyphs, such as a sorted column's arrow, are not fills: only the header's panels and
             // its separator rules are.
             foreach (var visual in Visible(header).Where(v => v is Border or Panel or ContentPresenter or Rectangle && !IsTransparent(FillOf(v))))
@@ -1041,7 +1076,8 @@ public sealed class StyleAudit
     }
 
     // Tabs (Tabs): ControlM tall in app-label type. The selected tab: ink text, a 2px accent
-    // underline, and no other fill. The others: muted text and nothing drawn behind it.
+    // underline, and no other fill. The others: muted text, ink while hovered or pressed, and
+    // nothing drawn behind it. A tab's close button: see CheckTabClose.
     private void CheckTabs(IEnumerable<Control> subjects)
     {
         var ink = ThemeColor("Ink");
@@ -1052,6 +1088,22 @@ public sealed class StyleAudit
             _group = RuleGroup.Controls;
             CheckHeight(tab);
             CheckType(tab, "TypeAppLabel");
+            foreach (var close in Visible(tab).OfType<Button>().Where(IsTabClose))
+            {
+                CheckTabClose(close);
+            }
+
+            // Hovered or pressed, every text in a tab is ink, whether the tab is selected or not.
+            var states = new[] { (":pointerover", "hovered"), (":pressed", "pressed") }
+                .Where(state => tab.Classes.Contains(state.Item1)).Select(state => state.Item2).ToList();
+            foreach (var state in states)
+            {
+                _shown.Add($"{state} {(tab.IsSelected ? "selected " : string.Empty)}tab");
+                foreach (var text in Visible(tab).OfType<TextBlock>().Where(text => !IsColor(text.Foreground, ink)))
+                {
+                    Report(text, $"{state} tab text {Describe(text.Foreground)}, not Ink");
+                }
+            }
         }
 
         foreach (var tab in tabs.Where(t => t.IsSelected))
@@ -1107,7 +1159,45 @@ public sealed class StyleAudit
         }
     }
 
-    // A part of a button in a tab, such as its close button, which the button rules judge.
+    // A tab's close button (Tabs): IconS square, a muted glyph on no fill in every state. It
+    // doesn't take the focus, so its name says which tab it closes.
+    private void CheckTabClose(Button close)
+    {
+        double size = Token<double>("IconS");
+        if (Math.Abs(close.Bounds.Width - size) > 0.01 || Math.Abs(close.Bounds.Height - size) > 0.01)
+        {
+            Report(close, $"tab close button {close.Bounds.Size}, not IconS {size} square");
+        }
+
+        // A PathIcon fills its drawing, so one of open lines alone would show nothing: the cross is
+        // filled at its centre.
+        if (!Visible(close).OfType<PathIcon>().Any(icon => IsColor(icon.Foreground, ThemeColor("InkMuted")) && icon.Data?.FillContains(new Point(12, 12)) == true))
+        {
+            Report(close, $"{StateLabel}no InkMuted close glyph");
+        }
+
+        foreach (var fill in Visible(close).Where(v => v is Border or ContentPresenter or Panel && !IsTransparent(FillOf(v))))
+        {
+            Report(fill, $"{StateLabel}tab close button fill {Describe(FillOf(fill))}, not none");
+        }
+
+        if (close.Focusable)
+        {
+            Report(close, "a tab close button takes the focus, so the strip isn't one stop");
+        }
+
+        var name = Avalonia.Automation.AutomationProperties.GetName(close);
+        var title = close.FindAncestorOfType<TabStripItem>()?.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault()?.Text;
+        if (name is null || string.IsNullOrEmpty(title) || !name.Contains(title, StringComparison.Ordinal))
+        {
+            Report(close, $"tab close button named \"{name}\", which doesn't say it closes \"{title}\"");
+        }
+    }
+
+    private static bool IsTabClose(Button button) =>
+        button.Classes.Contains("close") && button.FindAncestorOfType<TabStripItem>() is not null;
+
+    // A part of a button in a tab, such as its close button, which has rules of its own.
     private static bool IsInTabButton(Visual visual, TabStripItem tab) =>
         visual.GetSelfAndVisualAncestors().TakeWhile(v => v != tab).Any(v => v is Button);
 
@@ -1616,9 +1706,15 @@ public sealed class StyleAudit
                 && Math.Abs(BoundsIn(v, splitter).Center.Y - (splitter.Bounds.Height / 2)) < 0.51;
 
             _group = RuleGroup.Holds;
-            if (!IsTransparent(splitter.Background))
+            // The Background is the colour of the line; the hit area draws nothing (the fills below).
+            if (!IsColor(splitter.Background, ThemeColor("Line")))
             {
-                Report(splitter, $"hit area fill {Describe(splitter.Background)}, not transparent");
+                Report(splitter, $"Background {Describe(splitter.Background)}, not Line");
+            }
+
+            if (_gallery.IsScreen && string.IsNullOrEmpty(Avalonia.Automation.AutomationProperties.GetName(splitter)))
+            {
+                Report(splitter, "has no accessible name");
             }
 
             foreach (var animated in splitter.GetSelfAndVisualDescendants().OfType<Animatable>().Where(a => a.Transitions is { Count: > 0 }))

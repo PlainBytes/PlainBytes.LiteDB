@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -51,17 +52,22 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
     // its own, which would take the focus and close them.
     private Action? _openPopups;
 
+    private static readonly string[] _screens =
+    [
+        "main", "browser-grid", "browser-json", "browser-indexes", "sql", "files", "properties",
+        "open-database", "create-database", "rebuild", "import", "export",
+        "sql-plan", "system-collection", "files-image",
+        "browser-confirm", "create-index", "json-insert", "json-edit", "name", "file-confirm", "metadata",
+        "open-file-storage", "open-file-storage-listed",
+        "confirm-replace", "confirm-close", "confirm-save",
+    ];
+
+    public static TheoryData<string> ScreenNames() => [.. _screens];
+
     public static TheoryData<string, string> Screens()
     {
         var data = new TheoryData<string, string>();
-        foreach (var screen in new[]
-        {
-            "main", "browser-grid", "browser-json", "browser-indexes", "sql", "files", "properties",
-            "open-database", "create-database", "rebuild", "import", "export",
-            "sql-plan", "system-collection", "files-image",
-            "browser-confirm", "create-index", "json-insert", "json-edit", "name", "file-confirm", "metadata", "open-file-storage",
-            "confirm-replace", "confirm-close", "confirm-save",
-        })
+        foreach (var screen in _screens)
         {
             data.Add(screen, "Light");
             data.Add(screen, "Dark");
@@ -221,6 +227,98 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
         }
     }
 
+    // A screen reader says what a row or tab shows: not nothing, the type of its view model or a
+    // whole document.
+    [AvaloniaTheory]
+    [MemberData(nameof(ScreenNames))]
+    public async Task Each_row_and_tab_has_an_accessible_name(string screen)
+    {
+        Window? window = null;
+        try
+        {
+            (window, var popups) = await ShowAsync(screen, ThemeVariant.Light);
+            Settle();
+            _openPopups?.Invoke();
+            Settle();
+            var items = Items([window, .. popups.Select(popup => popup.Root()!)]).ToList();
+            foreach (var combo in window.GetVisualDescendants().OfType<ComboBox>().Where(c => c.IsEffectivelyVisible && c.IsEffectivelyEnabled).ToList())
+            {
+                combo.IsDropDownOpen = true;
+                Settle();
+                items.AddRange(combo.GetRealizedContainers());
+                combo.IsDropDownOpen = false;
+            }
+
+            var nameless = new List<string>();
+            foreach (var item in items)
+            {
+                var name = ControlAutomationPeer.CreatePeerForElement(item).GetName();
+                var line = $"{item.GetType().Name} of {item.DataContext?.GetType().Name}: \"{name}\"";
+                output.WriteLine(line);
+                if (string.IsNullOrWhiteSpace(name) || name.Contains('\n') || (item.DataContext is { } data and not string && name.Contains(data.GetType().Name, StringComparison.Ordinal)))
+                {
+                    nameless.Add(line);
+                }
+            }
+
+            nameless.Should().BeEmpty();
+
+            // The rows each of these screens is here for, so an empty list can't pass.
+            var rows = items.Select(item => item.DataContext).OfType<object>().Select(data => data.GetType()).ToHashSet();
+            Type[] expected = screen switch
+            {
+                "main" => [typeof(DatabaseNodeViewModel), typeof(GroupNodeViewModel), typeof(CollectionNodeViewModel)],
+                "browser-json" => [typeof(CollectionBrowserViewModel), typeof(JsonEntry)],
+                "sql" => [typeof(SqlEditorViewModel), typeof(QueryHistoryItem), typeof(StatementResult), typeof(SqlCompletionData)],
+                "open-database" => [typeof(RecentFileItem)],
+                "open-file-storage-listed" => [typeof(FileStorageName)],
+                _ => [],
+            };
+            expected.Should().BeSubsetOf(rows);
+        }
+        finally
+        {
+            window?.Close();
+            foreach (var cleanup in Enumerable.Reverse(_cleanup))
+            {
+                await cleanup();
+            }
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_storage_and_recent_file_rows_are_named_by_both_their_lines()
+    {
+        var windows = new List<Window>();
+        try
+        {
+            var (storages, _) = await ShowAsync("open-file-storage-listed", ThemeVariant.Light);
+            windows.Add(storages);
+            var (recent, _) = await ShowAsync("open-database", ThemeVariant.Light);
+            windows.Add(recent);
+            Settle();
+
+            Names(storages).Should().Equal("_files, _chunks", "photos_files, photos_chunks");
+            Name(storages.GetVisualDescendants().OfType<ListBox>().Single()).Should().Be("File storages");
+            Names(recent).Should().Equal($"shop.db, {Path.GetDirectoryName(Database())}");
+        }
+        finally
+        {
+            windows.ForEach(window => window.Close());
+            foreach (var cleanup in Enumerable.Reverse(_cleanup))
+            {
+                await cleanup();
+            }
+        }
+
+        static IEnumerable<string> Names(Window window) => Items([window]).Select(Name);
+        static string Name(Control control) => ControlAutomationPeer.CreatePeerForElement(control).GetName();
+    }
+
+    private static IEnumerable<Control> Items(IEnumerable<Control> roots) =>
+        roots.SelectMany(root => root.GetVisualDescendants()).OfType<Control>()
+            .Where(c => c is ListBoxItem or TreeViewItem or TabStripItem && c.IsEffectivelyVisible);
+
     // Text that clips to its own bounds, so the theme's ring round it never shows: the code
     // editor's text, where the caret marks the focus, and selectable text.
     private static bool ClipsItself(Control control) => control is AvaloniaEdit.Editing.TextArea or SelectableTextBlock;
@@ -230,7 +328,7 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
     private static IEnumerable<Border> FocusRings(Control control)
     {
         var adorners = AdornerLayer.GetAdornerLayer(control)?.Children.Where(a => AdornerLayer.GetAdornedElement(a) is { } adorned && (adorned == control || control.IsVisualAncestorOf(adorned))) ?? [];
-        var parts = control.GetVisualDescendants().OfType<Control>().Where(c => c.Name is "Ring" or "PART_GripFocus" && c.TemplatedParent == control);
+        var parts = control.GetVisualDescendants().OfType<Control>().Where(c => c.Name == "Ring" && c.TemplatedParent == control);
         return adorners.Concat(parts)
             .SelectMany(c => c.GetSelfAndVisualDescendants()).OfType<Border>()
             .Where(b => b.IsEffectivelyVisible && b.BorderBrush is not null && b.BorderThickness != default)
@@ -313,7 +411,8 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
             new Studio.Features.FileStorage.ConfirmRequest("Delete files", "Delete notes.txt from _files? This can't be undone.", "Delete files", "Cancel"),
             variant),
         "metadata" => DialogAsync(new MetadataEditorDialog(), new MetadataEditorViewModel("notes.txt", new BsonDocument { ["author"] = "Ada", ["tags"] = new BsonArray { "shopping" } }, _ => Task.FromResult(true)), variant),
-        "open-file-storage" => OpenFileStorageAsync(variant),
+        "open-file-storage" => OpenFileStorageAsync(variant, Database()),
+        "open-file-storage-listed" => OpenFileStorageAsync(variant, StorageDatabase()),
         "confirm-replace" => DialogAsync(
             new ConfirmReplaceDialog(),
             new Studio.Features.ImportExport.ConfirmRequest("Replace file", "customers.json already exists. Replace it?", "Replace", "Cancel"),
@@ -371,11 +470,13 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
         return (window, []);
     }
 
-    // The SQL editor after a run of two statements, its results on show, the history panel open,
-    // and the completion list open on a word.
+    // The SQL editor after a run of two statements, its results on show, the history panel open on
+    // that run and one that failed, and the completion list open on a word.
     private async Task<(Window, IReadOnlyList<GalleryPopup>)> SqlAsync(ThemeVariant variant)
     {
-        var (shell, window) = await MainWindowAsync(variant, new WorkspaceFeature(), new SqlEditorFeature(null, confirmSave: SqlEditorPrompts.DontSave));
+        var history = new QueryHistoryStore(_folder.File("query-history.json"));
+        history.Add(Database(), new QueryHistoryEntry("SELECT $ FORM customers;", DateTimeOffset.Now.AddMinutes(-5), Failed: true));
+        var (shell, window) = await MainWindowAsync(variant, new WorkspaceFeature(), new SqlEditorFeature(null, history, confirmSave: SqlEditorPrompts.DontSave));
         var query = (SqlEditorViewModel)shell.OpenDocument(SqlEditorFeature.DocumentKind, shell.Workspace.Databases[0].Node);
         query.Text = "SELECT COUNT(*) FROM customers;\nSELECT $ FROM customers;\n";
         Settle();
@@ -383,6 +484,7 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
         await UiWait.UntilAsync(() => query.StatementResults.Count == 2);
         query.SelectedResult = query.StatementResults[^1];
         query.History.IsOpen = true;
+        await UiWait.UntilAsync(() => query.History.Entries.Count == 2);
         Settle();
 
         var view = window.GetVisualDescendants().OfType<SqlEditorView>().Single();
@@ -492,9 +594,9 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
         return (dialog, []);
     }
 
-    private async Task<(Window, IReadOnlyList<GalleryPopup>)> OpenFileStorageAsync(ThemeVariant variant)
+    private async Task<(Window, IReadOnlyList<GalleryPopup>)> OpenFileStorageAsync(ThemeVariant variant, string file)
     {
-        var database = await ServiceAsync();
+        var database = await ServiceAsync(file);
         var viewModel = new OpenFileStorageViewModel(database);
         await viewModel.LoadAsync();
         return await DialogAsync(new OpenFileStorageDialog(), viewModel, variant);
@@ -534,9 +636,9 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
         return (shell, window);
     }
 
-    private async Task<DatabaseService> ServiceAsync()
+    private async Task<DatabaseService> ServiceAsync(string? file = null)
     {
-        var database = new DatabaseService(new ConnectionOptions(Database()));
+        var database = new DatabaseService(new ConnectionOptions(file ?? Database()));
         await database.OpenAsync();
         _cleanup.Add(async () => await database.DisposeAsync());
         return database;
@@ -564,6 +666,20 @@ public sealed class MainScreensTests(ITestOutputHelper output) : IDisposable
         customers.EnsureIndex("city");
         database.GetCollection("orders").Insert(new BsonDocument { ["customer"] = 1, ["total"] = 12.5 });
         database.GetCollection("products").Insert(new BsonDocument { ["name"] = "Tea", ["price"] = 3.2 });
+        return file;
+    }
+
+    // A database with files in the default storage and in one with a prefix.
+    private string StorageDatabase()
+    {
+        var file = _folder.File("files.db");
+        using var database = new LiteDatabase(file);
+        foreach (var prefix in new[] { string.Empty, "photos" })
+        {
+            database.GetStorage<string>(prefix + FileStorageName.FilesSuffix, prefix + FileStorageName.ChunksSuffix)
+                .Upload("notes.txt", "notes.txt", new MemoryStream("Remember the milk."u8.ToArray()));
+        }
+
         return file;
     }
 

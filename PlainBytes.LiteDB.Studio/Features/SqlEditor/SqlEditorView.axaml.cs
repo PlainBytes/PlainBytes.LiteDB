@@ -37,7 +37,6 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
     private bool _swallowSpace;
     private CompletionWindow? _completion;
     private StyleInclude? _completionStyles;
-    private GridLength _historyWidth = new(HistoryStartWidth);
 
     /// <summary>The keywords and functions, while the view has no tab.</summary>
     private static readonly SqlCompletionSource Fallback = new();
@@ -60,6 +59,9 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
 
     /// <summary>The history panel's width when it first shows.</summary>
     public const double HistoryStartWidth = 320;
+
+    /// <summary><see cref="HistoryStartWidth"/> as the column's width.</summary>
+    public static GridLength HistoryStartLength { get; } = new(HistoryStartWidth);
 
     /// <summary>The narrowest the history panel can be dragged.</summary>
     public const double HistoryMinWidth = 200;
@@ -170,26 +172,16 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
     }
 
     /// <summary>
-    /// Gives the history column the panel's width while it shows, so the splitter can drag it,
-    /// and none while it is off, keeping the width dragged to for when it shows again.
+    /// Lets the history column take its width while the panel shows, and none while it is off. Its
+    /// own width stays, so the panel shows again as wide as it was dragged, and the splitter's
+    /// Enter and double-click put back the width it started with.
     /// </summary>
     private void ShowHistoryColumn()
     {
         var column = EditorGrid.ColumnDefinitions[2];
-        if (_viewModel?.History.IsOpen == true)
-        {
-            column.MinWidth = HistoryMinWidth;
-            column.Width = _historyWidth;
-            return;
-        }
-
-        if (column.Width is { IsAbsolute: true, Value: > 0 } width)
-        {
-            _historyWidth = width;
-        }
-
-        column.MinWidth = 0;
-        column.Width = new GridLength(0);
+        var isOpen = _viewModel?.History.IsOpen == true;
+        column.MinWidth = isOpen ? HistoryMinWidth : 0;
+        column.MaxWidth = isOpen ? double.PositiveInfinity : 0;
     }
 
     /// <summary>A double-click on a query of the history runs it again.</summary>

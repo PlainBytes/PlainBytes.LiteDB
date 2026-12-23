@@ -29,6 +29,9 @@ public sealed record RecentFileItem(ConnectionOptions Options)
     public string Name => Path.GetFileName(Options.Filename);
 
     public string Folder => Path.GetDirectoryName(Options.Filename) ?? string.Empty;
+
+    /// <summary>What a screen reader calls the row.</summary>
+    public string AccessibleName => $"{Name}, {Folder}";
 }
 
 /// <summary>

@@ -38,8 +38,13 @@
             between two star rows and moves only the editor and the results.
         -->
         <Grid Grid.Row="0" RowDefinitions="*,Auto">
-            <!-- The history column's width is set in the code-behind: a width to drag while the panel shows, none while it is off. -->
-            <Grid x:Name="EditorGrid" Grid.Row="0" ColumnDefinitions="*,Auto,0">
+            <!-- The code-behind lets the history column take its width only while the panel shows. -->
+            <Grid x:Name="EditorGrid" Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="{x:Static sql:SqlEditorView.HistoryStartLength}" MaxWidth="0" />
+                </Grid.ColumnDefinitions>
                 <!-- The text syncs with SqlEditorViewModel.Text in the code-behind: TextEditor.Text is not bindable. -->
                 <ae:TextEditor x:Name="SqlText"
                                Grid.Column="0"
@@ -47,6 +52,7 @@
                                AutomationProperties.Name="SQL" />
                 <GridSplitter Grid.Column="1"
                               ResizeDirection="Columns"
+                              AutomationProperties.Name="Resize history"
                               IsVisible="{Binding History.IsOpen}" />
                 <!--
                     The queries run on this database, newest first: time and first line, failed ones in
@@ -72,9 +78,15 @@
                         </StackPanel>
                     </Border>
                     <ListBox x:Name="HistoryList"
+                             Classes="two-line"
                              AutomationProperties.Name="History"
                              ItemsSource="{Binding Entries}"
                              SelectedItem="{Binding Selected}">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem" x:DataType="sql:QueryHistoryItem">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                            </Style>
+                        </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="sql:QueryHistoryItem">
                                 <StackPanel>
@@ -122,7 +134,7 @@
                 </DockPanel>
             </Border>
         </Grid>
-        <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+        <GridSplitter Grid.Row="1" ResizeDirection="Rows" AutomationProperties.Name="Resize results" />
         <DockPanel Grid.Row="2">
             <Border Classes="toolbar" DockPanel.Dock="Top">
                 <DockPanel>
@@ -145,10 +157,16 @@
             </Border>
             <Grid ColumnDefinitions="240,1,*">
                 <ListBox x:Name="StatementList"
+                         Classes="two-line"
                          Grid.Column="0"
                          AutomationProperties.Name="Statements"
                          ItemsSource="{Binding StatementResults}"
                          SelectedItem="{Binding SelectedResult}">
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem" x:DataType="sql:StatementResult">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                        </Style>
+                    </ListBox.Styles>
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="sql:StatementResult">
                             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
@@ -171,7 +189,7 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-                <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+                <GridSplitter Grid.Column="1" ResizeDirection="Columns" AutomationProperties.Name="Resize statements" />
                 <Panel Grid.Column="2">
                     <ContentControl x:Name="Results"
                                     Content="{Binding Results}"

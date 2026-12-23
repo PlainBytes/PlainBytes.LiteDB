@@ -41,10 +41,16 @@
                                Text="This database has no file storage yet. Enter a prefix to open a new one; it is saved with the first upload."
                                IsVisible="{Binding HasNoStorages}" />
                     <ListBox x:Name="StorageList"
-                             Classes="storages"
+                             Classes="storages two-line"
+                             AutomationProperties.Name="File storages"
                              ItemsSource="{Binding Storages}"
                              SelectedItem="{Binding SelectedStorage}"
                              IsVisible="{Binding !!Storages.Count}">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem" x:DataType="fs:FileStorageName">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                            </Style>
+                        </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="fs:FileStorageName">
                                 <StackPanel>

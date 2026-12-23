@@ -51,9 +51,15 @@
                       HeadersVisibility="Column" />
             <ListBox x:Name="JsonList"
                      Classes="json"
+                     AutomationProperties.Name="Results as JSON"
                      IsVisible="{Binding IsJsonMode}"
                      SelectionMode="Multiple"
                      ItemsSource="{Binding JsonEntries}">
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem" x:DataType="results:JsonEntry">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                    </Style>
+                </ListBox.Styles>
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="results:JsonEntry">
                         <SelectableTextBlock Classes="code" Text="{Binding Text}" />

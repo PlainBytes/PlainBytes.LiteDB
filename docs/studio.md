@@ -83,6 +83,8 @@ Choose **File > Open database…** (Ctrl+O) or **File > New database…** (Ctrl+
 
 The dialog lists your 10 most recent files with the options you used, but never the password. You can open several databases at once. Each one appears in the sidebar with its collections and, under **System collections**, its system collections, such as `$cols`. Right-click a database for **Refresh** and **Close database**.
 
+Collections, queries and files open in tabs. Choose **File > Close tab** (Ctrl+W), or Cmd+W on macOS, to close the active one.
+
 ## Run SQL
 
 Choose **File > New query**, or **Open SQL editor** on a database or collection, to open a SQL tab on that database. On a collection, the tab starts with a query for its first documents. The editor highlights LiteDB SQL.

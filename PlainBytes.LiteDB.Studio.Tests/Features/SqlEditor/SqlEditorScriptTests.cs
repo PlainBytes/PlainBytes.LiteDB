@@ -1,5 +1,7 @@
 using System.Text;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -65,6 +67,8 @@ public sealed class SqlEditorScriptTests : IDisposable
             File.WriteAllText(path, "SELECT 1;");
             var query = await OpenScriptAsync(shell, path);
             var view = View(window, query);
+            var tab = ControlAutomationPeer.CreatePeerForElement(window.GetVisualDescendants().OfType<TabStripItem>().Single());
+            tab.GetName().Should().Be("daily.sql · orders.db");
             var titles = new List<string>();
             query.PropertyChanged += (_, e) =>
             {
@@ -91,6 +95,7 @@ public sealed class SqlEditorScriptTests : IDisposable
             Dispatcher.UIThread.RunJobs();
             window.GetVisualDescendants().OfType<TextBlock>()
                 .Should().Contain(text => text.Text == "daily.sql · orders.db •", "the tab header follows the title");
+            tab.GetName().Should().Be("daily.sql · orders.db •", "so does the name a screen reader reads");
         }
         finally
         {

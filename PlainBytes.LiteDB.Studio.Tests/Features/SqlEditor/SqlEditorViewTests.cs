@@ -344,7 +344,7 @@ public sealed class SqlEditorViewTests : IDisposable
             Dispatcher.UIThread.RunJobs();
             var view = ShowView(shell, window, query);
             var column = Named<Grid>(view, "EditorGrid").ColumnDefinitions[2];
-            column.Width.Should().Be(new GridLength(0), "the panel is off");
+            column.ActualWidth.Should().Be(0, "the panel is off");
 
             query.History.IsOpen = true;
             Dispatcher.UIThread.RunJobs();
@@ -356,8 +356,7 @@ public sealed class SqlEditorViewTests : IDisposable
             column.Width = new GridLength(410);
             query.History.IsOpen = false;
             Dispatcher.UIThread.RunJobs();
-            column.Width.Should().Be(new GridLength(0));
-            column.MinWidth.Should().Be(0);
+            column.ActualWidth.Should().Be(0);
 
             query.History.IsOpen = true;
             Dispatcher.UIThread.RunJobs();

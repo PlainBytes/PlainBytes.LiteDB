@@ -62,28 +62,71 @@ public class StyleRulesTests
         }
     }
 
-    // Drop-downs, tooltips and flyouts take Fluent's padding keys from the Space tokens: floating
-    // lists inset their rows by Space1 on every side, as a menu does, with nothing added inside.
+    // Drop-downs, tooltips and flyouts take their padding from the Space tokens: floating lists
+    // inset their rows by Space1 on every side, as a menu does, with nothing added inside.
     [AvaloniaFact]
     public void Popup_panels_take_their_padding_from_the_space_tokens()
     {
         var space1 = (double)Resource("Space1")!;
         var space2 = (double)Resource("Space2")!;
         var space3 = (double)Resource("Space3")!;
+        var tip = new ToolTip { Content = "Close tab" };
+        var flyout = new FlyoutPresenter { Content = "customers" };
+        var combo = new ComboBox { ItemsSource = new[] { "Shared", "Direct" } };
+        var box = new AutoCompleteBox { ItemsSource = new[] { "en-US", "en-GB" }, MinimumPrefixLength = 0 };
+        var window = Show(new StackPanel { Children = { tip, flyout, combo, box } });
+        try
+        {
+            window.UpdateLayout();
+            tip.Padding.Should().Be(new Thickness(space2, space1));
+            flyout.Padding.Should().Be(new Thickness(space3));
 
-        Resource("ComboBoxDropdownBorderPadding").Should().Be(new Thickness(space1));
-        Resource("ComboBoxDropdownContentMargin").Should().Be(default(Thickness));
-        Resource("AutoCompleteListPadding").Should().Be(new Thickness(space1));
-        Resource("AutoCompleteListMargin").Should().Be(default(Thickness));
-        Resource("ToolTipBorderThemePadding").Should().Be(new Thickness(space2, space1));
-        Resource("FlyoutContentThemePadding").Should().Be(new Thickness(space3));
+            combo.IsDropDownOpen = true;
+            Settle();
+            RowInset(combo, "PopupBorder").Should().Be(new Point(space1, space1));
+            combo.IsDropDownOpen = false;
+
+            box.Focus();
+            box.Text = "en";
+            box.IsDropDownOpen = true;
+            Settle();
+            RowInset(box, "PART_SuggestionsContainer").Should().Be(new Point(space1, space1));
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        // Where the first row starts inside the panel's edge.
+        Point RowInset(Control owner, string name)
+        {
+            var panel = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == name && b.TemplatedParent == owner);
+            var row = panel.GetVisualDescendants().OfType<ListBoxItem>().First();
+            return row.TranslatePoint(default, panel)!.Value - new Point(panel.BorderThickness.Left, panel.BorderThickness.Top);
+        }
     }
 
     // A menu insets its rows by Space1 on every side.
     [AvaloniaFact]
-    public void Menus_inset_their_rows_by_space1() =>
-        StylePending.Check("rule menu padding", RuleGroup.Overlays, () =>
-            Resource("MenuFlyoutPresenterThemePadding").Should().Be(new Thickness((double)Resource("Space1")!)));
+    public void Menus_inset_their_rows_by_space1()
+    {
+        var flyout = new MenuFlyoutPresenter();
+        var context = new ContextMenu();
+        var window = Show(new StackPanel { Children = { flyout, context } });
+        try
+        {
+            window.UpdateLayout();
+            StylePending.Check("rule menu padding", RuleGroup.Overlays, () =>
+            {
+                flyout.Padding.Should().Be(new Thickness((double)Resource("Space1")!));
+                context.Padding.Should().Be(new Thickness((double)Resource("Space1")!));
+            });
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 
     [AvaloniaFact]
     public void Controls_show_a_2px_accent_focus_ring()
@@ -305,8 +348,8 @@ public class StyleRulesTests
     }
 
     // Focused from the keyboard, a splitter's grip takes the ring (SplitView's
-    // .pb-split__grip:focus-visible): FocusWidth of the accent, 2px out from the 5 by 24px grip,
-    // and the divider itself none.
+    // .pb-split__grip:focus-visible): FocusWidth of the accent with RadiusM corners, 2px out from
+    // the 5 by 24px grip, and the divider itself none.
     [AvaloniaTheory]
     [InlineData(GridResizeDirection.Columns, 13, 32)]
     [InlineData(GridResizeDirection.Rows, 32, 13)]
@@ -318,18 +361,18 @@ public class StyleRulesTests
         try
         {
             splitter.FocusAdorner.Should().BeNull("the ring is on the grip");
-            Border Ring() => splitter.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_GripFocus");
-            Ring().IsVisible.Should().BeFalse();
+            Border Ring() => splitter.GetVisualDescendants().OfType<Border>().Single(b => b.GetVisualParent() is Panel { Name: "Ring" });
+            Ring().IsEffectivelyVisible.Should().BeFalse();
 
             splitter.Focus(NavigationMethod.Tab);
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
             var ring = Ring();
-            ring.IsVisible.Should().BeTrue();
+            ring.IsEffectivelyVisible.Should().BeTrue();
             ring.Bounds.Size.Should().Be(new Size(width, height));
             ring.BorderThickness.Should().Be(new Thickness((double)Resource("FocusWidth")!));
-            ring.CornerRadius.Should().Be((CornerRadius)Resource("RadiusXs")!);
+            ring.CornerRadius.Should().Be((CornerRadius)Resource("RadiusM")!);
             window.TryFindResource("IndigoBrush", window.ActualThemeVariant, out var accent).Should().BeTrue();
             ring.BorderBrush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)accent!).Color);
         }

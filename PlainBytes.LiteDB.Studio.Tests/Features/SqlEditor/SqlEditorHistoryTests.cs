@@ -1,3 +1,5 @@
+using Avalonia.Automation.Peers;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -57,6 +59,39 @@ public sealed class SqlEditorHistoryTests : IDisposable
             Sqls(query).Should().HaveCount(4, "a run is recorded once, not per statement");
             File.ReadAllText(store.Path).Should().NotContain("p4ram-value");
             store.Load(query.Database.Options.Filename).Select(entry => entry.Sql).Should().Equal(Sqls(query));
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_history_and_statement_rows_say_what_they_show_to_a_screen_reader()
+    {
+        var (shell, window, _) = await ShowAsync();
+        try
+        {
+            var (query, view) = OpenQuery(shell, window, "SELECT 1;");
+            query.History.IsOpen = true;
+            await query.RunAsync();
+            query.Text = "SELECT $ FROM orders;\nSELECT $ FROM orders LIMIT ten;";
+            await query.RunAsync();
+            await query.History.Pending;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Names("StatementList").Should().Equal("1, SELECT, 1 document", "2, SELECT, Failed");
+            Names("HistoryList").Should().Equal(
+                $"{query.History.Entries[0].TimeText}, failed, SELECT $ FROM orders; …",
+                $"{query.History.Entries[1].TimeText}, SELECT 1;");
+
+            IEnumerable<string> Names(string name)
+            {
+                var list = view.GetVisualDescendants().OfType<ListBox>().Single(box => box.Name == name);
+                return Enumerable.Range(0, list.ItemCount).Select(index => ControlAutomationPeer.CreatePeerForElement(list.ContainerFromIndex(index)!).GetName());
+            }
         }
         finally
         {

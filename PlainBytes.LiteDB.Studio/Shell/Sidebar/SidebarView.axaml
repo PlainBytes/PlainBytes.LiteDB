@@ -8,32 +8,35 @@
             <TextBlock Text="{Binding Header}" />
         </Border>
         <TreeView x:Name="Tree"
+                  AutomationProperties.Name="{Binding Header}"
                   ItemsSource="{Binding Databases}"
                   SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
             <TreeView.Styles>
                 <Style Selector="TreeViewItem" x:DataType="sidebar:SidebarItemViewModel">
                     <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
                 </Style>
             </TreeView.Styles>
             <TreeView.DataTemplates>
                 <TreeDataTemplate DataType="sidebar:DatabaseNodeViewModel"
                                   x:DataType="sidebar:DatabaseNodeViewModel"
                                   ItemsSource="{Binding Children}">
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="{StaticResource Space2}"
-                                Background="Transparent"
-                                ToolTip.Tip="{Binding Path}">
+                    <Grid Classes="row" ColumnDefinitions="Auto,*,Auto" ToolTip.Tip="{Binding Path}">
                         <TextBlock Text="{Binding Name}" />
-                        <TextBlock Classes="muted" Text="{Binding Marker}" IsVisible="{Binding HasMarker}" />
-                    </StackPanel>
+                        <TextBlock Classes="facts" Text="{Binding Marker}" IsVisible="{Binding HasMarker}" />
+                    </Grid>
                 </TreeDataTemplate>
                 <TreeDataTemplate DataType="sidebar:GroupNodeViewModel"
                                   x:DataType="sidebar:GroupNodeViewModel"
                                   ItemsSource="{Binding Items}">
-                    <TextBlock Classes="label muted" Text="{Binding Header}" />
+                    <Grid Classes="row" ColumnDefinitions="Auto,*">
+                        <TextBlock Classes="muted" Text="{Binding Header}" />
+                    </Grid>
                 </TreeDataTemplate>
                 <DataTemplate DataType="sidebar:CollectionNodeViewModel" x:DataType="sidebar:CollectionNodeViewModel">
-                    <TextBlock Text="{Binding Name}" />
+                    <Grid Classes="row" ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding Name}">
+                        <TextBlock Text="{Binding Name}" />
+                    </Grid>
                 </DataTemplate>
             </TreeView.DataTemplates>
         </TreeView>

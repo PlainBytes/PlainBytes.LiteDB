@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Headless.XUnit;
@@ -76,6 +77,42 @@ public class DocumentResultsViewTests
         finally
         {
             window.Close();
+        }
+    }
+
+    // A row holds the whole document as text, so its name is only its number.
+    [AvaloniaFact]
+    public void A_json_row_is_named_by_its_number_which_follows_inserts_and_removals()
+    {
+        var results = new DocumentResultsViewModel { Mode = DocumentResultsMode.Json };
+        results.Show([new BsonDocument { ["_id"] = 1 }, new BsonDocument { ["_id"] = 2 }]);
+        var view = new DocumentResultsView { DataContext = results };
+        var window = new Window { Content = view, Width = 600, Height = 400 };
+        window.Show();
+        try
+        {
+            Names().Should().Equal("Document 1", "Document 2");
+
+            results.Insert(0, new BsonDocument { ["_id"] = 0 });
+            Names().Should().Equal("Document 1", "Document 2", "Document 3");
+
+            results.Remove(1);
+            Names().Should().Equal("Document 1", "Document 2");
+
+            results.Show([3, 4]);
+            Names().Should().Equal("Value 1", "Value 2");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        IEnumerable<string> Names()
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var list = view.GetVisualDescendants().OfType<ListBox>().Single();
+            return Enumerable.Range(0, list.ItemCount).Select(index => ControlAutomationPeer.CreatePeerForElement(list.ContainerFromIndex(index)!).GetName());
         }
     }
 

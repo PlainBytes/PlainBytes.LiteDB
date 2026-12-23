@@ -17,6 +17,9 @@ public sealed record FileStorageName(string Prefix, string Files, string Chunks)
 
     public bool IsDefault => Prefix.Length == 0;
 
+    /// <summary>What a screen reader calls the storage in a list.</summary>
+    public string AccessibleName => $"{Files}, {Chunks}";
+
     /// <summary>The storage with the given prefix; "" is the default storage.</summary>
     public static FileStorageName FromPrefix(string prefix)
     {

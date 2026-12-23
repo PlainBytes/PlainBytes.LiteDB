@@ -16,15 +16,11 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
-    <!-- The storages found: a list with a 1px line edge. Hover and selection are the general list item rules. -->
+    <!-- The storages found: a list with a 1px line edge. -->
     <Style Selector="ListBox.storages">
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="MaxHeight" Value="200" />
-    </Style>
-    <Style Selector="ListBox.storages > ListBoxItem">
-        <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
     </Style>
 
     <!-- The transfer status under the file list: a surface strip with a 1px line edge above. -->
