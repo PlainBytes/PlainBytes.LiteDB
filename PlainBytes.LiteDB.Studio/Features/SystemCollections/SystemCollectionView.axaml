@@ -8,10 +8,6 @@
         field and Load documents; one that needs it says so until it first loads. Enter in the field
         loads. The rows show in the shared results view, at most 1,000.
     -->
-    <UserControl.Styles>
-        <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/SystemCollections/SystemCollectionsStyles.axaml" />
-    </UserControl.Styles>
-
     <DockPanel>
         <Border Classes="toolbar" DockPanel.Dock="Top" IsVisible="{Binding HasParameterField}">
             <StackPanel x:Name="ParameterBar" Classes="field">
@@ -37,7 +33,8 @@
         </Border>
         <TextBlock x:Name="ErrorText"
                    DockPanel.Dock="Top"
-                   Classes="error system-error"
+                   Classes="error"
+                   Margin="{DynamicResource ToolbarPadding}"
                    Text="{Binding GeneralError}" />
         <Panel>
             <StackPanel x:Name="Prompt" Classes="empty" IsVisible="{Binding ShowsPrompt}">

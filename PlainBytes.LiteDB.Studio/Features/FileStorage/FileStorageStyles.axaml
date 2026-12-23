@@ -1,5 +1,5 @@
 <!--
-    The file storage tab and dialog. Included from their own Styles, so these selectors reach only
+    The file storage tab and dialogs. Included from their own Styles, so these selectors reach only
     them. Spacing uses DynamicResource, since the Space tokens and the Thickness keys live in the
     application's resources.
 -->

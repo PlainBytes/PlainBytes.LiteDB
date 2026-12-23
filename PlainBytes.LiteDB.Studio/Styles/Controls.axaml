@@ -1,10 +1,9 @@
 <!--
     The Studio's own styles on top of PlainBytesTheme, which gives the controls their look: the app
-    type scale, toolbars, rows with two lines, and the data grid,
-    which the theme leaves to Fluent. They follow the PlainBytes app guide
-    (PlainBytes.Ui, rules/apps.md). Colours come from the theme's tokens as dynamic resources, so
-    they follow the OS theme. Paddings and margins use the Thickness resources that
-    SpacingResources builds from the Space tokens.
+    type scale, toolbars, rows with two lines, and the data grid, which the theme leaves to Fluent.
+    They follow the PlainBytes app guide (PlainBytes.Ui, rules/apps.md). Colours come from the
+    theme's tokens as dynamic resources, so they follow the OS theme. Paddings and margins use the
+    Thickness resources that SpacingResources builds from the Space tokens.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -44,25 +43,18 @@
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
                 <Border BorderBrush="{DynamicResource IndigoBrush}"
-                        BorderThickness="{DynamicResource FocusRingThickness}"
+                        BorderThickness="{DynamicResource FocusWidthThickness}"
                         CornerRadius="{StaticResource Radius0}" />
             </FocusAdornerTemplate>
         </Setter>
     </Style>
 
     <!--
-        The app type scale: heading and subheading (app-heading) for panels and dialogs, body
-        (app-body), label (app-label) for headings over a list or a choice, caption (app-caption)
-        for meta under a name, and code and mono (app-mono) for paths, ids, numbers and code.
-        Nothing smaller than 12px.
+        The app type scale, beside the theme's own text classes: subheading (app-heading) for the
+        title of a window that isn't a dialog of the theme, body (app-body), label (app-label) for
+        headings over a list or a choice, and code (app-mono) for selectable text, which the theme's
+        mono doesn't reach.
     -->
-    <Style Selector="TextBlock.heading">
-        <Setter Property="FontSize" Value="{StaticResource TypeAppHeadingSize}" />
-        <Setter Property="LineHeight" Value="{StaticResource TypeAppHeadingLineHeight}" />
-        <Setter Property="LetterSpacing" Value="{StaticResource TypeAppHeadingLetterSpacing}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeAppHeadingWeight}" />
-        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-    </Style>
     <Style Selector="TextBlock.subheading">
         <Setter Property="FontSize" Value="{StaticResource TypeAppHeadingSize}" />
         <Setter Property="LineHeight" Value="{StaticResource TypeAppHeadingLineHeight}" />
@@ -82,35 +74,12 @@
         <Setter Property="LetterSpacing" Value="{StaticResource TypeAppLabelLetterSpacing}" />
         <Setter Property="FontWeight" Value="{StaticResource TypeAppLabelWeight}" />
     </Style>
-    <Style Selector="TextBlock.caption">
-        <Setter Property="FontSize" Value="{StaticResource TypeAppCaptionSize}" />
-        <Setter Property="LineHeight" Value="{StaticResource TypeAppCaptionLineHeight}" />
-        <Setter Property="LetterSpacing" Value="{StaticResource TypeAppCaptionLetterSpacing}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeAppCaptionWeight}" />
-    </Style>
     <Style Selector="TextBlock.muted">
         <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
-    </Style>
-    <Style Selector="TextBlock.code">
-        <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeAppMonoSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeAppMonoWeight}" />
     </Style>
     <Style Selector="SelectableTextBlock.code">
         <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
         <Setter Property="FontSize" Value="{StaticResource TypeAppMonoSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeAppMonoWeight}" />
-    </Style>
-    <!-- Data values in a table, such as numbers, ids and dates. -->
-    <Style Selector="TextBlock.mono">
-        <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeAppMonoSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeAppMonoWeight}" />
-    </Style>
-    <Style Selector="TextBlock.version">
-        <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeAppMonoSize}" />
-        <Setter Property="LineHeight" Value="{StaticResource TypeAppMonoLineHeight}" />
         <Setter Property="FontWeight" Value="{StaticResource TypeAppMonoWeight}" />
     </Style>
 

@@ -9,9 +9,6 @@
     <Style Selector="TextBox.browser-expression">
         <Setter Property="MinWidth" Value="160" />
     </Style>
-    <Style Selector="TextBox.browser-expression, ComboBox.browser-page-size">
-        <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
 
     <Style Selector="StackPanel.browser-pager">
         <Setter Property="Orientation" Value="Horizontal" />

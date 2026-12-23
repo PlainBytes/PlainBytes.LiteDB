@@ -31,7 +31,6 @@
                         <TextBlock Classes="muted" Text="Page size" />
                     </Label>
                     <ComboBox x:Name="PageSizeBox"
-                              Classes="browser-page-size"
                               AutomationProperties.Name="Page size"
                               ItemsSource="{x:Static browser:CollectionBrowserViewModel.PageSizes}"
                               SelectedItem="{Binding PageSize}">

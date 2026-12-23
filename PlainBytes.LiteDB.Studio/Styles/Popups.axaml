@@ -1,8 +1,8 @@
 <!--
     The floating panels PlainBytesTheme leaves to Fluent and AvaloniaEdit: the suggestions of an
-    AutoCompleteBox, the editor's completion list and its tooltip, and the brushes of the editor's
-    search panel, whose styles are in SqlEditorStyles.axaml. They look as the theme's own: a
-    SurfaceRaised panel with a 1px Line edge, RadiusL corners, ShadowOverlay and rows inset by 4px.
+    AutoCompleteBox, and the editor's completion list and its tooltip. The editor's search panel is
+    in SqlEditorStyles.axaml. They look as the theme's own: a SurfaceRaised panel with a 1px Line
+    edge, RadiusL corners, ShadowOverlay and rows inset by 4px.
 
     ShadowOverlay is the one shadow: popups ask the window manager for none of its own. On the
     desktop a popup is a transparent window as big as its content, so the panel stands in a
@@ -11,9 +11,9 @@
     what the list opens from. A press in the margin closes the popup, as one outside it does
     (PopupMarginDismiss).
 
-    AvaloniaEdit's templates read the brushes as dynamic resources on their parts, which a style
-    can't outrank, so this sets its own keys, per theme. The keys are Default, for light, and Dark,
-    as the tokens' are.
+    AvaloniaEdit's tooltip reads its brushes as dynamic resources on its parts, which a style
+    can't outrank, so this sets AvaloniaEdit's own keys, per theme. The keys are Default, for light,
+    and Dark, as the tokens' are.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -25,15 +25,11 @@
             <Thickness x:Key="CompletionToolTipBorderThickness">1</Thickness>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Default">
-                    <SolidColorBrush x:Key="SearchPanelBackgroundBrush" Color="{DynamicResource SurfaceRaised}" />
-                    <SolidColorBrush x:Key="SearchPanelBorderBrush" Color="{DynamicResource Line}" />
                     <SolidColorBrush x:Key="CompletionToolTipBackground" Color="{DynamicResource SurfaceRaised}" />
                     <SolidColorBrush x:Key="CompletionToolTipBorderBrush" Color="{DynamicResource Line}" />
                     <SolidColorBrush x:Key="CompletionToolTipForeground" Color="{DynamicResource Ink}" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="SearchPanelBackgroundBrush" Color="{DynamicResource SurfaceRaised}" />
-                    <SolidColorBrush x:Key="SearchPanelBorderBrush" Color="{DynamicResource Line}" />
                     <SolidColorBrush x:Key="CompletionToolTipBackground" Color="{DynamicResource SurfaceRaised}" />
                     <SolidColorBrush x:Key="CompletionToolTipBorderBrush" Color="{DynamicResource Line}" />
                     <SolidColorBrush x:Key="CompletionToolTipForeground" Color="{DynamicResource Ink}" />

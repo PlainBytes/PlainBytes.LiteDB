@@ -40,7 +40,7 @@
     </Style>
 
     <!--
-        The grid's cover for a disabled grid, hidden otherwise: square, like everything else. Its
+        The grid's cover for a disabled grid, hidden otherwise: square, as the grid is. Its
         template sets CornerRadius 2 itself, which outranks a plain style; a style with a
         pseudo-class outranks the template, so this names both states of the grid.
     -->

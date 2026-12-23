@@ -6,8 +6,8 @@ using Avalonia.Styling;
 namespace PlainBytes.LiteDB.Studio.Styles;
 
 /// <summary>
-/// Builds the Thickness resources that Controls.axaml uses from the Space tokens of PlainBytesTheme,
-/// since XAML can't compose a Thickness from double resources.
+/// Builds the Thickness resources that the Studio's styles and views use from the Space tokens of
+/// PlainBytesTheme, since XAML can't compose a Thickness from double resources.
 /// </summary>
 public static class SpacingResources
 {
@@ -27,14 +27,13 @@ public static class SpacingResources
         var space3 = Token("Space3");
         var space4 = Token("Space4");
         var space6 = Token("Space6");
-        var focus = Token("FocusWidth");
 
         // What stands under a pane header, in line with its title.
         resources["PanePadding"] = new Thickness(space3, space2);
         resources["FormPadding"] = new Thickness(space6);
         // The body of a dialog scrolls up to the panel's edge, so its bar stands in the inset and the
         // focus rings have room on every side.
-        var ring = focus + Token("FocusOffset");
+        var ring = Token("FocusWidth") + Token("FocusOffset");
         resources["DialogBodyRoom"] = new Thickness(space6, ring);
         resources["DialogBodyMargin"] = new Thickness(-space6, -ring);
         resources["DialogStatusGap"] = new Thickness(0, space3, 0, 0);
@@ -53,7 +52,6 @@ public static class SpacingResources
         // Space1, as a menu's, and the margin inside adds nothing.
         resources["AutoCompleteListPadding"] = new Thickness(space1);
         resources["AutoCompleteListMargin"] = new Thickness(0);
-        resources["FocusRingThickness"] = new Thickness(focus);
         // Fluent's key for the padding of an auto-complete box: a text box's, so their text lines up.
         resources["TextControlThemePadding"] = new Thickness(10, 5);
 

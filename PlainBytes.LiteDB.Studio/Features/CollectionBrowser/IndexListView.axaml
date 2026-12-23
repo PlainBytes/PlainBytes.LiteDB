@@ -52,7 +52,7 @@
                     <DataGridTemplateColumn Header="Expression" Width="*">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate x:DataType="browser:IndexItem">
-                                <TextBlock Classes="code browser-cell" Text="{Binding Expression}" />
+                                <TextBlock Classes="mono browser-cell" Text="{Binding Expression}" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>

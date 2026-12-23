@@ -6,10 +6,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Style Selector="TextBlock.mono">
-        <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-
     <!-- What the export wrote: the signal-ok colour, as the error is signal-fail. -->
     <Style Selector="TextBlock.done">
         <Setter Property="Foreground" Value="{DynamicResource SignalOkBrush}" />

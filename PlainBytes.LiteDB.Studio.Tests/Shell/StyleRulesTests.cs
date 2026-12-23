@@ -161,18 +161,13 @@ public class StyleRulesTests
         }
     }
 
-    // The app type scale: app-heading for panels and dialogs (whose
-    // titles are subheadings), app-body, app-label, app-caption for meta, and app-mono for code,
-    // data values and versions.
+    // The app type scale: app-heading for the title of a window that isn't a dialog of the theme,
+    // app-body, app-label, and app-mono for data values.
     [AvaloniaTheory]
-    [InlineData("heading", "TypeAppHeading")]
     [InlineData("subheading", "TypeAppHeading")]
     [InlineData("body", "TypeAppBody")]
     [InlineData("label", "TypeAppLabel")]
-    [InlineData("caption", "TypeAppCaption")]
-    [InlineData("code", "TypeAppMono")]
     [InlineData("mono", "TypeAppMono")]
-    [InlineData("version", "TypeAppMono")]
     public void Text_styles_take_their_type_from_the_app_scale(string style, string type)
     {
         var text = new TextBlock { Text = "Collections", Classes = { style } };
