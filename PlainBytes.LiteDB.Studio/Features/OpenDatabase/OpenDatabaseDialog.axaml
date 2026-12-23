@@ -5,28 +5,18 @@
         xmlns:od="using:PlainBytes.LiteDB.Studio.Features.OpenDatabase"
         x:Class="PlainBytes.LiteDB.Studio.Features.OpenDatabase.OpenDatabaseDialog"
         x:DataType="od:OpenDatabaseViewModel"
+        Classes="dialog"
         Title="{Binding Title}"
         Icon="/Assets/app-icon.png"
-        Width="760"
-        SizeToContent="Height"
-        CanResize="False"
-        ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
-    <Border Classes="dialog">
-        <DockPanel>
-            <StackPanel DockPanel.Dock="Bottom" Spacing="{StaticResource Space3}">
-                <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding GeneralError}" />
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{StaticResource Space2}">
-                    <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
-                    <Button x:Name="OpenButton"
-                            Classes="primary"
-                            Content="{Binding ActionText}"
-                            Command="{Binding OpenCommand}"
-                            IsDefault="True" />
-                </StackPanel>
-            </StackPanel>
+        AutomationProperties.HelpText="">
+    <!-- No help text, as the theme would read out the labels and hints on their own. -->
+    <Window.Resources>
+        <x:Double x:Key="DialogWidth">760</x:Double>
+    </Window.Resources>
 
-            <Grid ColumnDefinitions="*,Auto,240" Margin="{DynamicResource DialogSectionMargin}">
+    <Grid RowDefinitions="*,Auto,Auto">
+        <controls:DialogBody>
+            <Grid ColumnDefinitions="*,Auto,240" ColumnSpacing="{StaticResource Space6}">
                 <StackPanel Grid.Column="0" Spacing="{StaticResource Space4}">
                     <controls:SegmentedSwitch x:Name="ModeSwitch" AutomationProperties.Name="Database file" Value="{Binding Mode}">
                         <TabStripItem x:Name="OpenModeOption" Tag="{x:Static od:OpenDatabaseMode.OpenExisting}">Open an existing file</TabStripItem>
@@ -138,10 +128,10 @@
                     </StackPanel>
                 </StackPanel>
 
-                <Border Grid.Column="1" Width="1" Margin="{DynamicResource DialogDividerMargin}" Background="{DynamicResource LineBrush}" />
+                <Border Grid.Column="1" Width="1" Background="{DynamicResource LineBrush}" />
 
                 <DockPanel Grid.Column="2">
-                    <HeaderedContentControl Classes="pane-header" DockPanel.Dock="Top" Header="Recent files" />
+                    <HeaderedContentControl Classes="pane-header" DockPanel.Dock="Top" Background="Transparent" Header="Recent files" />
                     <TextBlock x:Name="NoRecentFiles"
                                DockPanel.Dock="Top"
                                Classes="hint"
@@ -150,6 +140,7 @@
                                IsVisible="{Binding !RecentFiles.Count}" />
                     <ListBox x:Name="RecentList"
                              Classes="two-line"
+                             TextBlock.TextWrapping="NoWrap"
                              AutomationProperties.Name="Recent files"
                              ItemsSource="{Binding RecentFiles}"
                              SelectedItem="{Binding SelectedRecentFile}">
@@ -169,6 +160,19 @@
                     </ListBox>
                 </DockPanel>
             </Grid>
-        </DockPanel>
-    </Border>
+        </controls:DialogBody>
+        <ScrollViewer Grid.Row="1" Classes="dialog-status">
+            <StackPanel>
+                <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding GeneralError}" />
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Classes="actions">
+            <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button x:Name="OpenButton"
+                    Classes="primary"
+                    Content="{Binding ActionText}"
+                    Command="{Binding OpenCommand}"
+                    IsDefault="True" />
+        </StackPanel>
+    </Grid>
 </Window>

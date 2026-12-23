@@ -17,24 +17,34 @@
         <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/CollectionBrowser/CollectionBrowserStyles.axaml" />
     </Window.Styles>
 
-    <Border Classes="dialog">
-        <DockPanel>
-            <StackPanel DockPanel.Dock="Bottom" Classes="browser-dialog-buttons">
-                <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
-                <Button x:Name="SaveButton"
-                        Classes="primary"
-                        Content="{Binding ActionText}"
-                        Command="{Binding SaveCommand}" />
-            </StackPanel>
-            <controls:FillField Margin="{DynamicResource DialogSectionMargin}">
-                <Label>Document as JSON</Label>
-                <TextBox x:Name="JsonBox"
-                         Classes="mono browser-json"
-                         Text="{Binding Text}" />
-                <!-- Its own IsVisible keeps the rule readable beside an error. -->
-                <TextBlock x:Name="HintText" Classes="hint" Text="{Binding Hint}" IsVisible="{Binding HasHint}" />
-                <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding Error}" />
-            </controls:FillField>
-        </DockPanel>
-    </Border>
+    <DockPanel Margin="{DynamicResource DialogInset}">
+        <!-- As a dialog of the theme, which can't resize. The window's own title names it to a screen reader. -->
+        <TextBlock x:Name="HeadingText"
+                   DockPanel.Dock="Top"
+                   Classes="subheading"
+                   Margin="{DynamicResource DialogTitleGap}"
+                   AutomationProperties.AccessibilityView="Raw"
+                   TextWrapping="Wrap"
+                   Text="{Binding Title}" />
+        <StackPanel DockPanel.Dock="Bottom"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="{StaticResource Space2}"
+                    Margin="{DynamicResource DialogActionsGap}">
+            <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button x:Name="SaveButton"
+                    Classes="primary"
+                    Content="{Binding ActionText}"
+                    Command="{Binding SaveCommand}" />
+        </StackPanel>
+        <controls:FillField>
+            <Label>Document as JSON</Label>
+            <TextBox x:Name="JsonBox"
+                     Classes="mono browser-json"
+                     Text="{Binding Text}" />
+            <!-- Its own IsVisible keeps the rule readable beside an error. -->
+            <TextBlock x:Name="HintText" Classes="hint" Text="{Binding Hint}" IsVisible="{Binding HasHint}" />
+            <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding Error}" />
+        </controls:FillField>
+    </DockPanel>
 </Window>

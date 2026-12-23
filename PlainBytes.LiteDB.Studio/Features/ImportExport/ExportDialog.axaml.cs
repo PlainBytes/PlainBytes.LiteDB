@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 
 namespace PlainBytes.LiteDB.Studio.Features.ImportExport;
 
@@ -10,6 +11,21 @@ public partial class ExportDialog : Window
     public ExportDialog()
     {
         InitializeComponent();
+    }
+
+    /// <summary>
+    /// Starts at the format for a query too. The theme focuses the first field, which is the
+    /// query's text, where Enter makes a new line instead of exporting.
+    /// </summary>
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        if (SqlBox.IsFocused)
+        {
+            // With a focus ring if the theme chose to show one.
+            var method = SqlBox.Classes.Contains(":focus-visible") ? NavigationMethod.Tab : NavigationMethod.Unspecified;
+            (JsonRadio.IsChecked == true ? JsonRadio : CsvRadio).Focus(method);
+        }
     }
 
     protected override void OnDataContextChanged(EventArgs e)

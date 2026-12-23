@@ -110,6 +110,7 @@ public sealed class StyleAudit
             case null:
                 CheckButtons();
                 CheckMessages();
+                CheckDialog();
                 CheckChoices();
                 CheckLists();
                 CheckPopups();
@@ -174,12 +175,10 @@ public sealed class StyleAudit
             }
 
             // Edges that meet the window or another pane stay square: the sidebar, the pane
-            // bodies and their headers, grid cells, and a dialog window's root. Dialog windows
-            // are exempt from Dialog's RadiusL and ShadowOverlay: they keep the OS frame the
-            // person chose, so their root Border.dialog fills that frame square, takes no shadow
-            // (it doesn't float, so the shadow rule above reports one), and keeps its Surface fill
-            // and Line edge. These held before the restyle, so they are Holds. Status marks and
-            // tags aren't used in the Studio, so they have no role check.
+            // bodies and their headers, grid cells, and a window in the OS frame, as the main
+            // window and the JSON editor. A dialog has no frame: CheckDialog judges its panel.
+            // These held before the restyle, so they are Holds. Status marks and tags aren't used
+            // in the Studio, so they have no role check.
             if (PaneRole(visual) is { } pane && radius != default)
             {
                 _group = RuleGroup.Holds;
@@ -195,7 +194,7 @@ public sealed class StyleAudit
             if (shadow.Count > 0)
             {
                 _group = RuleGroup.Overlays;
-                if (!IsFloatingSurface(visual))
+                if (!IsFloatingSurface(visual) && !IsDialogPanel(visual))
                 {
                     Report(visual, $"BoxShadow {shadow} on a surface that doesn't float");
                 }
@@ -215,10 +214,18 @@ public sealed class StyleAudit
         Studio.Shell.DocumentHostView => "document pane",
         ContentControl when visual.GetVisualParent() is Panel { Name: "Pages" } => "pane body",
         HeaderedContentControl header when header.Classes.Contains("pane-header") => "pane header",
-        Border border when border.Classes.Contains("dialog") && border.FindAncestorOfType<Window>() is { } window && window.Content == border => "dialog root",
+        _ when FillsFramedWindow(visual) => "framed window",
         DataGridCell => "grid cell",
         _ => null,
     };
+
+    // Whether a visual draws and is as large as its window, which has the OS frame round it.
+    private static bool FillsFramedWindow(Visual visual) =>
+        Draws(visual)
+        && visual.GetSelfAndVisualAncestors().OfType<Window>().FirstOrDefault() is { } window
+        && !window.Classes.Contains("dialog")
+        && BoundsIn(visual, window) is var box
+        && box.Left < 0.5 && box.Top < 0.5 && box.Right > window.Bounds.Width - 0.5 && box.Bottom > window.Bounds.Height - 0.5;
 
     // The grip of a SplitView divider: 5 by 24px with RadiusXs corners, in a splitter.
     private bool IsSplitViewGrip(Visual visual) =>
@@ -242,6 +249,10 @@ public sealed class StyleAudit
     private static bool IsFloatingSurface(Visual visual) =>
         FloatingHost(visual) is { } host
         && visual.GetVisualAncestors().TakeWhile(v => v != host).All(v => !Draws(v));
+
+    // The panel that PlainBytesTheme draws in a window with the dialog class.
+    private static bool IsDialogPanel(Visual visual) =>
+        visual is Border { TemplatedParent: HeaderedContentControl { TemplatedParent: Window window } } && window.Classes.Contains("dialog");
 
     // Fluent's accent keys resolve to Indigo and brand shades, none of them Fluent's or the
     // platform's own; the Studio's accent brushes are their tokens at full strength; and every
@@ -320,7 +331,9 @@ public sealed class StyleAudit
     // corners. Secondary: sunken with a strong edge, SurfaceHover under the pointer. Primary: the
     // accent, a step towards ink under the pointer. Danger: a secondary button with a signal-fail
     // label, and a signal-fail edge instead of a new fill under the pointer; every button in a
-    // view that deletes or drops something is one. Disabled: sunken with a Line edge and muted
+    // view that deletes or drops something is one. Danger-fill: signal-fail with a surface label;
+    // every button in a dialog that deletes or drops something is one, and none is in a view.
+    // Disabled: sunken with a Line edge and muted
     // text, whatever the kind. Icon buttons (IconButton): square, RadiusM, no fill and muted ink
     // at rest, SurfaceHover and ink under the pointer, the accent on its tint when a toggle is
     // checked, line-strong when disabled. A toggle is always an icon button, as PlainBytesTheme
@@ -380,10 +393,16 @@ public sealed class StyleAudit
 
             bool primary = button.Classes.Contains("primary");
             bool danger = button.Classes.Contains("danger");
-            if (!danger && button.Content is string label && (label.StartsWith("Delete", StringComparison.Ordinal) || label.StartsWith("Drop", StringComparison.Ordinal))
-                && !button.GetVisualAncestors().OfType<Border>().Any(b => b.Classes.Contains("dialog")))
+            bool dangerFill = button.Classes.Contains("danger-fill");
+            bool confirms = button.GetVisualAncestors().OfType<Window>().Any(w => w.Classes.Contains("dialog"));
+            if (!(confirms ? dangerFill : danger) && button.Content is string label && (label.StartsWith("Delete", StringComparison.Ordinal) || label.StartsWith("Drop", StringComparison.Ordinal)))
             {
-                Report(button, $"\"{label}\" is not a danger button");
+                Report(button, $"\"{label}\" is not a {(confirms ? "danger-fill" : "danger")} button");
+            }
+
+            if (dangerFill && !confirms)
+            {
+                Report(button, "a danger-fill button outside a dialog");
             }
 
             switch (_stage.State)
@@ -401,6 +420,10 @@ public sealed class StyleAudit
                     ExpectFill(chrome, accent, "IndigoBrush");
                     ExpectText(button, onAccent, "OnIndigoBrush");
                     break;
+                case GalleryState.Rest when dangerFill:
+                    ExpectFill(chrome, fail, "SignalFail");
+                    ExpectText(button, surface, "Surface");
+                    break;
                 case GalleryState.Rest:
                     ExpectFill(chrome, sunken, "SurfaceSunken");
                     ExpectEdge(chrome, button, strong, "LineStrong");
@@ -411,6 +434,10 @@ public sealed class StyleAudit
                 case GalleryState.Hover or GalleryState.Pressed when primary:
                     ExpectPrimaryHover(chrome);
                     ExpectText(button, onAccent, "OnIndigoBrush");
+                    break;
+                case GalleryState.Hover or GalleryState.Pressed when dangerFill:
+                    ExpectFill(chrome, ((ISolidColorBrush)ThemeBrush("AppButtonDangerFillHoverBrush")).Color, "AppButtonDangerFillHover");
+                    ExpectText(button, surface, "Surface");
                     break;
                 case GalleryState.Hover or GalleryState.Pressed when danger:
                     ExpectFill(chrome, sunken, "SurfaceSunken");
@@ -973,11 +1000,13 @@ public sealed class StyleAudit
         CheckTabs(subjects);
         CheckColumnHeaders(subjects, hover);
 
-        // A list in a floating panel, such as the completion list, stands on SurfaceRaised.
+        // A list in a floating panel, such as the completion list, or without a fill of its own in a
+        // dialog's panel, stands on SurfaceRaised.
         _group = RuleGroup.Holds;
         foreach (var list in subjects.SelectMany(Visible).OfType<TemplatedControl>().Where(c => c is ListBox or TreeView or DataGrid).Distinct())
         {
-            bool floating = FloatingHost(list) is not null;
+            bool floating = FloatingHost(list) is not null
+                || (IsTransparent(list.Background) && list.GetVisualAncestors().FirstOrDefault(Draws) is { } behind && IsDialogPanel(behind));
             var surface = ThemeColor(floating ? "SurfaceRaised" : "Surface");
             var background = IsTransparent(list.Background) ? NearestDrawnFill(list) : list.Background;
             if (!IsColor(background, surface))
@@ -1822,6 +1851,59 @@ public sealed class StyleAudit
             {
                 Report(text, $"field text {Describe(text.Foreground)} at {text.FontSize}px, not {color} in TypeAppCaptionSize");
             }
+        }
+    }
+
+    // A dialog (Dialog): a SurfaceRaised panel with a 1px Line edge, RadiusL corners and
+    // ShadowOverlay, in a window that draws nothing itself and has room for the shadow. Its
+    // heading is the window's title in app-heading type, once.
+    private void CheckDialog()
+    {
+        if (!_window.Classes.Contains("dialog"))
+        {
+            return;
+        }
+
+        _group = RuleGroup.Holds;
+        if (Visible(_window).OfType<Border>().SingleOrDefault(IsDialogPanel) is not { } panel)
+        {
+            Report(_window, "dialog: no panel");
+            return;
+        }
+
+        ExpectFill(panel, ThemeColor("SurfaceRaised"), "SurfaceRaised");
+        ExpectEdge(panel, panel, ThemeColor("Line"), "Line");
+        if (panel.CornerRadius != new CornerRadius(Radius("RadiusL")))
+        {
+            Report(panel, $"dialog: CornerRadius {panel.CornerRadius}, not RadiusL");
+        }
+
+        if (panel.BoxShadow.ToString() != Token<BoxShadows>("ShadowOverlay").ToString())
+        {
+            Report(panel, $"dialog: BoxShadow {panel.BoxShadow}, not ShadowOverlay");
+        }
+
+        if (!IsTransparent(_window.Background) || panel.GetVisualAncestors().Any(Draws)
+            || Visible(_window).Any(v => v is Border { Name: "PART_TransparencyFallback" } && Draws(v)))
+        {
+            Report(_window, $"dialog: the window has a fill round the panel, {Describe(_window.Background)}");
+        }
+
+        var reach = Studio.Styles.SpacingResources.ShadowRoom(Application.Current!);
+        var at = BoundsIn(panel, _window);
+        if (at.Left < reach.Left || at.Top < reach.Top || _window.Bounds.Width - at.Right < reach.Right || _window.Bounds.Height - at.Bottom < reach.Bottom)
+        {
+            Report(panel, $"dialog: the panel at {at} leaves no room for its shadow");
+        }
+
+        var titles = Visible(panel).OfType<TextBlock>().Where(t => t.Text == _window.Title && t.FindAncestorOfType<Button>() is null).ToList();
+        if (titles.Count != 1)
+        {
+            Report(panel, $"dialog: its title shows {titles.Count} times");
+        }
+        else if (Math.Abs(titles[0].FontSize - Token<double>("TypeAppHeadingSize")) > 0.01 || titles[0].FontWeight != Token<FontWeight>("TypeAppHeadingWeight"))
+        {
+            Report(titles[0], $"dialog: heading at {titles[0].FontSize}px {titles[0].FontWeight}, not TypeAppHeading");
         }
     }
 

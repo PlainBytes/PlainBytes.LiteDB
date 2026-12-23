@@ -7,7 +7,12 @@ public partial class OpenFileStorageDialog : Window
 {
     private OpenFileStorageViewModel? _viewModel;
 
-    public OpenFileStorageDialog() => InitializeComponent();
+    public OpenFileStorageDialog()
+    {
+        InitializeComponent();
+        // Not in the list, which fills only once the storages are read.
+        Opened += (_, _) => PrefixBox.Focus();
+    }
 
     protected override void OnDataContextChanged(EventArgs e)
     {

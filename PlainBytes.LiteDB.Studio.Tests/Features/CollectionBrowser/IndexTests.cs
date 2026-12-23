@@ -325,7 +325,7 @@ public sealed class IndexTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task The_create_index_dialog_is_a_surface_panel_with_a_mono_expression_and_a_refusal_in_signal_fail()
+    public async Task The_create_index_dialog_is_a_raised_panel_with_a_mono_expression_and_a_refusal_in_signal_fail()
     {
         var saved = new List<(string Name, string Expression, bool Unique)>();
         var dialogModel = new CreateIndexViewModel("people", (name, expression, unique) =>
@@ -344,9 +344,9 @@ public sealed class IndexTests : IDisposable
             Find<Button>(dialog, "CancelButton").Content.Should().Be("Cancel");
             Find<TextBlock>(dialog, "ErrorText").IsVisible.Should().BeFalse();
             Find<TextBox>(dialog, "ExpressionBox").FontFamily.Should().Be(Resource("FontMono"));
-            var panel = dialog.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("dialog"));
+            var panel = DialogPanel.Of(dialog);
             panel.BorderThickness.Should().Be(new Thickness(1));
-            panel.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("SurfaceBrush")!).Color);
+            panel.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("SurfaceRaisedBrush")!).Color);
             panel.BorderBrush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("LineBrush")!).Color);
 
             Find<TextBox>(dialog, "NameBox").Text = "name_idx";

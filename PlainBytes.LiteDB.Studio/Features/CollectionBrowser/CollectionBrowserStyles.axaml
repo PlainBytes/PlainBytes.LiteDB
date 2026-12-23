@@ -2,8 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!--
         The collection browser: a Documents/Indexes switch and a query bar over the results, the edit
-        buttons and pager in the results' toolbar, and the index list. Also its dialogs: the JSON
-        editor, the confirm dialog, the name dialog and the create index dialog.
+        buttons and pager in the results' toolbar, and the index list. Also the JSON editor's text box.
     -->
 
     <!-- The toolbar's parts: BrowserToolbarPanel spaces them, so they keep no margins. -->
@@ -37,7 +36,7 @@
         <Setter Property="Margin" Value="{DynamicResource ToolbarPadding}" />
     </Style>
 
-    <!-- Dialogs: the editor fills the dialog; the message and buttons sit below it. -->
+    <!-- The JSON editor, which scrolls in both directions. -->
     <Style Selector="TextBox.browser-json">
         <Setter Property="AcceptsReturn" Value="True" />
         <Setter Property="AcceptsTab" Value="True" />
@@ -45,17 +44,5 @@
         <Setter Property="VerticalContentAlignment" Value="Top" />
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
         <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
-    </Style>
-    <Style Selector="TextBlock.browser-message">
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="Margin" Value="{DynamicResource DialogSectionMargin}" />
-    </Style>
-    <Style Selector="StackPanel.browser-dialog-footer">
-        <Setter Property="Spacing" Value="{StaticResource Space3}" />
-    </Style>
-    <Style Selector="StackPanel.browser-dialog-buttons">
-        <Setter Property="Orientation" Value="Horizontal" />
-        <Setter Property="HorizontalAlignment" Value="Right" />
-        <Setter Property="Spacing" Value="{StaticResource Space2}" />
     </Style>
 </Styles>

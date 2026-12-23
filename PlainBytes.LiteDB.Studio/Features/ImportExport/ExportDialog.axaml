@@ -1,49 +1,27 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
         xmlns:ie="using:PlainBytes.LiteDB.Studio.Features.ImportExport"
         x:Class="PlainBytes.LiteDB.Studio.Features.ImportExport.ExportDialog"
         x:DataType="ie:ExportViewModel"
+        Classes="dialog"
         Title="{Binding Title}"
-        Icon="/Assets/app-icon.png"
-        Width="560"
-        SizeToContent="Height"
-        CanResize="False"
-        ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
+        Icon="/Assets/app-icon.png">
     <!--
         Exports a collection, or the result of a SELECT typed in it, to a JSON or CSV file. Modal:
         it stays open, busy, while the export runs, then says what it wrote. Errors stay in the
         dialog, in words.
     -->
+    <Window.Resources>
+        <x:Double x:Key="DialogWidth">560</x:Double>
+    </Window.Resources>
     <Window.Styles>
         <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/ImportExport/ImportExportStyles.axaml" />
     </Window.Styles>
 
-    <Border Classes="dialog">
-        <DockPanel>
-            <StackPanel DockPanel.Dock="Bottom" Classes="dialog-footer">
-                <TextBlock x:Name="ProgressText"
-                           Classes="hint"
-                           Text="{Binding ProgressText}"
-                           IsVisible="{Binding HasProgressText}" />
-                <TextBlock x:Name="ResultText"
-                           Classes="done"
-                           Text="{Binding ResultText}"
-                           IsVisible="{Binding HasResultText}" />
-                <TextBlock x:Name="ErrorText"
-                           Classes="error"
-                           Text="{Binding GeneralError}" />
-                <StackPanel Classes="dialog-buttons">
-                    <Button x:Name="CancelButton" Content="{Binding CloseText}" Command="{Binding CloseCommand}" IsCancel="True" />
-                    <Button x:Name="ExportButton"
-                            Classes="primary"
-                            Content="{x:Static ie:ExportViewModel.ActionText}"
-                            Command="{Binding ExportCommand}"
-                            IsDefault="True" />
-                </StackPanel>
-            </StackPanel>
-
-            <StackPanel Spacing="{DynamicResource Space4}" Margin="{DynamicResource DialogSectionMargin}" IsEnabled="{Binding CanEdit}">
+    <Grid RowDefinitions="*,Auto,Auto">
+        <controls:DialogBody>
+            <StackPanel Spacing="{DynamicResource Space4}" IsEnabled="{Binding CanEdit}">
                 <StackPanel x:Name="QueryFields" Classes="field" IsVisible="{Binding IsQuery}">
                     <Label>Query</Label>
                     <TextBox x:Name="SqlBox"
@@ -110,6 +88,29 @@
                     </StackPanel>
                 </StackPanel>
             </StackPanel>
-        </DockPanel>
-    </Border>
+        </controls:DialogBody>
+        <ScrollViewer Grid.Row="1" Classes="dialog-status">
+            <StackPanel>
+                <TextBlock x:Name="ProgressText"
+                           Classes="hint"
+                           Text="{Binding ProgressText}"
+                           IsVisible="{Binding HasProgressText}" />
+                <TextBlock x:Name="ResultText"
+                           Classes="done"
+                           Text="{Binding ResultText}"
+                           IsVisible="{Binding HasResultText}" />
+                <TextBlock x:Name="ErrorText"
+                           Classes="error"
+                           Text="{Binding GeneralError}" />
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Classes="actions">
+            <Button x:Name="CancelButton" Content="{Binding CloseText}" Command="{Binding CloseCommand}" IsCancel="True" />
+            <Button x:Name="ExportButton"
+                    Classes="primary"
+                    Content="{x:Static ie:ExportViewModel.ActionText}"
+                    Command="{Binding ExportCommand}"
+                    IsDefault="True" />
+        </StackPanel>
+    </Grid>
 </Window>

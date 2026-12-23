@@ -57,7 +57,7 @@ public sealed class RebuildDialogTests : IAsyncLifetime
             Find<Button>(dialog, "CancelButton").Content.Should().Be("Cancel");
             Find<TextBlock>(dialog, "ErrorText").IsVisible.Should().BeFalse();
             Find<TextBlock>(dialog, "BusyText").IsVisible.Should().BeFalse();
-            dialog.GetVisualDescendants().OfType<Border>().Should().Contain(border => border.Classes.Contains("dialog"));
+            dialog.Classes.Should().Contain("dialog");
         }
         finally
         {

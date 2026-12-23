@@ -280,15 +280,15 @@ public sealed class OpenDatabaseDialogTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void The_dialog_is_a_surface_panel_with_a_line_edge_and_field_inputs()
+    public void The_dialog_is_a_raised_panel_with_a_line_edge_and_field_inputs()
     {
         var (dialog, _) = Show(OpenDatabaseMode.CreateNew);
         try
         {
-            var panel = dialog.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("dialog"));
+            var panel = DialogPanel.Of(dialog);
             panel.BorderThickness.Should().Be(new Avalonia.Thickness(1));
             ((ISolidColorBrush)panel.BorderBrush!).Color.Should().Be(((ISolidColorBrush)Resource("LineBrush")).Color);
-            ((ISolidColorBrush)panel.Background!).Color.Should().Be(((ISolidColorBrush)Resource("SurfaceBrush")).Color);
+            ((ISolidColorBrush)panel.Background!).Color.Should().Be(((ISolidColorBrush)Resource("SurfaceRaisedBrush")).Color);
 
             var unit = Find<ComboBox>(dialog, "InitialSizeUnitBox");
             unit.CornerRadius.Should().Be((Avalonia.CornerRadius)Resource("RadiusS"));

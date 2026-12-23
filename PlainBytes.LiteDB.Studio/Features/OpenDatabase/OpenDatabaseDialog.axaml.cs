@@ -7,7 +7,12 @@ public partial class OpenDatabaseDialog : Window
 {
     private OpenDatabaseViewModel? _viewModel;
 
-    public OpenDatabaseDialog() => InitializeComponent();
+    public OpenDatabaseDialog()
+    {
+        InitializeComponent();
+        // Not on the switch above it, which the menu item has set already.
+        Opened += (_, _) => FilenameBox.Focus();
+    }
 
     protected override void OnDataContextChanged(EventArgs e)
     {

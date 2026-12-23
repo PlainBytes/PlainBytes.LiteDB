@@ -1,30 +1,22 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
         xmlns:fs="using:PlainBytes.LiteDB.Studio.Features.FileStorage"
         x:Class="PlainBytes.LiteDB.Studio.Features.FileStorage.MetadataEditorDialog"
         x:DataType="fs:MetadataEditorViewModel"
+        Classes="dialog"
         Title="{x:Static fs:MetadataEditorViewModel.Title}"
-        Icon="/Assets/app-icon.png"
-        Width="520"
-        SizeToContent="Height"
-        CanResize="False"
-        ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
+        Icon="/Assets/app-icon.png">
+    <Window.Resources>
+        <x:Double x:Key="DialogWidth">520</x:Double>
+    </Window.Resources>
     <Window.Styles>
         <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/FileStorage/FileStorageStyles.axaml" />
     </Window.Styles>
 
-    <Border Classes="dialog">
-        <DockPanel>
-            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}">
-                <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
-                <Button x:Name="SaveButton"
-                        Classes="primary"
-                        Content="Save metadata"
-                        Command="{Binding SaveCommand}" />
-            </StackPanel>
-
-            <StackPanel Classes="field" Margin="{DynamicResource DialogSectionMargin}">
+    <Grid RowDefinitions="*,Auto">
+        <controls:DialogBody>
+            <StackPanel Classes="field">
                 <!-- A text block, as a label's own text drops the first underscore of a file name. -->
                 <Label AutomationProperties.Name="{Binding Heading}">
                     <TextBlock x:Name="HeadingText" TextWrapping="Wrap" Text="{Binding Heading}" />
@@ -42,6 +34,13 @@
                            Text="Saving replaces all of the file's metadata." />
                 <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding Error}" />
             </StackPanel>
-        </DockPanel>
-    </Border>
+        </controls:DialogBody>
+        <StackPanel Grid.Row="1" Classes="actions">
+            <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button x:Name="SaveButton"
+                    Classes="primary"
+                    Content="Save metadata"
+                    Command="{Binding SaveCommand}" />
+        </StackPanel>
+    </Grid>
 </Window>

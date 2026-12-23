@@ -1,22 +1,19 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
         x:Class="PlainBytes.LiteDB.Studio.Features.SqlEditor.ConfirmCloseDialog"
-        Title="Open transaction"
-        Icon="/Assets/app-icon.png"
-        Width="440"
-        SizeToContent="Height"
-        CanResize="False"
-        ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
+        Classes="dialog"
+        Title="Roll back the open transaction?"
+        Icon="/Assets/app-icon.png">
     <!-- Asks before a tab with an open transaction closes: rolling back closes it, Cancel keeps both. -->
-    <Border Classes="dialog">
-        <StackPanel Spacing="{StaticResource Space3}">
-            <TextBlock Classes="subheading" Text="Roll back the open transaction?" />
-            <TextBlock x:Name="MessageText" Classes="body" TextWrapping="Wrap" />
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{StaticResource Space2}">
-                <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" IsDefault="True" Click="OnCancel" />
-                <Button x:Name="RollBackButton" Classes="primary" Content="Roll back and close" Click="OnRollBack" />
-            </StackPanel>
+
+    <Grid RowDefinitions="*,Auto">
+        <controls:DialogBody>
+            <TextBlock x:Name="MessageText" Classes="body" />
+        </controls:DialogBody>
+        <StackPanel Grid.Row="1" Classes="actions">
+            <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" Click="OnCancel" />
+            <Button x:Name="RollBackButton" Classes="danger-fill" Content="Roll back and close" Click="OnRollBack" />
         </StackPanel>
-    </Border>
+    </Grid>
 </Window>

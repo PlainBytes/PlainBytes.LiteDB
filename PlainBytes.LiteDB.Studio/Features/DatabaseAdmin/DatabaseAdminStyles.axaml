@@ -23,15 +23,6 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
-    <Style Selector="StackPanel.dialog-footer">
-        <Setter Property="Spacing" Value="{DynamicResource Space3}" />
-    </Style>
-    <Style Selector="StackPanel.dialog-buttons">
-        <Setter Property="Orientation" Value="Horizontal" />
-        <Setter Property="HorizontalAlignment" Value="Right" />
-        <Setter Property="Spacing" Value="{DynamicResource Space2}" />
-    </Style>
-
     <!-- The properties tab: its toolbar buttons in a row, and the fields in one narrow column. -->
     <Style Selector="StackPanel.properties-toolbar">
         <Setter Property="Orientation" Value="Horizontal" />
@@ -39,7 +30,7 @@
     </Style>
     <Style Selector="StackPanel.properties">
         <Setter Property="Spacing" Value="{DynamicResource Space4}" />
-        <Setter Property="Margin" Value="{DynamicResource DialogPadding}" />
+        <Setter Property="Margin" Value="{DynamicResource FormPadding}" />
         <Setter Property="MaxWidth" Value="560" />
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>

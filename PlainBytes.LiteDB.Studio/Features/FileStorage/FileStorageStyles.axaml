@@ -6,10 +6,8 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- The storages found: a list with a 1px line edge. -->
+    <!-- The storages found: a list that scrolls when it is long. -->
     <Style Selector="ListBox.storages">
-        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="MaxHeight" Value="200" />
     </Style>
 

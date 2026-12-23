@@ -114,7 +114,7 @@ public sealed class FileStorageEditTests : IDisposable
             Dispatcher.UIThread.RunJobs();
             JsonSerializer.Deserialize(editor.Text).Should().Be(new BsonDocument());
             dialog.Title.Should().Be("Edit metadata");
-            var border = dialog.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("dialog"));
+            var border = DialogPanel.Of(dialog);
             border.BorderThickness.Should().Be(new Avalonia.Thickness(1));
             var buttons = dialog.GetVisualDescendants().OfType<Button>().Where(button => button.Name is "CancelButton" or "SaveButton");
             buttons.Select(button => button.Content).Should().Equal("Cancel", "Save metadata");

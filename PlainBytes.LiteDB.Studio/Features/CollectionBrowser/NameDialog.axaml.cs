@@ -10,11 +10,7 @@ public partial class NameDialog : Window
     public NameDialog()
     {
         InitializeComponent();
-        Opened += (_, _) =>
-        {
-            NameBox.Focus();
-            NameBox.SelectAll();
-        };
+        Opened += (_, _) => NameBox.SelectAll();
     }
 
     protected override void OnDataContextChanged(EventArgs e)

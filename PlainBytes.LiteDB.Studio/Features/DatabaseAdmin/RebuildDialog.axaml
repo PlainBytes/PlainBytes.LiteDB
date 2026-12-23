@@ -1,55 +1,26 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
         xmlns:admin="using:PlainBytes.LiteDB.Studio.Features.DatabaseAdmin"
         x:Class="PlainBytes.LiteDB.Studio.Features.DatabaseAdmin.RebuildDialog"
         x:DataType="admin:RebuildViewModel"
+        Classes="dialog"
         Title="{x:Static admin:RebuildViewModel.Title}"
-        Icon="/Assets/app-icon.png"
-        Width="560"
-        SizeToContent="Height"
-        CanResize="False"
-        ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
+        Icon="/Assets/app-icon.png">
     <!--
         Rebuilds the database with a password and collation. Modal: it stays open, busy, while the
         rebuild runs, then shows what happened. Errors stay in the dialog, in words.
     -->
+    <Window.Resources>
+        <x:Double x:Key="DialogWidth">560</x:Double>
+    </Window.Resources>
     <Window.Styles>
         <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/DatabaseAdmin/DatabaseAdminStyles.axaml" />
     </Window.Styles>
 
-    <Border Classes="dialog">
-        <DockPanel>
-            <StackPanel DockPanel.Dock="Bottom" Classes="dialog-footer">
-                <TextBlock x:Name="BusyText"
-                           Classes="hint"
-                           Text="{x:Static admin:RebuildViewModel.BusyText}"
-                           IsVisible="{Binding IsBusy}" />
-                <TextBlock x:Name="ResultText"
-                           Classes="done"
-                           Text="{Binding ResultText}"
-                           IsVisible="{Binding HasResultText}" />
-                <TextBlock x:Name="NoticeText"
-                           Classes="notice"
-                           Text="{Binding Notice}"
-                           IsVisible="{Binding HasNotice}" />
-                <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding GeneralError}" />
-                <TextBlock x:Name="BackupText"
-                           Classes="hint"
-                           Text="{Binding BackupText}"
-                           IsVisible="{Binding HasBackupText}" />
-                <StackPanel Classes="dialog-buttons">
-                    <Button x:Name="CancelButton" Content="{Binding CloseText}" Command="{Binding CloseCommand}" IsCancel="True" />
-                    <Button x:Name="RebuildButton"
-                            Classes="primary"
-                            Content="{x:Static admin:RebuildViewModel.ActionText}"
-                            Command="{Binding RebuildCommand}"
-                            IsVisible="{Binding !IsDone}"
-                            IsDefault="True" />
-                </StackPanel>
-            </StackPanel>
-
-            <StackPanel Spacing="{DynamicResource Space4}" Margin="{DynamicResource DialogSectionMargin}" IsEnabled="{Binding CanEdit}">
+    <Grid RowDefinitions="*,Auto,Auto">
+        <controls:DialogBody>
+            <StackPanel Spacing="{DynamicResource Space4}" IsEnabled="{Binding CanEdit}">
                 <StackPanel Classes="field">
                     <Label>File</Label>
                     <TextBlock x:Name="FilenameText" Classes="mono" Text="{Binding Filename}" />
@@ -132,6 +103,36 @@
 
                 <TextBlock Classes="hint" Text="The database closes while it is rebuilt, with its open tabs, and opens again when the rebuild ends." />
             </StackPanel>
-        </DockPanel>
-    </Border>
+        </controls:DialogBody>
+        <ScrollViewer Grid.Row="1" Classes="dialog-status">
+            <StackPanel>
+                <TextBlock x:Name="BusyText"
+                           Classes="hint"
+                           Text="{x:Static admin:RebuildViewModel.BusyText}"
+                           IsVisible="{Binding IsBusy}" />
+                <TextBlock x:Name="ResultText"
+                           Classes="done"
+                           Text="{Binding ResultText}"
+                           IsVisible="{Binding HasResultText}" />
+                <TextBlock x:Name="NoticeText"
+                           Classes="notice"
+                           Text="{Binding Notice}"
+                           IsVisible="{Binding HasNotice}" />
+                <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding GeneralError}" />
+                <TextBlock x:Name="BackupText"
+                           Classes="hint"
+                           Text="{Binding BackupText}"
+                           IsVisible="{Binding HasBackupText}" />
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Classes="actions">
+            <Button x:Name="CancelButton" Content="{Binding CloseText}" Command="{Binding CloseCommand}" IsCancel="True" />
+            <Button x:Name="RebuildButton"
+                    Classes="primary"
+                    Content="{x:Static admin:RebuildViewModel.ActionText}"
+                    Command="{Binding RebuildCommand}"
+                    IsVisible="{Binding !IsDone}"
+                    IsDefault="True" />
+        </StackPanel>
+    </Grid>
 </Window>

@@ -1,53 +1,28 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
         xmlns:ie="using:PlainBytes.LiteDB.Studio.Features.ImportExport"
         xmlns:results="using:PlainBytes.LiteDB.Studio.Controls.DocumentResults"
         x:Class="PlainBytes.LiteDB.Studio.Features.ImportExport.ImportDialog"
         x:DataType="ie:ImportViewModel"
+        Classes="dialog"
         Title="{x:Static ie:ImportViewModel.Title}"
-        Icon="/Assets/app-icon.png"
-        Width="760"
-        SizeToContent="Height"
-        CanResize="False"
-        ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
+        Icon="/Assets/app-icon.png">
     <!--
         Imports a JSON or CSV file into a new or existing collection, with a preview of the first
         documents. Modal: it stays open, busy, while the preview or the import runs, then says what
         it inserted. Errors stay in the dialog, in words.
     -->
+    <Window.Resources>
+        <x:Double x:Key="DialogWidth">760</x:Double>
+    </Window.Resources>
     <Window.Styles>
         <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/ImportExport/ImportExportStyles.axaml" />
     </Window.Styles>
 
-    <Border Classes="dialog">
-        <DockPanel>
-            <StackPanel DockPanel.Dock="Bottom" Classes="dialog-footer">
-                <TextBlock x:Name="ProgressText"
-                           Classes="hint"
-                           Text="{Binding ProgressText}"
-                           IsVisible="{Binding HasProgressText}" />
-                <TextBlock x:Name="ResultText"
-                           Classes="done"
-                           Text="{Binding ResultText}"
-                           IsVisible="{Binding HasResultText}" />
-                <TextBlock x:Name="ErrorText"
-                           Classes="error"
-                           Text="{Binding GeneralError}" />
-                <StackPanel Classes="dialog-buttons">
-                    <Button x:Name="CancelButton" Content="{Binding CloseText}" Command="{Binding CloseCommand}" IsCancel="True" />
-                    <Button x:Name="PreviewButton"
-                            Content="{x:Static ie:ImportViewModel.PreviewActionText}"
-                            Command="{Binding PreviewCommand}" />
-                    <Button x:Name="ImportButton"
-                            Classes="primary"
-                            Content="{x:Static ie:ImportViewModel.ActionText}"
-                            Command="{Binding ImportCommand}"
-                            IsDefault="True" />
-                </StackPanel>
-            </StackPanel>
-
-            <StackPanel Spacing="{DynamicResource Space4}" Margin="{DynamicResource DialogSectionMargin}">
+    <Grid RowDefinitions="*,Auto,Auto">
+        <controls:DialogBody>
+            <StackPanel Spacing="{DynamicResource Space4}">
                 <StackPanel Spacing="{DynamicResource Space4}" IsEnabled="{Binding CanEdit}">
                     <StackPanel Classes="field">
                         <Label>File</Label>
@@ -123,10 +98,37 @@
                     </StackPanel>
                 </StackPanel>
 
-                <Border x:Name="PreviewPanel" Classes="preview" IsVisible="{Binding HasPreview}">
+                <!-- The dialog wraps its text, which the cells of the grid don't. -->
+                <Border x:Name="PreviewPanel" Classes="preview" TextBlock.TextWrapping="NoWrap" IsVisible="{Binding HasPreview}">
                     <results:DocumentResultsView x:Name="PreviewResults" DataContext="{Binding Preview}" />
                 </Border>
             </StackPanel>
-        </DockPanel>
-    </Border>
+        </controls:DialogBody>
+        <ScrollViewer Grid.Row="1" Classes="dialog-status">
+            <StackPanel>
+                <TextBlock x:Name="ProgressText"
+                           Classes="hint"
+                           Text="{Binding ProgressText}"
+                           IsVisible="{Binding HasProgressText}" />
+                <TextBlock x:Name="ResultText"
+                           Classes="done"
+                           Text="{Binding ResultText}"
+                           IsVisible="{Binding HasResultText}" />
+                <TextBlock x:Name="ErrorText"
+                           Classes="error"
+                           Text="{Binding GeneralError}" />
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Classes="actions">
+            <Button x:Name="CancelButton" Content="{Binding CloseText}" Command="{Binding CloseCommand}" IsCancel="True" />
+            <Button x:Name="PreviewButton"
+                    Content="{x:Static ie:ImportViewModel.PreviewActionText}"
+                    Command="{Binding PreviewCommand}" />
+            <Button x:Name="ImportButton"
+                    Classes="primary"
+                    Content="{x:Static ie:ImportViewModel.ActionText}"
+                    Command="{Binding ImportCommand}"
+                    IsDefault="True" />
+        </StackPanel>
+    </Grid>
 </Window>

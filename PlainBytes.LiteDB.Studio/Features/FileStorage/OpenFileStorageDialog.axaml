@@ -1,31 +1,21 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
         xmlns:fs="using:PlainBytes.LiteDB.Studio.Features.FileStorage"
         x:Class="PlainBytes.LiteDB.Studio.Features.FileStorage.OpenFileStorageDialog"
         x:DataType="fs:OpenFileStorageViewModel"
+        Classes="dialog"
         Title="Open file storage"
         Icon="/Assets/app-icon.png"
-        Width="480"
-        SizeToContent="Height"
-        CanResize="False"
-        ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
+        AutomationProperties.HelpText="">
+    <!-- No help text, as the theme would read out the labels and hints on their own. -->
     <Window.Styles>
         <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/FileStorage/FileStorageStyles.axaml" />
     </Window.Styles>
 
-    <Border Classes="dialog">
-        <DockPanel>
-            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}">
-                <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
-                <Button x:Name="OpenButton"
-                        Classes="primary"
-                        Content="Open file storage"
-                        Command="{Binding OpenCommand}"
-                        IsDefault="True" />
-            </StackPanel>
-
-            <StackPanel Spacing="{DynamicResource Space4}" Margin="{DynamicResource DialogSectionMargin}">
+    <Grid RowDefinitions="*,Auto">
+        <controls:DialogBody>
+            <StackPanel Spacing="{DynamicResource Space4}">
                 <!-- Not a field, which would name the list's first row. -->
                 <StackPanel Spacing="{DynamicResource Space1}">
                     <TextBlock Classes="label" Text="File storages" />
@@ -75,6 +65,14 @@
                                IsVisible="{Binding !HasPrefixError}" />
                 </StackPanel>
             </StackPanel>
-        </DockPanel>
-    </Border>
+        </controls:DialogBody>
+        <StackPanel Grid.Row="1" Classes="actions">
+            <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button x:Name="OpenButton"
+                    Classes="primary"
+                    Content="Open file storage"
+                    Command="{Binding OpenCommand}"
+                    IsDefault="True" />
+        </StackPanel>
+    </Grid>
 </Window>

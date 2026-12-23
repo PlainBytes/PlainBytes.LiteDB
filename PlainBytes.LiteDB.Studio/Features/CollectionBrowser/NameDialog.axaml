@@ -1,35 +1,29 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
         xmlns:browser="using:PlainBytes.LiteDB.Studio.Features.CollectionBrowser"
         x:Class="PlainBytes.LiteDB.Studio.Features.CollectionBrowser.NameDialog"
         x:DataType="browser:NameDialogViewModel"
+        Classes="dialog"
         Title="{Binding Title}"
-        Icon="/Assets/app-icon.png"
-        Width="440"
-        SizeToContent="Height"
-        CanResize="False"
-        ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
+        Icon="/Assets/app-icon.png">
     <!-- A collection name. Save keeps the dialog open with the reason when the name is refused. -->
-    <Window.Styles>
-        <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/CollectionBrowser/CollectionBrowserStyles.axaml" />
-    </Window.Styles>
 
-    <Border Classes="dialog">
-        <StackPanel Classes="browser-dialog-footer">
+    <Grid RowDefinitions="*,Auto">
+        <controls:DialogBody>
             <StackPanel Classes="field">
                 <Label>Collection name</Label>
                 <TextBox x:Name="NameBox" Text="{Binding Name}" />
                 <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding Error}" />
             </StackPanel>
-            <StackPanel Classes="browser-dialog-buttons">
-                <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
-                <Button x:Name="SaveButton"
-                        Classes="primary"
-                        Content="{Binding ActionText}"
-                        Command="{Binding SaveCommand}"
-                        IsDefault="True" />
-            </StackPanel>
+        </controls:DialogBody>
+        <StackPanel Grid.Row="1" Classes="actions">
+            <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button x:Name="SaveButton"
+                    Classes="primary"
+                    Content="{Binding ActionText}"
+                    Command="{Binding SaveCommand}"
+                    IsDefault="True" />
         </StackPanel>
-    </Border>
+    </Grid>
 </Window>

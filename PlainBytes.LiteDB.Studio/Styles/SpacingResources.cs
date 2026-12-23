@@ -31,9 +31,13 @@ public static class SpacingResources
 
         // What stands under a pane header, in line with its title.
         resources["PanePadding"] = new Thickness(space3, space2);
-        resources["DialogPadding"] = new Thickness(space6);
-        resources["DialogSectionMargin"] = new Thickness(0, 0, 0, space6);
-        resources["DialogDividerMargin"] = new Thickness(space6, 0);
+        resources["FormPadding"] = new Thickness(space6);
+        // The body of a dialog scrolls up to the panel's edge, so its bar stands in the inset and the
+        // focus rings have room on every side.
+        var ring = focus + Token("FocusOffset");
+        resources["DialogBodyRoom"] = new Thickness(space6, ring);
+        resources["DialogBodyMargin"] = new Thickness(-space6, -ring);
+        resources["DialogStatusGap"] = new Thickness(0, space3, 0, 0);
         resources["InlineButtonMargin"] = new Thickness(space2, 0, 0, 0);
         resources["IndexCellPadding"] = new Thickness(space3, space1);
         resources["OptionMargin"] = new Thickness(0, 0, space4, 0);
