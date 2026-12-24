@@ -1,7 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
@@ -153,7 +155,7 @@ public sealed class CollectionBrowserViewTests : IDisposable
     }
 
     // The query bar takes its own row when the switch and it don't fit on one, and the order
-    // buttons theirs when the query bar alone doesn't fit.
+    // switch its own when the query bar alone doesn't fit.
     [AvaloniaTheory]
     [InlineData(800)]
     [InlineData(1000)]
@@ -169,13 +171,13 @@ public sealed class CollectionBrowserViewTests : IDisposable
             Dispatcher.UIThread.RunJobs();
             var view = View(window);
             var toolbar = view.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "BrowserToolbar");
-            string[] names = ["DocumentsButton", "IndexesButton", "FilterBox", "SortBox", "AscendingButton", "DescendingButton"];
+            string[] names = ["DocumentsOption", "IndexesOption", "FilterBox", "SortBox", "AscendingOption", "DescendingOption"];
             ExpectApartAndInside(toolbar, names.Select(name => toolbar.GetVisualDescendants().OfType<Control>().Single(c => c.Name == name)).ToList());
 
             var results = view.GetVisualDescendants().OfType<DocumentResultsView>().Single();
             var resultsToolbar = results.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "Toolbar");
             var parts = resultsToolbar.GetVisualDescendants().OfType<Control>()
-                .Where(c => c is Avalonia.Controls.Button or ComboBox or RadioButton || c.Name == "CountText")
+                .Where(c => c is Avalonia.Controls.Button or ComboBox or TabStripItem || c.Name == "CountText")
                 .Where(c => c.IsEffectivelyVisible && c.TemplatedParent is null)
                 .ToList();
             ExpectApartAndInside(resultsToolbar, parts);
@@ -211,14 +213,14 @@ public sealed class CollectionBrowserViewTests : IDisposable
             var toolbar = view.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "BrowserToolbar");
             var panel = view.GetVisualDescendants().OfType<BrowserToolbarPanel>().Single();
             toolbar.UseLayoutRounding.Should().BeTrue();
-            string[] names = ["DocumentsButton", "IndexesButton", "FilterBox", "SortBox", "AscendingButton", "DescendingButton"];
+            string[] names = ["DocumentsOption", "IndexesOption", "FilterBox", "SortBox", "AscendingOption", "DescendingOption"];
             var controls = names.Select(name => toolbar.GetVisualDescendants().OfType<Control>().Single(c => c.Name == name)).ToList();
 
             // The toolbar's width follows the window's less a fixed amount: the sidebar and splitter.
             var offset = window.Bounds.Width - toolbar.Bounds.Width;
             var padding = toolbar.Padding.Left + toolbar.Padding.Right;
             double[] thresholds = [panel.OneRowWidth + padding, panel.TwoRowsWidth + padding];
-            var parts = toolbar.GetVisualDescendants().OfType<Control>().Where(c => c.Name is "ViewSwitch" or "OrderButtons").Select(c => c.DesiredSize.Width);
+            var parts = toolbar.GetVisualDescendants().OfType<Control>().Where(c => c.Name is "ViewSwitch" or "OrderSwitch").Select(c => c.DesiredSize.Width);
             var floor = Math.Ceiling(parts.Append(controls[2].MinWidth).Max() + padding);
 
             var seen = new HashSet<BrowserToolbarLayout>();
@@ -282,9 +284,8 @@ public sealed class CollectionBrowserViewTests : IDisposable
         {
             for (int j = i + 1; j < bounds.Count; j++)
             {
-                // Segments share their 1px edge.
                 var overlap = bounds[i].Rect.Intersect(bounds[j].Rect);
-                (overlap.Width > 1.01 && overlap.Height > 1.01).Should().BeFalse($"{bounds[i].Item1} and {bounds[j].Item1} overlap by {overlap} {where}");
+                (overlap.Width > 0.01 && overlap.Height > 0.01).Should().BeFalse($"{bounds[i].Item1} and {bounds[j].Item1} overlap by {overlap} {where}");
             }
         }
     }
@@ -384,20 +385,20 @@ public sealed class CollectionBrowserViewTests : IDisposable
             shell.OpenDocument(staff);
             Dispatcher.UIThread.RunJobs();
             var staffView = window.GetVisualDescendants().OfType<CollectionBrowserView>().Single(view => view.DataContext == staff);
-            var staffAscending = OrderButton(staffView, "AscendingButton");
-            var staffDescending = OrderButton(staffView, "DescendingButton");
-            staffAscending.IsChecked.Should().BeTrue();
+            var staffAscending = OrderOption(staffView, "AscendingOption");
+            var staffDescending = OrderOption(staffView, "DescendingOption");
+            staffAscending.IsSelected.Should().BeTrue();
 
             shell.OpenDocument(people);
             Dispatcher.UIThread.RunJobs();
             var peopleView = window.GetVisualDescendants().OfType<CollectionBrowserView>().Single(view => view.DataContext == people);
-            OrderButton(peopleView, "DescendingButton").IsChecked = true;
+            OrderOption(peopleView, "DescendingOption").Click();
             await UiWait.UntilAsync(() => people.IsDescending && !people.IsLoading);
 
-            OrderButton(peopleView, "AscendingButton").IsChecked.Should().BeFalse();
+            OrderOption(peopleView, "AscendingOption").IsSelected.Should().BeFalse();
             staff.IsDescending.Should().BeFalse();
-            staffAscending.IsChecked.Should().BeTrue();
-            staffDescending.IsChecked.Should().BeFalse();
+            staffAscending.IsSelected.Should().BeTrue();
+            staffDescending.IsSelected.Should().BeFalse();
         }
         finally
         {
@@ -406,8 +407,52 @@ public sealed class CollectionBrowserViewTests : IDisposable
         }
     }
 
-    private static RadioButton OrderButton(CollectionBrowserView view, string name) =>
-        view.GetVisualDescendants().OfType<RadioButton>().Single(button => button.Name == name);
+    // The view on another browser, then on none: a switch that wrote back would change either one,
+    // and changing the order reads the page again.
+    [AvaloniaFact]
+    public async Task A_reused_view_shows_each_browser_s_choices_and_changes_none()
+    {
+        var shell = Shell();
+        Window? host = null;
+        try
+        {
+            var node = await OpenCollectionAsync(shell);
+            var first = new CollectionBrowserViewModel(node) { IsDescending = true };
+            first.Results.Mode = DocumentResultsMode.Json;
+            var second = new CollectionBrowserViewModel(node) { IsIndexesShown = true };
+            await UiWait.UntilAsync(() => !first.IsLoading && !second.Indexes.IsLoading);
+            var changes = new List<string?>();
+            foreach (var browser in new[] { first, second })
+            {
+                browser.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+                browser.Results.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+            }
+
+            var view = new CollectionBrowserView { DataContext = first };
+            host = new Window { Content = view, Width = 900, Height = 500 };
+            host.Show();
+            foreach (var (browser, chosen) in new[] { (first, new[] { "Documents", "Descending", "JSON" }), (second, ["Indexes", "Ascending", "Grid"]), (first, ["Documents", "Descending", "JSON"]) })
+            {
+                view.DataContext = browser;
+                Dispatcher.UIThread.RunJobs();
+                view.GetLogicalDescendants().OfType<TabStrip>().Select(strip => ((TabStripItem?)strip.SelectedItem)?.Content).Should().BeEquivalentTo(chosen);
+            }
+
+            view.DataContext = null;
+            Dispatcher.UIThread.RunJobs();
+            host.Content = null;
+            Dispatcher.UIThread.RunJobs();
+            changes.Should().BeEmpty();
+        }
+        finally
+        {
+            host?.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    private static TabStripItem OrderOption(CollectionBrowserView view, string name) =>
+        view.GetVisualDescendants().OfType<TabStripItem>().Single(option => option.Name == name);
 
     private static MainWindowViewModel Shell() => new([new WorkspaceFeature(), new CollectionBrowserFeature()]);
 

@@ -22,6 +22,16 @@
         <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
         <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+        <PackageReference Include="PlainBytes.Ui.Avalonia" Version="0.4.0" GeneratePathProperty="true" />
+    </ItemGroup>
+
+    <!-- The licences of the fonts in PlainBytes.Ui.Avalonia, which have to ship with the app. -->
+    <ItemGroup>
+        <None Include="$(PkgPlainBytes_Ui_Avalonia)/licenses/OFL-*.txt"
+              Link="licenses/%(Filename)%(Extension)"
+              CopyToOutputDirectory="PreserveNewest"
+              CopyToPublishDirectory="PreserveNewest"
+              Visible="false" />
     </ItemGroup>
 
     <ItemGroup>

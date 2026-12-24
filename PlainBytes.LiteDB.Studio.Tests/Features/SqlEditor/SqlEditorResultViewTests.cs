@@ -1,7 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Styling;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions;
@@ -58,7 +62,7 @@ public sealed class SqlEditorResultViewTests : IDisposable
             query.ResultViews.HasPlan.Should().BeFalse();
             query.Plan.Should().BeNull();
             Named<ContentControl>(view, "Results").IsVisible.Should().BeTrue();
-            VisibleRadios(view).Should().Equal("Text", "Grid", "JSON");
+            VisibleOptions(view).Should().Equal("Text", "Grid", "JSON");
 
             query.SelectedResult = query.StatementResults[1];
             Dispatcher.UIThread.RunJobs();
@@ -107,8 +111,193 @@ public sealed class SqlEditorResultViewTests : IDisposable
                         query.Results.Mode.Should().Be(name == "Grid" ? DocumentResultsMode.Grid : DocumentResultsMode.Json);
                     }
 
-                    VisibleRadios(view).Should().Equal(isExplain ? ["Text", "Plan", "Grid", "JSON"] : new[] { "Text", "Grid", "JSON" });
-                    VisibleRadios(view, checkedOnly: true).Should().Equal(name);
+                    VisibleOptions(view).Should().Equal(isExplain ? ["Text", "Plan", "Grid", "JSON"] : new[] { "Text", "Grid", "JSON" });
+                    VisibleOptions(view, selectedOnly: true).Should().Equal(name);
+                }
+            }
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_switches_follow_the_view_models_and_a_tab_switch_changes_none()
+    {
+        var (shell, window) = await ShowAsync();
+        try
+        {
+            var (query, view) = OpenQuery(shell, window);
+            VisibleOptions(view, selectedOnly: true).Should().BeEmpty("there is no result yet, so no switch shows");
+            await RunAsync(query, "SELECT $ FROM orders;\nEXPLAIN SELECT $ FROM orders;");
+
+            foreach (var (chosen, name) in new[] { (ResultView.Text, "Text"), (ResultView.Json, "JSON"), (ResultView.Plan, "Plan"), (ResultView.Grid, "Grid") })
+            {
+                query.ResultViews.View = chosen;
+                Dispatcher.UIThread.RunJobs();
+                VisibleOptions(view, selectedOnly: true).Should().Equal(name);
+            }
+
+            query.Results.Mode = DocumentResultsMode.Json;
+            Dispatcher.UIThread.RunJobs();
+            VisibleOptions(view, selectedOnly: true).Should().Equal("JSON");
+
+            // Another tab opens on the grid, and each keeps its own view as they are switched.
+            var (other, otherView) = OpenQuery(shell, window);
+            await RunAsync(other, "SELECT $ FROM orders;");
+            VisibleOptions(otherView, selectedOnly: true).Should().Equal("Grid");
+            Choose(otherView, "Text");
+            foreach (var document in new[] { query, other, query })
+            {
+                shell.OpenDocument(document);
+                Dispatcher.UIThread.RunJobs();
+                (query.ResultViews.View, query.Results.Mode).Should().Be((ResultView.Json, DocumentResultsMode.Json));
+                (other.ResultViews.View, other.Results.Mode).Should().Be((ResultView.Text, DocumentResultsMode.Grid));
+            }
+
+            VisibleOptions(view, selectedOnly: true).Should().Equal("JSON");
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    // The splitters can leave the results very narrow. The switches then stand under each other.
+    [AvaloniaFact]
+    public async Task The_switches_never_overlap_in_a_narrow_window()
+    {
+        var (shell, window) = await ShowAsync();
+        try
+        {
+            var (query, view) = OpenQuery(shell, window);
+            await RunAsync(query, "EXPLAIN SELECT $ FROM orders;");
+            foreach (var width in new[] { 1100, 700, 600 })
+            {
+                window.Width = width;
+                foreach (var chosen in new[] { ResultView.Plan, ResultView.Text, ResultView.Grid })
+                {
+                    query.ResultViews.View = chosen;
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+                    var options = view.GetVisualDescendants().OfType<TabStripItem>().Where(option => option.IsEffectivelyVisible)
+                        .Select(option => (option.Content, Bounds: new Rect(option.TranslatePoint(default, view)!.Value, option.Bounds.Size))).ToList();
+                    options.Should().HaveCount(4);
+                    foreach (var (name, bounds) in options)
+                    {
+                        options.Where(other => other.Content != name && other.Bounds.Intersect(bounds) is { Width: > 0.01, Height: > 0.01 })
+                            .Should().BeEmpty($"nothing covers {name} with {chosen} at {width}px");
+                    }
+                }
+            }
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    // Choosing a view hides the toolbar of the others. The focus moves to the chosen option in the
+    // one that shows, or the keyboard would start again at the menu.
+    [AvaloniaFact]
+    public async Task The_focus_stays_on_the_chosen_view()
+    {
+        var (shell, window) = await ShowAsync();
+        try
+        {
+            var (query, view) = OpenQuery(shell, window);
+            await RunAsync(query, "EXPLAIN SELECT $ FROM orders;");
+            Option(view, "Plan").Focus(NavigationMethod.Tab);
+
+            // The arrows choose as they move.
+            foreach (var (key, name) in new[] { (Key.Left, "Text"), (Key.Right, "Plan"), (Key.Left, "Text") })
+            {
+                Press(window, key);
+                ShouldBeOn(name);
+            }
+
+            // Tab reaches the first option of the other switch, which has none chosen, and Space chooses it.
+            foreach (var (tab, first, choose, name) in new[]
+            {
+                (RawInputModifiers.None, "Grid", Key.Space, "Grid"),
+                (RawInputModifiers.Shift, "Text", Key.Space, "Text"),
+                (RawInputModifiers.None, "Grid", Key.Right, "JSON"),
+                (RawInputModifiers.Shift, "Text", Key.Right, "Plan"),
+                (RawInputModifiers.None, "Grid", Key.Right, "JSON"),
+            })
+            {
+                Press(window, Key.Tab, tab);
+                window.FocusManager!.GetFocusedElement().Should().BeSameAs(Option(view, first));
+                Press(window, choose);
+                ShouldBeOn(name);
+            }
+
+            Press(window, Key.Left);
+            ShouldBeOn("Grid");
+
+            Option(view, "Text").Click();
+            ShouldBeOn("Text", ring: false);
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+
+        void ShouldBeOn(string name, bool ring = true)
+        {
+            var view = window.GetVisualDescendants().OfType<SqlEditorView>().Single();
+            VisibleOptions(view, selectedOnly: true).Should().Equal(name);
+            var option = Option(view, name);
+            window.FocusManager!.GetFocusedElement().Should().BeSameAs(option, $"{name} was chosen");
+            option.Classes.Contains(":focus-visible").Should().Be(ring, "the ring shows after a key alone");
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_focus_leaves_a_plan_that_goes_away_and_stays_when_it_is_elsewhere()
+    {
+        var (shell, window) = await ShowAsync();
+        try
+        {
+            var (query, view) = OpenQuery(shell, window);
+            await RunAsync(query, "SELECT $ FROM orders;\nEXPLAIN SELECT $ FROM orders;");
+            Option(view, "Plan").Focus(NavigationMethod.Tab);
+            query.SelectedResult = query.StatementResults[0];
+            Dispatcher.UIThread.RunJobs();
+            window.FocusManager!.GetFocusedElement().Should().BeSameAs(Option(view, "Grid"));
+
+            await RunAsync(query, "EXPLAIN SELECT $ FROM orders;");
+            window.FocusManager.GetFocusedElement().Should().BeSameAs(Option(view, "Plan"), "a run hides the toolbar until its result");
+
+            // Back from Plan to Text, in the same toolbar.
+            query.ResultViews.View = ResultView.Text;
+            query.ResultViews.View = ResultView.Plan;
+            Dispatcher.UIThread.RunJobs();
+            Option(view, "Plan").Focus(NavigationMethod.Tab);
+            await RunAsync(query, "SELECT $ FROM orders;\nEXPLAIN SELECT $ FROM orders;");
+            query.SelectedResult = query.StatementResults[0];
+            Dispatcher.UIThread.RunJobs();
+            window.FocusManager.GetFocusedElement().Should().BeSameAs(Option(view, "Text"));
+
+            foreach (var elsewhere in new Control[] { view.TextArea, Named<ListBox>(view, "StatementList"), Named<TextBox>(view, "ParametersBox") })
+            {
+                elsewhere.Focus();
+                var focused = window.FocusManager.GetFocusedElement();
+                focused.Should().NotBeNull();
+                foreach (var chosen in new[] { ResultView.Grid, ResultView.Plan, ResultView.Text, ResultView.Json })
+                {
+                    query.SelectedResult = query.StatementResults[1];
+                    query.ResultViews.View = chosen;
+                    Dispatcher.UIThread.RunJobs();
+                    window.FocusManager.GetFocusedElement().Should().BeSameAs(focused, $"{chosen} takes no focus from {elsewhere.Name}");
+                    query.SelectedResult = query.StatementResults[0];
+                    Dispatcher.UIThread.RunJobs();
+                    window.FocusManager.GetFocusedElement().Should().BeSameAs(focused);
                 }
             }
         }
@@ -134,6 +323,8 @@ public sealed class SqlEditorResultViewTests : IDisposable
             text.IsEffectivelyVisible.Should().BeTrue();
             text.FontFamily.Name.Should().Be(Mono);
             text.IsReadOnly.Should().BeTrue();
+            text.TextWrapping.Should().Be(TextWrapping.NoWrap);
+            text.Bounds.Height.Should().Be(((Control)text.GetVisualParent()!).Bounds.Height, "it fills the pane");
             var values = query.SelectedResult!.Values;
             text.Text.Should().Be(string.Join('\n', values.Select(value => JsonSerializer.Serialize(value))));
             text.Text!.Split('\n').Should().HaveCount(2, "one document per line");
@@ -173,6 +364,8 @@ public sealed class SqlEditorResultViewTests : IDisposable
             var box = Named<TextBox>(view, "ParametersBox");
             box.FontFamily.Name.Should().Be(Mono);
             box.PlaceholderText.Should().Be(SqlEditorViewModel.ParametersHintText);
+            box.TextWrapping.Should().Be(TextWrapping.NoWrap);
+            box.Bounds.Height.Should().Be(32, "it is one line tall until it holds more, not a text area");
             box.PlaceholderText.Should().EndWith("(not in INSERT … VALUES)", "INSERT … VALUES reads JSON, not expressions");
 
             box.Text = "[1]";
@@ -248,21 +441,26 @@ public sealed class SqlEditorResultViewTests : IDisposable
         Dispatcher.UIThread.RunJobs();
     }
 
-    /// <summary>Checks the visible view button with this name, as a click does.</summary>
-    private static void Choose(SqlEditorView view, string name)
+    /// <summary>Clicks the visible view option with this name.</summary>
+    private static void Choose(SqlEditorView view, string name) => Option(view, name).Click();
+
+    private static TabStripItem Option(SqlEditorView view, string name) =>
+        view.GetVisualDescendants().OfType<TabStripItem>()
+            .Single(option => option.IsEffectivelyVisible && Equals(option.Content, name));
+
+    private static void Press(Window window, Key key, RawInputModifiers modifiers = RawInputModifiers.None)
     {
-        var button = view.GetVisualDescendants().OfType<RadioButton>()
-            .Single(radio => radio.IsEffectivelyVisible && Equals(radio.Content, name));
-        button.IsChecked = true;
+        window.KeyPress(key, modifiers, PhysicalKey.None, null);
+        window.KeyRelease(key, modifiers, PhysicalKey.None, null);
         Dispatcher.UIThread.RunJobs();
     }
 
-    /// <summary>The names of the view buttons that show, left to right.</summary>
-    private static IEnumerable<string> VisibleRadios(SqlEditorView view, bool checkedOnly = false) =>
-        view.GetVisualDescendants().OfType<RadioButton>()
-            .Where(radio => radio.IsEffectivelyVisible && (!checkedOnly || radio.IsChecked == true))
-            .OrderBy(radio => radio.TranslatePoint(default, view)!.Value.X)
-            .Select(radio => (string)radio.Content!)
+    /// <summary>The names of the view options that show, left to right.</summary>
+    private static IEnumerable<string> VisibleOptions(SqlEditorView view, bool selectedOnly = false) =>
+        view.GetVisualDescendants().OfType<TabStripItem>()
+            .Where(option => option.IsEffectivelyVisible && (!selectedOnly || option.IsSelected))
+            .OrderBy(option => option.TranslatePoint(default, view)!.Value.X)
+            .Select(option => (string)option.Content!)
             .ToList();
 
     private static T Named<T>(SqlEditorView view, string name)

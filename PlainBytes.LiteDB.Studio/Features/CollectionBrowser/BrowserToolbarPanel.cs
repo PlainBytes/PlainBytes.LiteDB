@@ -7,28 +7,28 @@ namespace PlainBytes.LiteDB.Studio.Features.CollectionBrowser;
 /// <summary>The rows the collection browser's toolbar lays its parts out in.</summary>
 public enum BrowserToolbarLayout
 {
-    /// <summary>The switch, the filter, the sort and the order buttons on one row.</summary>
+    /// <summary>The view switch, the filter, the sort and the order switch on one row.</summary>
     OneRow,
 
-    /// <summary>The switch on the first row; the filter, the sort and the order buttons on the second.</summary>
+    /// <summary>The view switch on the first row; the filter, the sort and the order switch on the second.</summary>
     TwoRows,
 
-    /// <summary>The switch, the filter, the sort and the order buttons each on a row of their own.</summary>
+    /// <summary>The view switch, the filter, the sort and the order switch each on a row of their own.</summary>
     Stacked,
 }
 
 /// <summary>
 /// Lays out the collection browser's toolbar. It takes exactly four children, in this order: the
-/// Documents/Indexes switch, the filter box, the sort box and the order buttons. Any other number
+/// Documents/Indexes switch, the filter box, the sort box and the order switch. Any other number
 /// fails a debug assertion; in a release build the missing ones are treated as hidden, and any
 /// past the fourth take no room. A hidden child takes no room and no spacing.
 /// <para>
 /// It picks the widest layout that fits the width it is measured with, from its children's own
-/// sizes: the switch and the order buttons at their desired widths, the boxes at their MinWidths.
+/// sizes: the view switch and the order switch at their desired widths, the boxes at their MinWidths.
 /// It keeps that layout for the arrange, so its height always holds every row it arranges. Beside
 /// each other, the filter and the sort share the room left two to one, and neither gets less than
 /// its MinWidth. Stacked, the boxes take the full width. The narrowest it fits is its widest
-/// single part, the order buttons, about 199px (223px of toolbar) today; narrower, that part
+/// single part, the order switch, about 172px (196px of toolbar) today; narrower, that part
 /// overflows.
 /// </para>
 /// </summary>
@@ -86,7 +86,7 @@ public sealed class BrowserToolbarPanel : Panel
     {
         Debug.Assert(
             Children.Count == 4,
-            $"The browser toolbar panel takes exactly four children, the switch, the filter, the sort and the order buttons, but has {Children.Count}.");
+            $"The browser toolbar panel takes exactly four children, the view switch, the filter, the sort and the order switch, but has {Children.Count}.");
 
         var modes = SwitchItem;
         var filter = FilterItem;

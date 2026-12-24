@@ -79,6 +79,9 @@ public sealed class StatementResult
         _ => "Failed",
     };
 
+    /// <summary>What a screen reader calls the row, such as "2, SELECT, 12 documents" or "3, INSERT, Failed".</summary>
+    public string AccessibleName => $"{Number}, {CommandText}, {Summary}";
+
     /// <summary>The caption of capped documents, "First 1,000 documents", or null.</summary>
     public string? Caption => IsCapped ? $"First {Format(Values.Count)} documents" : null;
 

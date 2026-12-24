@@ -6,8 +6,8 @@ namespace PlainBytes.LiteDB.Studio.Tests.Shell.Gallery;
 public enum RuleGroup
 {
     /// <summary>
-    /// Rules the Studio meets and must keep meeting: the system accent, no Fluent blue and no
-    /// Indigo, text colours, contrast, scroll bars and the splitter's layout.
+    /// Rules the Studio meets and must keep meeting: Indigo as the accent, no Fluent
+    /// blue, text colours, contrast, scroll bars and the splitter's layout.
     /// </summary>
     Holds,
 

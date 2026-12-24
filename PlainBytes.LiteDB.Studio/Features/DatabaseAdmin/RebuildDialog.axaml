@@ -1,119 +1,97 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
         xmlns:admin="using:PlainBytes.LiteDB.Studio.Features.DatabaseAdmin"
         x:Class="PlainBytes.LiteDB.Studio.Features.DatabaseAdmin.RebuildDialog"
         x:DataType="admin:RebuildViewModel"
+        Classes="dialog"
         Title="{x:Static admin:RebuildViewModel.Title}"
-        Icon="/Assets/app-icon.png"
-        Width="560"
-        SizeToContent="Height"
-        CanResize="False"
-        ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
+        Icon="/Assets/app-icon.png">
     <!--
         Rebuilds the database with a password and collation. Modal: it stays open, busy, while the
         rebuild runs, then shows what happened. Errors stay in the dialog, in words.
     -->
+    <Window.Resources>
+        <x:Double x:Key="DialogWidth">560</x:Double>
+    </Window.Resources>
     <Window.Styles>
         <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/DatabaseAdmin/DatabaseAdminStyles.axaml" />
     </Window.Styles>
 
-    <Border Classes="dialog">
-        <DockPanel>
-            <StackPanel DockPanel.Dock="Bottom" Classes="dialog-footer">
-                <TextBlock x:Name="BusyText"
-                           Classes="hint"
-                           Text="{x:Static admin:RebuildViewModel.BusyText}"
-                           IsVisible="{Binding IsBusy}" />
-                <TextBlock x:Name="ResultText"
-                           Classes="done"
-                           Text="{Binding ResultText}"
-                           IsVisible="{Binding HasResultText}" />
-                <TextBlock x:Name="NoticeText"
-                           Classes="notice"
-                           Text="{Binding Notice}"
-                           IsVisible="{Binding HasNotice}" />
-                <TextBlock x:Name="ErrorText"
-                           Classes="error"
-                           Text="{Binding Error}"
-                           IsVisible="{Binding HasError}" />
-                <TextBlock x:Name="BackupText"
-                           Classes="hint"
-                           Text="{Binding BackupText}"
-                           IsVisible="{Binding HasBackupText}" />
-                <StackPanel Classes="dialog-buttons">
-                    <Button x:Name="CancelButton" Content="{Binding CloseText}" Command="{Binding CloseCommand}" IsCancel="True" />
-                    <Button x:Name="RebuildButton"
-                            Classes="primary"
-                            Content="{x:Static admin:RebuildViewModel.ActionText}"
-                            Command="{Binding RebuildCommand}"
-                            IsVisible="{Binding !IsDone}"
-                            IsDefault="True" />
-                </StackPanel>
-            </StackPanel>
-
-            <StackPanel Spacing="{DynamicResource Space4}" Margin="{DynamicResource DialogSectionMargin}" IsEnabled="{Binding CanEdit}">
+    <Grid RowDefinitions="*,Auto,Auto">
+        <controls:DialogBody>
+            <StackPanel Spacing="{DynamicResource Space4}" IsEnabled="{Binding CanEdit}">
                 <StackPanel Classes="field">
-                    <TextBlock Classes="label" Text="File" />
+                    <Label>File</Label>
                     <TextBlock x:Name="FilenameText" Classes="mono" Text="{Binding Filename}" />
-                    <TextBlock x:Name="LoadingText"
-                               Classes="hint"
-                               Text="{x:Static admin:RebuildViewModel.LoadingText}"
-                               IsVisible="{Binding IsLoading}" />
+                    <controls:WaitLine IsVisible="{Binding IsLoading}">
+                        <TextBlock x:Name="LoadingText" Classes="hint" Text="{x:Static admin:RebuildViewModel.LoadingText}" />
+                    </controls:WaitLine>
                 </StackPanel>
 
-                <StackPanel Classes="field">
-                    <TextBlock Classes="label" Text="Password" />
-                    <StackPanel Classes="choices">
-                        <RadioButton x:Name="KeepPasswordRadio"
-                                     GroupName="Password"
-                                     Content="{Binding KeepPasswordText}"
-                                     IsChecked="{Binding IsKeepPassword}" />
-                        <RadioButton x:Name="ChangePasswordRadio"
-                                     GroupName="Password"
-                                     Content="Set a new password"
-                                     IsChecked="{Binding IsChangePassword}" />
-                        <StackPanel x:Name="NewPasswordFields" Classes="choice-detail" IsVisible="{Binding IsChangePassword}">
-                            <TextBox x:Name="NewPasswordBox" PasswordChar="•" PlaceholderText="New password" Text="{Binding NewPassword}" />
-                            <TextBox x:Name="ConfirmPasswordBox" PasswordChar="•" PlaceholderText="Type it again" Text="{Binding ConfirmPassword}" />
+                <StackPanel Classes="radios">
+                    <Label>Password</Label>
+                    <RadioButton x:Name="KeepPasswordRadio"
+                                 GroupName="Password"
+                                 Content="{Binding KeepPasswordText}"
+                                 IsChecked="{Binding IsKeepPassword}" />
+                    <RadioButton x:Name="ChangePasswordRadio"
+                                 GroupName="Password"
+                                 Content="Set a new password"
+                                 IsChecked="{Binding IsChangePassword}" />
+                    <StackPanel x:Name="NewPasswordFields" Classes="choice-detail" IsVisible="{Binding IsChangePassword}">
+                        <StackPanel Classes="field">
+                            <Label>New password</Label>
+                            <TextBox x:Name="NewPasswordBox" PasswordChar="•" Text="{Binding NewPassword}" />
+                            <TextBlock x:Name="NewPasswordErrorText" Classes="error" Text="{Binding NewPasswordError}" />
                         </StackPanel>
-                        <RadioButton x:Name="RemovePasswordRadio"
-                                     GroupName="Password"
-                                     Content="Remove the password"
-                                     IsChecked="{Binding IsRemovePassword}"
-                                     IsVisible="{Binding HasPassword}" />
+                        <StackPanel Classes="field">
+                            <Label>Type it again</Label>
+                            <TextBox x:Name="ConfirmPasswordBox" PasswordChar="•" Text="{Binding ConfirmPassword}" />
+                            <TextBlock x:Name="ConfirmPasswordErrorText" Classes="error" Text="{Binding ConfirmPasswordError}" />
+                        </StackPanel>
                     </StackPanel>
+                    <RadioButton x:Name="RemovePasswordRadio"
+                                 GroupName="Password"
+                                 Content="Remove the password"
+                                 IsChecked="{Binding IsRemovePassword}"
+                                 IsVisible="{Binding HasPassword}" />
                     <TextBlock Classes="hint" Text="The Studio never stores the password." />
                 </StackPanel>
 
-                <StackPanel Classes="field">
-                    <TextBlock Classes="label" Text="Collation" />
-                    <StackPanel Classes="choices">
-                        <RadioButton x:Name="KeepCollationRadio"
-                                     GroupName="Collation"
-                                     Content="{Binding KeepCollationText}"
-                                     IsChecked="{Binding KeepCollation}" />
-                        <RadioButton x:Name="ChangeCollationRadio"
-                                     GroupName="Collation"
-                                     Content="Set a new collation"
-                                     IsChecked="{Binding ChangeCollation}" />
-                        <StackPanel x:Name="CollationFields" Classes="choice-detail" IsVisible="{Binding ChangeCollation}">
+                <StackPanel Classes="radios">
+                    <Label>Collation</Label>
+                    <RadioButton x:Name="KeepCollationRadio"
+                                 GroupName="Collation"
+                                 Content="{Binding KeepCollationText}"
+                                 IsChecked="{Binding KeepCollation}" />
+                    <RadioButton x:Name="ChangeCollationRadio"
+                                 GroupName="Collation"
+                                 Content="Set a new collation"
+                                 IsChecked="{Binding ChangeCollation}" />
+                    <StackPanel x:Name="CollationFields" Classes="choice-detail" IsVisible="{Binding ChangeCollation}">
+                        <StackPanel Classes="field">
+                            <Label>Culture</Label>
                             <AutoCompleteBox x:Name="CollationCultureBox"
                                              ItemsSource="{Binding Cultures}"
                                              Text="{Binding CollationCulture, Mode=TwoWay}"
-                                             PlaceholderText="Culture, such as en-US"
+                                             PlaceholderText="Such as en-US"
                                              FilterMode="StartsWithOrdinal"
                                              MinimumPrefixLength="1" />
-                            <WrapPanel>
-                                <CheckBox x:Name="IgnoreCaseCheck" Content="Ignore case" IsChecked="{Binding IgnoreCase}" Margin="{DynamicResource OptionMargin}" />
-                                <CheckBox x:Name="OrdinalCheck" Content="Compare by character code" IsChecked="{Binding Ordinal}" Margin="{DynamicResource OptionMargin}" />
-                                <CheckBox x:Name="IgnoreNonSpaceCheck" Content="Ignore accents" IsChecked="{Binding IgnoreNonSpace}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
-                                <CheckBox x:Name="IgnoreSymbolsCheck" Content="Ignore symbols" IsChecked="{Binding IgnoreSymbols}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
-                                <CheckBox x:Name="IgnoreKanaTypeCheck" Content="Ignore kana type" IsChecked="{Binding IgnoreKanaType}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
-                                <CheckBox x:Name="IgnoreWidthCheck" Content="Ignore width" IsChecked="{Binding IgnoreWidth}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
-                                <CheckBox x:Name="StringSortCheck" Content="Sort hyphens and apostrophes as symbols" IsChecked="{Binding StringSort}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
-                            </WrapPanel>
+                            <TextBlock x:Name="CollationCultureErrorText" Classes="error" Text="{Binding CollationCultureError}" />
                         </StackPanel>
+                        <WrapPanel LineSpacing="{DynamicResource Space2}"
+                                   AutomationProperties.AccessibilityView="Content"
+                                   AutomationProperties.ControlTypeOverride="Group"
+                                   AutomationProperties.Name="Compare options">
+                            <CheckBox x:Name="IgnoreCaseCheck" Content="Ignore case" IsChecked="{Binding IgnoreCase}" Margin="{DynamicResource OptionMargin}" />
+                            <CheckBox x:Name="OrdinalCheck" Content="Compare by character code" IsChecked="{Binding Ordinal}" Margin="{DynamicResource OptionMargin}" />
+                            <CheckBox x:Name="IgnoreNonSpaceCheck" Content="Ignore accents" IsChecked="{Binding IgnoreNonSpace}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
+                            <CheckBox x:Name="IgnoreSymbolsCheck" Content="Ignore symbols" IsChecked="{Binding IgnoreSymbols}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
+                            <CheckBox x:Name="IgnoreKanaTypeCheck" Content="Ignore kana type" IsChecked="{Binding IgnoreKanaType}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
+                            <CheckBox x:Name="IgnoreWidthCheck" Content="Ignore width" IsChecked="{Binding IgnoreWidth}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
+                            <CheckBox x:Name="StringSortCheck" Content="Sort hyphens and apostrophes as symbols" IsChecked="{Binding StringSort}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
+                        </WrapPanel>
                     </StackPanel>
                 </StackPanel>
 
@@ -124,6 +102,35 @@
 
                 <TextBlock Classes="hint" Text="The database closes while it is rebuilt, with its open tabs, and opens again when the rebuild ends." />
             </StackPanel>
-        </DockPanel>
-    </Border>
+        </controls:DialogBody>
+        <ScrollViewer Grid.Row="1" Classes="dialog-status">
+            <StackPanel>
+                <controls:WaitLine IsVisible="{Binding IsBusy}">
+                    <TextBlock x:Name="BusyText" Classes="hint" Text="{x:Static admin:RebuildViewModel.BusyText}" />
+                </controls:WaitLine>
+                <TextBlock x:Name="ResultText"
+                           Classes="done"
+                           Text="{Binding ResultText}"
+                           IsVisible="{Binding HasResultText}" />
+                <TextBlock x:Name="NoticeText"
+                           Classes="notice"
+                           Text="{Binding Notice}"
+                           IsVisible="{Binding HasNotice}" />
+                <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding GeneralError}" />
+                <TextBlock x:Name="BackupText"
+                           Classes="hint"
+                           Text="{Binding BackupText}"
+                           IsVisible="{Binding HasBackupText}" />
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Classes="actions">
+            <Button x:Name="CancelButton" Content="{Binding CloseText}" Command="{Binding CloseCommand}" IsCancel="True" />
+            <Button x:Name="RebuildButton"
+                    Classes="primary"
+                    Content="{x:Static admin:RebuildViewModel.ActionText}"
+                    Command="{Binding RebuildCommand}"
+                    IsVisible="{Binding !IsDone}"
+                    IsDefault="True" />
+        </StackPanel>
+    </Grid>
 </Window>

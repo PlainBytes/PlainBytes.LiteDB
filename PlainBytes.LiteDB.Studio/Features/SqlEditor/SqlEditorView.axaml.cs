@@ -1,16 +1,19 @@
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
+using Avalonia.Threading;
 using AvaloniaEdit;
 using AvaloniaEdit.CodeCompletion;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
 using Avalonia.VisualTree;
+using PlainBytes.LiteDB.Studio.Controls;
 
 namespace PlainBytes.LiteDB.Studio.Features.SqlEditor;
 
@@ -35,9 +38,10 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
     private bool _attached;
     private bool _subscribed;
     private bool _swallowSpace;
+    private NavigationMethod _switchFocus;
+    private bool _switchLostFocus;
     private CompletionWindow? _completion;
     private StyleInclude? _completionStyles;
-    private GridLength _historyWidth = new(HistoryStartWidth);
 
     /// <summary>The keywords and functions, while the view has no tab.</summary>
     private static readonly SqlCompletionSource Fallback = new();
@@ -53,6 +57,8 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
         SqlText.TextArea.TextEntering += OnTextEntering;
         SqlText.TextArea.TextEntered += OnTextEntered;
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(GotFocusEvent, OnSwitchGotFocus, handledEventsToo: true);
+        AddHandler(LostFocusEvent, OnSwitchLostFocus, handledEventsToo: true);
         HistoryList.DoubleTapped += OnHistoryDoubleTapped;
         // The list box may take Enter for its own selection first.
         HistoryList.AddHandler(KeyDownEvent, OnHistoryKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
@@ -60,6 +66,9 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
 
     /// <summary>The history panel's width when it first shows.</summary>
     public const double HistoryStartWidth = 320;
+
+    /// <summary><see cref="HistoryStartWidth"/> as the column's width.</summary>
+    public static GridLength HistoryStartLength { get; } = new(HistoryStartWidth);
 
     /// <summary>The narrowest the history panel can be dragged.</summary>
     public const double HistoryMinWidth = 200;
@@ -113,6 +122,7 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _attached = false;
+        _switchLostFocus = false;
         CloseCompletion();
         Unsubscribe();
         base.OnDetachedFromVisualTree(e);
@@ -159,7 +169,64 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
             // A run from the Query menu's shortcuts or the menu itself closes the window too.
             CloseCompletion();
         }
+        else if (e.PropertyName == nameof(SqlEditorViewModel.SelectedResult) && _switchLostFocus)
+        {
+            Dispatcher.UIThread.Post(FocusChosenView);
+        }
     }
+
+    private void OnSwitchGotFocus(object? sender, FocusChangedEventArgs e)
+    {
+        // An arrow chooses as it moves the focus, so its option can be hidden before this is raised.
+        if (e.Source is Visual { IsEffectivelyVisible: true })
+        {
+            _switchLostFocus = false;
+        }
+
+        if (IsViewOption(e.Source))
+        {
+            _switchFocus = e.NavigationMethod;
+        }
+    }
+
+    /// <summary>Choosing a view can hide the switch it was chosen in, which leaves the focus nowhere.</summary>
+    private void OnSwitchLostFocus(object? sender, FocusChangedEventArgs e)
+    {
+        if (_attached && IsViewOption(e.Source) && e.Source is Visual { IsEffectivelyVisible: false })
+        {
+            _switchLostFocus = true;
+            Dispatcher.UIThread.Post(FocusChosenView);
+        }
+    }
+
+    /// <summary>
+    /// Gives the focus a hidden switch lost to the chosen view's option in the switches that show,
+    /// the way it was given before, unless something else has it by now. While a run has no result
+    /// yet none show, so the next result tries again.
+    /// </summary>
+    private void FocusChosenView()
+    {
+        if (!_switchLostFocus || !_attached)
+        {
+            return;
+        }
+
+        if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is not null)
+        {
+            _switchLostFocus = false;
+            return;
+        }
+
+        // A toolbar shown for the first time has no switches before its layout.
+        UpdateLayout();
+        this.GetVisualDescendants().OfType<TabStripItem>()
+            .FirstOrDefault(option => option is { IsSelected: true, IsEffectivelyVisible: true } && IsViewOption(option))?
+            .Focus(_switchFocus);
+    }
+
+    // The switches of the results are the only ones in this view.
+    private static bool IsViewOption(object? source) =>
+        source is TabStripItem option && option.FindAncestorOfType<SegmentedSwitch>() is not null;
 
     private void OnHistoryPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -170,26 +237,16 @@ public partial class SqlEditorView : UserControl, ISqlTextEditor
     }
 
     /// <summary>
-    /// Gives the history column the panel's width while it shows, so the splitter can drag it,
-    /// and none while it is off, keeping the width dragged to for when it shows again.
+    /// Lets the history column take its width while the panel shows, and none while it is off. Its
+    /// own width stays, so the panel shows again as wide as it was dragged, and the splitter's
+    /// Enter and double-click put back the width it started with.
     /// </summary>
     private void ShowHistoryColumn()
     {
         var column = EditorGrid.ColumnDefinitions[2];
-        if (_viewModel?.History.IsOpen == true)
-        {
-            column.MinWidth = HistoryMinWidth;
-            column.Width = _historyWidth;
-            return;
-        }
-
-        if (column.Width is { IsAbsolute: true, Value: > 0 } width)
-        {
-            _historyWidth = width;
-        }
-
-        column.MinWidth = 0;
-        column.Width = new GridLength(0);
+        var isOpen = _viewModel?.History.IsOpen == true;
+        column.MinWidth = isOpen ? HistoryMinWidth : 0;
+        column.MaxWidth = isOpen ? double.PositiveInfinity : 0;
     }
 
     /// <summary>A double-click on a query of the history runs it again.</summary>

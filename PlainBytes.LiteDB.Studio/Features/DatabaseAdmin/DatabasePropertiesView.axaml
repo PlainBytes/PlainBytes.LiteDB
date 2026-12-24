@@ -1,12 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
              xmlns:admin="using:PlainBytes.LiteDB.Studio.Features.DatabaseAdmin"
              x:Class="PlainBytes.LiteDB.Studio.Features.DatabaseAdmin.DatabasePropertiesView"
              x:DataType="admin:DatabasePropertiesViewModel">
     <!--
         The database's pragmas as a form: a toolbar with Save changes, Discard changes and Run
-        checkpoint, the status or error under it, then one field per pragma. COLLATION only shows:
-        a rebuild changes it.
+        checkpoint, what they did or why they failed in a message bar, then one field per pragma, each
+        with its own error. COLLATION only shows: a rebuild changes it.
     -->
     <UserControl.Styles>
         <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/DatabaseAdmin/DatabaseAdminStyles.axaml" />
@@ -23,47 +24,64 @@
 
         <ScrollViewer>
             <StackPanel Classes="properties">
-                <TextBlock x:Name="ReadOnlyText"
-                           Classes="hint"
-                           Text="{x:Static admin:DatabasePropertiesViewModel.ReadOnlyText}"
-                           IsVisible="{Binding IsReadOnly}" />
-                <TextBlock x:Name="StatusText" Classes="hint" Text="{Binding Status}" IsVisible="{Binding HasStatus}" />
-                <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding Error}" IsVisible="{Binding HasError}" />
+                <HeaderedContentControl Classes="message" Header="Read-only" IsVisible="{Binding IsReadOnly}">
+                    <TextBlock x:Name="ReadOnlyText" Text="{x:Static admin:DatabasePropertiesViewModel.ReadOnlyText}" />
+                </HeaderedContentControl>
+                <HeaderedContentControl Classes="message ok" Header="Done" IsVisible="{Binding DoneText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock x:Name="DoneText" Text="{Binding DoneText}" />
+                </HeaderedContentControl>
+                <HeaderedContentControl Classes="message fail" Header="Error" IsVisible="{Binding GeneralError, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock x:Name="ErrorText" Text="{Binding GeneralError}" />
+                </HeaderedContentControl>
+                <controls:WaitLine IsWaiting="{Binding IsReading}" IsVisible="{Binding PlainStatus, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <TextBlock x:Name="StatusText" Classes="hint" Text="{Binding PlainStatus}" />
+                </controls:WaitLine>
 
                 <StackPanel Classes="field">
-                    <TextBlock Classes="label" Text="File" />
+                    <Label>File</Label>
                     <TextBlock x:Name="FilenameText" Classes="mono" Text="{Binding Filename}" />
                 </StackPanel>
 
                 <StackPanel Classes="field">
-                    <TextBlock Classes="label" Text="Collation" />
+                    <Label>Collation</Label>
                     <TextBlock x:Name="CollationText" Classes="mono" Text="{Binding Collation}" />
                     <TextBlock Classes="hint" Text="Rebuild the database to change the collation." />
                 </StackPanel>
 
                 <StackPanel Classes="field" IsEnabled="{Binding CanEdit}">
-                    <TextBlock Classes="label" Text="User version" />
-                    <TextBox x:Name="UserVersionBox" Classes="code properties-number" Text="{Binding UserVersionText}" />
+                    <Label>User version</Label>
+                    <TextBox x:Name="UserVersionBox" Classes="mono properties-number" Text="{Binding UserVersionText}" />
                     <TextBlock Classes="hint" Text="A number of your own, such as the version of your data model." />
+                    <TextBlock x:Name="UserVersionErrorText" Classes="error" Text="{Binding UserVersionError}" />
                 </StackPanel>
 
                 <StackPanel Classes="field" IsEnabled="{Binding CanEdit}">
-                    <TextBlock Classes="label" Text="Timeout" />
-                    <TextBox x:Name="TimeoutBox" Classes="code properties-number" Text="{Binding TimeoutText}" />
+                    <Label>Timeout</Label>
+                    <TextBox x:Name="TimeoutBox" Classes="mono properties-number" Text="{Binding TimeoutText}" />
                     <TextBlock Classes="hint" Text="How many seconds a transaction waits for a lock." />
+                    <TextBlock x:Name="TimeoutErrorText" Classes="error" Text="{Binding TimeoutError}" />
                 </StackPanel>
 
                 <StackPanel Classes="field" IsEnabled="{Binding CanEdit}">
-                    <TextBlock Classes="label" Text="Size limit" />
-                    <TextBox x:Name="LimitSizeBox" Classes="code properties-number" Text="{Binding LimitSizeText}" />
-                    <TextBlock Classes="hint" Text="The largest the file may grow, in bytes. Leave it empty for no limit." />
+                    <Label>Size limit</Label>
+                    <TextBox x:Name="LimitSizeBox" Classes="mono properties-number" Text="{Binding LimitSizeText}" />
+                    <!-- Its own IsVisible keeps the rule readable beside an error. -->
+                    <TextBlock x:Name="LimitSizeHintText"
+                               Classes="hint"
+                               IsVisible="True"
+                               Text="The largest the file may grow, in bytes. Leave it empty for no limit." />
+                    <TextBlock x:Name="LimitSizeErrorText" Classes="error" Text="{Binding LimitSizeError}" />
                 </StackPanel>
 
                 <StackPanel Classes="field" IsEnabled="{Binding CanEdit}">
-                    <TextBlock Classes="label" Text="Checkpoint size" />
-                    <TextBox x:Name="CheckpointBox" Classes="code properties-number" Text="{Binding CheckpointText}" />
+                    <Label>Checkpoint size</Label>
+                    <TextBox x:Name="CheckpointBox" Classes="mono properties-number" Text="{Binding CheckpointText}" />
                     <TextBlock Classes="hint" Text="How many pages the log holds before they are written to the data file." />
-                    <TextBlock x:Name="CheckpointHintText" Classes="hint" Text="{x:Static admin:DatabasePropertiesViewModel.CheckpointHint}" />
+                    <TextBlock x:Name="CheckpointHintText"
+                               Classes="hint"
+                               IsVisible="True"
+                               Text="{x:Static admin:DatabasePropertiesViewModel.CheckpointHint}" />
+                    <TextBlock x:Name="CheckpointErrorText" Classes="error" Text="{Binding CheckpointError}" />
                 </StackPanel>
 
                 <StackPanel Classes="field" IsEnabled="{Binding CanEdit}">

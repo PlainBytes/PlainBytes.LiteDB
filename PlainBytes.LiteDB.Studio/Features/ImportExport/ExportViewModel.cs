@@ -112,8 +112,11 @@ public sealed partial class ExportViewModel : ObservableObject
     ];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsJson), nameof(IsCsv))]
+    [NotifyPropertyChangedFor(nameof(IsJson), nameof(IsCsv), nameof(FormatHint))]
     public partial TransferFormat Format { get; set; } = TransferFormat.Json;
+
+    /// <summary>The hint under the formats, or null when the format has none.</summary>
+    public string? FormatHint => IsCsv ? CsvLimitsText : null;
 
     public bool IsJson
     {
@@ -183,12 +186,19 @@ public sealed partial class ExportViewModel : ObservableObject
 
     public bool HasResultText => ResultText is not null;
 
-    /// <summary>Why the export did not run or did not finish, in words, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    public partial string? Error { get; private set; }
+    [NotifyPropertyChangedFor(nameof(Error), nameof(SqlError), nameof(FilenameError), nameof(GeneralError))]
+    private partial FormError? Problem { get; set; }
 
-    public bool HasError => Error is not null;
+    /// <summary>Why the export did not run or did not finish, in words, or null.</summary>
+    public string? Error => Problem?.Message;
+
+    public string? SqlError => Problem.At(nameof(Sql));
+
+    public string? FilenameError => Problem.At(nameof(Filename));
+
+    /// <summary>The error when it is about the whole form, or null.</summary>
+    public string? GeneralError => Problem.At(null);
 
     public string CloseText => ResultText is null ? "Cancel" : "Close";
 
@@ -241,12 +251,12 @@ public sealed partial class ExportViewModel : ObservableObject
             if (await _picker.PickExportAsync(suggested, Format) is { } picked)
             {
                 Filename = picked;
-                Error = null;
+                Problem = null;
             }
         }
         catch (Exception ex)
         {
-            Error = ex.Message;
+            Problem = new FormError(ex.Message, nameof(Filename));
         }
         finally
         {
@@ -259,13 +269,13 @@ public sealed partial class ExportViewModel : ObservableObject
     {
         if (Filename is not { } filename)
         {
-            Error = NoFileMessage;
+            Problem = new FormError(NoFileMessage, nameof(Filename));
             return;
         }
 
         if (IsQuery && string.IsNullOrWhiteSpace(Sql))
         {
-            Error = NoSqlMessage;
+            Problem = new FormError(NoSqlMessage, nameof(Sql));
             return;
         }
 
@@ -278,13 +288,13 @@ public sealed partial class ExportViewModel : ObservableObject
         }
         catch (ArgumentException ex)
         {
-            Error = Words(ex);
+            Problem = new FormError(Words(ex), nameof(Sql));
             return;
         }
 
         if (IsDatabaseFile(filename))
         {
-            Error = FilePaths.DatabaseFileMessage;
+            Problem = new FormError(FilePaths.DatabaseFileMessage, nameof(Filename));
             return;
         }
 
@@ -302,7 +312,7 @@ public sealed partial class ExportViewModel : ObservableObject
             }
             catch (Exception ex)
             {
-                Error = ex.Message;
+                Problem = new FormError(ex.Message);
                 return;
             }
             finally
@@ -318,7 +328,7 @@ public sealed partial class ExportViewModel : ObservableObject
             _confirmed = FileStamp.Of(filename);
         }
 
-        Error = null;
+        Problem = null;
         ResultText = null;
         ProgressText = IsQuery
             ? $"Exporting the query to {Path.GetFileName(filename)}…"
@@ -333,7 +343,7 @@ public sealed partial class ExportViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Error = $"The export failed. {ex.Message}";
+            Problem = new FormError($"The export failed. {ex.Message}");
         }
         finally
         {

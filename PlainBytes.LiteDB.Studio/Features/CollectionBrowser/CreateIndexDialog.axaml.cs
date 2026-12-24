@@ -7,11 +7,7 @@ public partial class CreateIndexDialog : Window
 {
     private CreateIndexViewModel? _viewModel;
 
-    public CreateIndexDialog()
-    {
-        InitializeComponent();
-        Opened += (_, _) => NameBox.Focus();
-    }
+    public CreateIndexDialog() => InitializeComponent();
 
     protected override void OnDataContextChanged(EventArgs e)
     {

@@ -43,10 +43,7 @@ public sealed partial class MetadataEditorViewModel : ObservableObject
 
     /// <summary>Why the metadata was not saved, in words, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? Error { get; private set; }
-
-    public bool HasError => Error is not null;
 
     /// <summary>The saved metadata, or null while it is not saved and when the dialog was cancelled.</summary>
     public BsonDocument? Saved { get; private set; }

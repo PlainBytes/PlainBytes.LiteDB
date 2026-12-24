@@ -1,46 +1,45 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
         xmlns:browser="using:PlainBytes.LiteDB.Studio.Features.CollectionBrowser"
         x:Class="PlainBytes.LiteDB.Studio.Features.CollectionBrowser.CreateIndexDialog"
         x:DataType="browser:CreateIndexViewModel"
+        Classes="dialog"
         Title="{Binding Title}"
-        Icon="/Assets/app-icon.png"
-        Width="480"
-        SizeToContent="Height"
-        CanResize="False"
-        ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
+        Icon="/Assets/app-icon.png">
     <!-- An index name, an expression and a unique flag. Save keeps the dialog open with the reason when they are refused. -->
-    <Window.Styles>
-        <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/CollectionBrowser/CollectionBrowserStyles.axaml" />
-    </Window.Styles>
 
-    <Border Classes="dialog">
-        <StackPanel Classes="browser-dialog-footer">
-            <StackPanel Classes="browser-field">
-                <TextBlock Text="Index name" />
-                <TextBox x:Name="NameBox" Text="{Binding Name}" PlaceholderText="Such as name_idx" />
+    <Grid RowDefinitions="*,Auto,Auto">
+        <controls:DialogBody>
+            <StackPanel Spacing="{StaticResource Space4}">
+                <StackPanel Classes="field">
+                    <Label>Index name</Label>
+                    <TextBox x:Name="NameBox" Text="{Binding Name}" PlaceholderText="Such as name_idx" />
+                    <TextBlock x:Name="NameErrorText" Classes="error" Text="{Binding NameError}" />
+                </StackPanel>
+                <StackPanel Classes="field">
+                    <Label>Expression</Label>
+                    <TextBox x:Name="ExpressionBox"
+                             Classes="mono"
+                             Text="{Binding Expression}"
+                             PlaceholderText="Such as $.name or LOWER($.email)" />
+                    <TextBlock x:Name="ExpressionErrorText" Classes="error" Text="{Binding ExpressionError}" />
+                </StackPanel>
+                <CheckBox x:Name="UniqueBox" Content="Refuse duplicate values" IsChecked="{Binding IsUnique}" />
             </StackPanel>
-            <StackPanel Classes="browser-field">
-                <TextBlock Text="Expression" />
-                <TextBox x:Name="ExpressionBox"
-                         Classes="code"
-                         Text="{Binding Expression}"
-                         PlaceholderText="Such as $.name or LOWER($.email)" />
+        </controls:DialogBody>
+        <ScrollViewer Grid.Row="1" Classes="dialog-status">
+            <StackPanel>
+                <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding GeneralError}" />
             </StackPanel>
-            <CheckBox x:Name="UniqueBox" Content="Refuse duplicate values" IsChecked="{Binding IsUnique}" />
-            <TextBlock x:Name="ErrorText"
-                       Classes="error"
-                       Text="{Binding Error}"
-                       IsVisible="{Binding HasError}" />
-            <StackPanel Classes="browser-dialog-buttons">
-                <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
-                <Button x:Name="SaveButton"
-                        Classes="primary"
-                        Content="{Binding ActionText}"
-                        Command="{Binding SaveCommand}"
-                        IsDefault="True" />
-            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Classes="actions">
+            <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button x:Name="SaveButton"
+                    Classes="primary"
+                    Content="{Binding ActionText}"
+                    Command="{Binding SaveCommand}"
+                    IsDefault="True" />
         </StackPanel>
-    </Border>
+    </Grid>
 </Window>

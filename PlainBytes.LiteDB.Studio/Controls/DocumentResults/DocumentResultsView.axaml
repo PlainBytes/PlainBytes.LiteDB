@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
              xmlns:results="using:PlainBytes.LiteDB.Studio.Controls.DocumentResults"
              x:Class="PlainBytes.LiteDB.Studio.Controls.DocumentResults.DocumentResultsView"
              x:DataType="results:DocumentResultsViewModel">
@@ -16,28 +17,25 @@
             <results:ResultsToolbarPanel x:Name="ToolbarPanel"
                                          Spacing="{StaticResource Space3}"
                                          RowSpacing="{StaticResource Space2}">
-                <TextBlock x:Name="CountText"
-                           Classes="muted"
-                           VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis"
-                           Text="{Binding CountText}" />
+                <controls:WaitLine VerticalAlignment="Center" IsWaiting="{Binding SaysLoading}">
+                    <TextBlock x:Name="CountText"
+                               Classes="muted"
+                               TextTrimming="CharacterEllipsis"
+                               Text="{Binding CountText}" />
+                </controls:WaitLine>
+                <!-- Unclipped, so the focus rings of the buttons at its edges show in full. -->
                 <ContentControl x:Name="ToolbarHost"
+                                ClipToBounds="False"
                                 VerticalAlignment="Center"
                                 Content="{Binding ToolbarContent}"
                                 IsVisible="{Binding HasToolbarContent}" />
-                <StackPanel x:Name="ModeSwitch" Orientation="Horizontal" VerticalAlignment="Center">
-                    <RadioButton x:Name="GridMode"
-                                 Classes="segment"
-                                 Content="Grid"
-                                 IsChecked="{Binding IsGridMode}" />
-                    <RadioButton x:Name="JsonMode"
-                                 Classes="segment"
-                                 Content="JSON"
-                                 IsChecked="{Binding IsJsonMode}" />
-                </StackPanel>
+                <controls:SegmentedSwitch x:Name="ModeSwitch" AutomationProperties.Name="View as grid or JSON" Value="{Binding Mode}">
+                    <TabStripItem Tag="{x:Static results:DocumentResultsMode.Grid}">Grid</TabStripItem>
+                    <TabStripItem Tag="{x:Static results:DocumentResultsMode.Json}">JSON</TabStripItem>
+                </controls:SegmentedSwitch>
             </results:ResultsToolbarPanel>
         </Border>
-        <Panel>
+        <controls:EmptyStateHost>
             <DataGrid x:Name="ResultsGrid"
                       IsVisible="{Binding IsGridMode}"
                       ItemsSource="{Binding Rows}"
@@ -49,15 +47,26 @@
                       HeadersVisibility="Column" />
             <ListBox x:Name="JsonList"
                      Classes="json"
+                     AutomationProperties.Name="Results as JSON"
                      IsVisible="{Binding IsJsonMode}"
                      SelectionMode="Multiple"
                      ItemsSource="{Binding JsonEntries}">
+                <ListBox.Styles>
+                    <Style Selector="ListBoxItem" x:DataType="results:JsonEntry">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                    </Style>
+                </ListBox.Styles>
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="results:JsonEntry">
                         <SelectableTextBlock Classes="code" Text="{Binding Text}" />
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
-        </Panel>
+            <StackPanel x:Name="NoResults" Classes="empty" IsVisible="{Binding ShowsEmpty}">
+                <PathIcon Data="M0 0M24 24M6 3H18V21H6ZM7.5 4.5V19.5H16.5V4.5ZM9 8H15V9.5H9ZM9 11.25H15V12.75H9ZM9 14.5H13V16H9Z" />
+                <TextBlock Classes="title" AutomationProperties.HeadingLevel="2" Text="{Binding CountText}" />
+                <TextBlock Text="{Binding EmptyText}" IsVisible="{Binding EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+        </controls:EmptyStateHost>
     </DockPanel>
 </UserControl>

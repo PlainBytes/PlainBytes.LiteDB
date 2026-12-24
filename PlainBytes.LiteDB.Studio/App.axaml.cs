@@ -11,8 +11,7 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
-        SpacingResources.AddTo(Resources);
-        SegmentEdges.Register();
+        SpacingResources.AddTo(this);
         PopupMarginDismiss.Register();
     }
 

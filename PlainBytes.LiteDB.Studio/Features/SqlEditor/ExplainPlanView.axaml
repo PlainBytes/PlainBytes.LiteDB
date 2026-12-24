@@ -12,10 +12,10 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="sql:ExplainPlanLine">
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Space2}" Margin="{Binding Indent}">
-                        <TextBlock Classes="code muted"
+                        <TextBlock Classes="mono muted"
                                    Text="{Binding Name}"
                                    IsVisible="{Binding HasName}" />
-                        <TextBlock Classes="code" Text="{Binding Value}" />
+                        <TextBlock Classes="mono" Text="{Binding Value}" />
                     </StackPanel>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>

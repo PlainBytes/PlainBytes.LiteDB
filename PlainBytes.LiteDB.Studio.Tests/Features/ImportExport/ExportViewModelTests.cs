@@ -41,7 +41,7 @@ public sealed class ExportViewModelTests : IAsyncLifetime
         viewModel.Filename.Should().BeNull();
         viewModel.FileText.Should().Be("No file chosen");
         viewModel.CloseText.Should().Be("Cancel");
-        viewModel.HasError.Should().BeFalse();
+        viewModel.Error.Should().BeNull();
         viewModel.HasResultText.Should().BeFalse();
     }
 
@@ -125,7 +125,7 @@ public sealed class ExportViewModelTests : IAsyncLifetime
 
         _questions.Should().Equal(new ConfirmRequest("Replace file", "orders.csv already exists. Replace it?", "Replace", "Keep the file"));
         viewModel.IsBusy.Should().BeFalse();
-        viewModel.HasError.Should().BeFalse();
+        viewModel.Error.Should().BeNull();
         var csv = await File.ReadAllTextAsync(_folder.File("orders.csv"), TestContext.Current.CancellationToken);
         if (replace)
         {
@@ -410,7 +410,7 @@ public sealed class ExportViewModelTests : IAsyncLifetime
         viewModel.Filename = _folder.File("orders.json");
         await viewModel.ExportCommand.ExecuteAsync(null);
 
-        viewModel.HasError.Should().BeFalse();
+        viewModel.Error.Should().BeNull();
         viewModel.ResultText.Should().Be("Exported 1 document to orders.json.");
     }
 

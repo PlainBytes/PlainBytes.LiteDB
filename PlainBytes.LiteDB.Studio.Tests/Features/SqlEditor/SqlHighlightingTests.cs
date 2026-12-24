@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -74,11 +75,77 @@ public sealed class SqlHighlightingTests : IDisposable
         SqlLanguage.Functions.Should().Contain(["COUNT", "UPPER", "DATEADD"]);
     }
 
+    // The token of each kind of text, as the code view of PlainBytes.Ui gives them.
+    private static readonly (string Text, string Token)[] Tokens =
+    [
+        ("SELECT", "CodeKeywordBrush"),
+        ("TRUE", "CodeKeywordBrush"),
+        ("orders", "InkBrush"),
+        ("10", "CodeNumberBrush"),
+        ("'x'", "CodeStringBrush"),
+        ("@tag", "CodeVariableBrush"),
+        ("-- rest", "CodeCommentBrush"),
+    ];
+
+    [AvaloniaTheory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public void Each_kind_of_text_takes_its_code_token_and_follows_the_theme(string theme)
+    {
+        const string sql = "SELECT TRUE FROM orders LIMIT 10 'x' @tag -- rest";
+        var (first, second) = theme == "Light" ? (ThemeVariant.Light, ThemeVariant.Dark) : (ThemeVariant.Dark, ThemeVariant.Light);
+        var view = new SqlEditorView();
+        var window = new Window { RequestedThemeVariant = first, Content = view, Width = 900, Height = 600 };
+        window.Show();
+        try
+        {
+            view.Editor.Document.Insert(0, sql);
+            // A name, which keeps its colour under the selection.
+            view.Editor.Select(sql.IndexOf("orders", StringComparison.Ordinal), 6);
+            Settle();
+            Drawn().Should().Equal(Expected(first));
+
+            window.RequestedThemeVariant = second;
+            Settle();
+
+            Drawn().Should().Equal(Expected(second));
+            Expected(second).Should().NotEqual(Expected(first));
+            view.Editor.Text.Should().Be(sql);
+            view.Editor.SelectedText.Should().Be("orders");
+            view.Editor.Undo().Should().BeTrue();
+            view.Editor.Text.Should().BeEmpty();
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Settle()
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+        }
+
+        // The lines the view has drawn, not new ones, which would hide that it kept the old colours.
+        List<Color> Drawn()
+        {
+            var line = view.TextArea.TextView.VisualLines.Should().ContainSingle().Subject;
+            return Tokens.Select(token => sql.IndexOf(token.Text, StringComparison.Ordinal))
+                .Select(offset => line.Elements.First(element => element.RelativeTextOffset <= offset && offset < element.RelativeTextOffset + element.VisualLength))
+                .Select(element => ((ISolidColorBrush)element.TextRunProperties.ForegroundBrush!).Color)
+                .ToList();
+        }
+
+        List<Color> Expected(ThemeVariant variant) => Tokens
+            .Select(token => window.TryFindResource(token.Token, variant, out var value) ? ((ISolidColorBrush)value!).Color : throw new InvalidOperationException(token.Token))
+            .ToList();
+    }
+
     [AvaloniaFact]
     public void The_editor_draws_keywords_numbers_and_strings_in_their_colours()
     {
         var view = new SqlEditorView();
-        var window = new Avalonia.Controls.Window { RequestedThemeVariant = ThemeVariant.Light, Content = view };
+        var window = new Window { RequestedThemeVariant = ThemeVariant.Light, Content = view };
         window.Show();
         try
         {
@@ -102,9 +169,9 @@ public sealed class SqlHighlightingTests : IDisposable
             orders.TextRunProperties.ForegroundBrush.Should().BeAssignableTo<ISolidColorBrush>()
                 .Which.Color.Should().Be(Color.Parse("#18181B"), "a collection name is plain ink");
             limit.TextRunProperties.ForegroundBrush.Should().BeAssignableTo<ISolidColorBrush>()
-                .Which.Color.Should().Be(Color.Parse("#18181B"), "a number is ink, so magenta stays the one accent");
+                .Which.Color.Should().Be(Color.Parse("#8F5300"));
             text.TextRunProperties.ForegroundBrush.Should().BeAssignableTo<ISolidColorBrush>()
-                .Which.Color.Should().Be(Color.Parse("#B0279F"), "a string is the magenta accent");
+                .Which.Color.Should().Be(Color.Parse("#126B5E"));
             view.Editor.Background.Should().BeAssignableTo<ISolidColorBrush>()
                 .Which.Color.Should().Be(Color.Parse("#F5F5F6"), "code sits on the sunken surface");
             view.Editor.FontFamily.Name.Should().Be("JetBrains Mono");

@@ -1,3 +1,6 @@
+using Avalonia;
+using Avalonia.Automation.Peers;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -57,6 +60,76 @@ public sealed class SqlEditorHistoryTests : IDisposable
             Sqls(query).Should().HaveCount(4, "a run is recorded once, not per statement");
             File.ReadAllText(store.Path).Should().NotContain("p4ram-value");
             store.Load(query.Database.Options.Filename).Select(entry => entry.Sql).Should().Equal(Sqls(query));
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task The_history_and_statement_rows_say_what_they_show_to_a_screen_reader()
+    {
+        var (shell, window, _) = await ShowAsync();
+        try
+        {
+            var (query, view) = OpenQuery(shell, window, "SELECT 1;");
+            query.History.IsOpen = true;
+            await query.RunAsync();
+            query.Text = "SELECT $ FROM orders;\nSELECT $ FROM orders LIMIT ten;";
+            await query.RunAsync();
+            await query.History.Pending;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Names("StatementList").Should().Equal("1, SELECT, 1 document", "2, SELECT, Failed");
+            Names("HistoryList").Should().Equal(
+                $"{query.History.Entries[0].TimeText}, failed, SELECT $ FROM orders; …",
+                $"{query.History.Entries[1].TimeText}, SELECT 1;");
+
+            IEnumerable<string> Names(string name)
+            {
+                var list = view.GetVisualDescendants().OfType<ListBox>().Single(box => box.Name == name);
+                return Enumerable.Range(0, list.ItemCount).Select(index => ControlAutomationPeer.CreatePeerForElement(list.ContainerFromIndex(index)!).GetName());
+            }
+        }
+        finally
+        {
+            window.Close();
+            await shell.ShutdownAsync();
+        }
+    }
+
+    // The same gap on both sides of the box, and none for a check box that doesn't show.
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_parameters_box_stands_clear_of_its_label_and_the_history_check_box(bool hasHistory)
+    {
+        var (shell, window, _) = await ShowAsync(hasHistory: hasHistory);
+        try
+        {
+            var (_, view) = OpenQuery(shell, window, "SELECT 1;");
+            var bar = view.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "ParametersBar");
+            var box = At(bar.GetVisualDescendants().OfType<TextBox>().Single());
+            var label = At(bar.GetVisualDescendants().OfType<Label>().Single());
+            var toggle = bar.GetVisualDescendants().OfType<CheckBox>().Single(check => check.Name == "HistoryToggle");
+            var end = bar.Bounds.Width - bar.Padding.Right;
+
+            (box.Left - label.Right).Should().BeApproximately(12, 0.5);
+            toggle.IsVisible.Should().Be(hasHistory);
+            if (hasHistory)
+            {
+                (At(toggle).Left - box.Right).Should().BeApproximately(12, 0.5);
+                At(toggle).Right.Should().BeApproximately(end, 0.5, "the bar's padding is room enough on the right");
+            }
+            else
+            {
+                box.Right.Should().BeApproximately(end, 0.5);
+            }
+
+            Rect At(Control control) => new(control.TranslatePoint(default, bar)!.Value, control.Bounds.Size);
         }
         finally
         {
@@ -310,11 +383,12 @@ public sealed class SqlEditorHistoryTests : IDisposable
 
     private async Task<(MainWindowViewModel Shell, MainWindow Window, QueryHistoryStore Store)> ShowAsync(
         ConnectionType connection = ConnectionType.Direct,
-        string? database = null)
+        string? database = null,
+        bool hasHistory = true)
     {
         var file = database ?? _folder.CreateDatabase("orders.db", null, "orders");
         var store = new QueryHistoryStore(HistoryPath);
-        var shell = new MainWindowViewModel([new WorkspaceFeature(), new SqlEditorFeature(null, store, confirmSave: SqlEditorPrompts.DontSave)]);
+        var shell = new MainWindowViewModel([new WorkspaceFeature(), new SqlEditorFeature(null, hasHistory ? store : null, confirmSave: SqlEditorPrompts.DontSave)]);
         var window = new MainWindow { DataContext = shell, RequestedThemeVariant = ThemeVariant.Light };
         window.Show();
         try

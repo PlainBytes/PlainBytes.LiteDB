@@ -1,30 +1,14 @@
 <!--
-    The file storage tab and dialog. Included from their own Styles, so these selectors reach only
+    The file storage tab and dialogs. Included from their own Styles, so these selectors reach only
     them. Spacing uses DynamicResource, since the Space tokens and the Thickness keys live in the
     application's resources.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- A label, its input and its hints. -->
-    <Style Selector="StackPanel.field">
-        <Setter Property="Spacing" Value="{DynamicResource Space1}" />
-    </Style>
-
-    <Style Selector="TextBlock.hint">
-        <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
-        <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
-
-    <!-- The storages found: a list with a 1px line edge. Hover and selection are the general list item rules. -->
+    <!-- The storages found: a list that scrolls when it is long. -->
     <Style Selector="ListBox.storages">
-        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
         <Setter Property="MaxHeight" Value="200" />
-    </Style>
-    <Style Selector="ListBox.storages > ListBoxItem">
-        <Setter Property="Padding" Value="{DynamicResource PanelHeaderPadding}" />
     </Style>
 
     <!-- The transfer status under the file list: a surface strip with a 1px line edge above. -->
@@ -37,18 +21,18 @@
 
     <!-- The preview pane: the file's name, then its text or image, with any note under it. -->
     <Style Selector="TextBlock.preview-name">
-        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+        <Setter Property="Margin" Value="{DynamicResource PanePadding}" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
     <Style Selector="TextBlock.preview-note">
-        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+        <Setter Property="Margin" Value="{DynamicResource PanePadding}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="SelectableTextBlock.preview-text">
-        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+        <Setter Property="Margin" Value="{DynamicResource PanePadding}" />
     </Style>
     <Style Selector="Image.preview-image">
-        <Setter Property="Margin" Value="{DynamicResource PanelHeaderPadding}" />
+        <Setter Property="Margin" Value="{DynamicResource PanePadding}" />
         <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
 

@@ -147,14 +147,14 @@ public class FeatureRegistrationTests
     }
 
     [AvaloniaFact]
-    public void The_sidebar_has_a_panel_header()
+    public void The_sidebar_has_a_pane_header()
     {
         var window = new MainWindow { DataContext = new MainWindowViewModel([]) };
 
         window.Show();
         try
         {
-            var header = window.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("panel-header"));
+            var header = window.GetVisualDescendants().OfType<HeaderedContentControl>().Single(h => h.Classes.Contains("pane-header"));
             header.GetVisualDescendants().OfType<TextBlock>().Single().Text.Should().Be("Databases");
         }
         finally

@@ -44,7 +44,7 @@ public sealed class RebuildViewModelTests : IAsyncLifetime
         dialog.KeepCollationText.Should().Be($"Keep the current collation, {dialog.CurrentCollation}");
         dialog.BackupFilename.Should().Be(_folder.File("data-backup.db"));
         dialog.BackupText.Should().Be("The current file is kept as data-backup.db, next to the database.");
-        dialog.HasError.Should().BeFalse();
+        dialog.Error.Should().BeNull();
         dialog.Check().Should().BeNull();
         dialog.BuildRequest().Should().Be(RebuildRequest.Keep);
     }
@@ -221,7 +221,7 @@ public sealed class RebuildViewModelTests : IAsyncLifetime
             var dialog = dialogs.Shown.Should().ContainSingle().Subject;
             dialog.Result!.Outcome.Should().Be(RebuildOutcome.Rebuilt);
             dialog.IsDone.Should().BeTrue();
-            dialog.HasError.Should().BeFalse();
+            dialog.Error.Should().BeNull();
             dialog.ResultText.Should().StartWith("The database was rebuilt.");
             dialog.BackupText.Should().Be("The old file is kept as data-backup.db, next to the database.");
             dialog.NewPassword.Should().BeNull();

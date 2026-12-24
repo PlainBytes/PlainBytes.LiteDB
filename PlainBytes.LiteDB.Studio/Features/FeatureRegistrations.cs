@@ -1,3 +1,4 @@
+using PlainBytes.LiteDB.Studio.Features.CloseTab;
 using PlainBytes.LiteDB.Studio.Features.CollectionBrowser;
 using PlainBytes.LiteDB.Studio.Features.DatabaseAdmin;
 using PlainBytes.LiteDB.Studio.Features.FileStorage;
@@ -24,5 +25,6 @@ public static class FeatureRegistrations
         new DatabaseAdminFeature(),
         new SystemCollectionsFeature(),
         new ImportExportFeature(),
+        new CloseTabFeature(),
     ];
 }

@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PlainBytes.LiteDB.Studio.Services;
 
 namespace PlainBytes.LiteDB.Studio.Features.CollectionBrowser;
 
@@ -62,12 +63,19 @@ public sealed partial class CreateIndexViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsUnique { get; set; }
 
-    /// <summary>Why the last save was refused, in words, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    public partial string? Error { get; private set; }
+    [NotifyPropertyChangedFor(nameof(Error), nameof(NameError), nameof(ExpressionError), nameof(GeneralError))]
+    private partial FormError? Problem { get; set; }
 
-    public bool HasError => Error is not null;
+    /// <summary>Why the last save was refused, in words, or null.</summary>
+    public string? Error => Problem?.Message;
+
+    public string? NameError => Problem.At(nameof(Name));
+
+    public string? ExpressionError => Problem.At(nameof(Expression));
+
+    /// <summary>The error when it is about the whole form, or null.</summary>
+    public string? GeneralError => Problem.At(null);
 
     /// <summary>True while the save runs; the dialog stays open until it ends.</summary>
     [ObservableProperty]
@@ -113,13 +121,13 @@ public sealed partial class CreateIndexViewModel : ObservableObject
         var name = Name;
         if (CheckName(name) is { } refusal)
         {
-            Error = refusal;
+            Problem = new FormError(refusal, nameof(Name));
             return;
         }
 
         if (string.IsNullOrWhiteSpace(Expression))
         {
-            Error = EmptyExpressionMessage;
+            Problem = new FormError(EmptyExpressionMessage, nameof(Expression));
             return;
         }
 
@@ -130,7 +138,7 @@ public sealed partial class CreateIndexViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Error = InvalidExpressionMessage(ex.Message);
+            Problem = new FormError(InvalidExpressionMessage(ex.Message), nameof(Expression));
             return;
         }
 
@@ -149,7 +157,7 @@ public sealed partial class CreateIndexViewModel : ObservableObject
             IsBusy = false;
         }
 
-        Error = error;
+        Problem = error is null ? null : new FormError(error);
         if (error is null)
         {
             IsSaved = true;

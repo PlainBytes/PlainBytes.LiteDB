@@ -474,7 +474,7 @@ public sealed class SqlEditorCloseGuardTests : IDisposable
         try
         {
             Named<TextBlock>(saved, "MessageText").Text.Should().Be("daily.sql · orders.db has changes that are not saved. Closing without saving loses them.");
-            saved.GetVisualDescendants().OfType<Border>().Should().Contain(border => border.Classes.Contains("dialog"));
+            saved.Classes.Should().Contain("dialog");
             Named<Button>(saved, "SaveButton").Content.Should().Be("Save");
             Named<Button>(saved, "DontSaveButton").Content.Should().Be("Don't save");
             Named<Button>(saved, "CancelButton").Content.Should().Be("Cancel");
@@ -720,7 +720,7 @@ public sealed class SqlEditorCloseGuardTests : IDisposable
         try
         {
             Named<TextBlock>(rolledBack, "MessageText").Text.Should().Be("Query 1 · orders.db has an open transaction. Closing rolls back its changes.");
-            rolledBack.GetVisualDescendants().OfType<Border>().Should().Contain(border => border.Classes.Contains("dialog"));
+            rolledBack.Classes.Should().Contain("dialog");
             var rollBack = Named<Button>(rolledBack, "RollBackButton");
             rollBack.Content.Should().Be("Roll back and close");
             Named<Button>(rolledBack, "CancelButton").Content.Should().Be("Cancel");

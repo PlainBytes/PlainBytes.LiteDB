@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
              xmlns:browser="using:PlainBytes.LiteDB.Studio.Features.CollectionBrowser"
              x:Class="PlainBytes.LiteDB.Studio.Features.CollectionBrowser.IndexListView"
              x:DataType="browser:IndexListViewModel">
@@ -12,7 +13,7 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Classes="browser-edit">
                     <Button x:Name="CreateIndexButton" Content="Create index…" Command="{Binding CreateCommand}" />
-                    <Button x:Name="DropIndexButton" Content="Drop index…" Command="{Binding DropCommand}" />
+                    <Button x:Name="DropIndexButton" Classes="danger" Content="Drop index…" Command="{Binding DropCommand}" />
                     <Button x:Name="RefreshIndexesButton" Content="Refresh" Command="{Binding LoadCommand}" />
                 </StackPanel>
                 <TextBlock x:Name="IndexCountText"
@@ -31,37 +32,44 @@
                    Classes="muted browser-error"
                    Text="{Binding DropReason}"
                    IsVisible="{Binding HasDropReason}" />
-        <DataGrid x:Name="IndexGrid"
-                  ItemsSource="{Binding Indexes}"
-                  SelectedItem="{Binding SelectedIndex}"
-                  AutoGenerateColumns="False"
-                  IsReadOnly="True"
-                  CanUserSortColumns="False"
-                  SelectionMode="Single"
-                  HeadersVisibility="Column">
-            <DataGrid.Columns>
-                <DataGridTemplateColumn Header="Name" Width="Auto">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate x:DataType="browser:IndexItem">
-                            <TextBlock Classes="browser-cell" Text="{Binding Name}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Expression" Width="*">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate x:DataType="browser:IndexItem">
-                            <TextBlock Classes="code browser-cell" Text="{Binding Expression}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Unique" Width="Auto">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate x:DataType="browser:IndexItem">
-                            <TextBlock Classes="browser-cell" Text="{Binding UniqueText}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-            </DataGrid.Columns>
-        </DataGrid>
+        <controls:EmptyStateHost>
+            <DataGrid x:Name="IndexGrid"
+                      ItemsSource="{Binding Indexes}"
+                      SelectedItem="{Binding SelectedIndex}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserSortColumns="False"
+                      SelectionMode="Single"
+                      HeadersVisibility="Column">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Name" Width="Auto">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="browser:IndexItem">
+                                <TextBlock Classes="browser-cell" Text="{Binding Name}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Expression" Width="*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="browser:IndexItem">
+                                <TextBlock Classes="mono browser-cell" Text="{Binding Expression}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Unique" Width="Auto">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="browser:IndexItem">
+                                <TextBlock Classes="browser-cell" Text="{Binding UniqueText}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+            <StackPanel x:Name="NoIndexes" Classes="empty" IsVisible="{Binding ShowsEmpty}">
+                <PathIcon Data="M0 0M24 24M4 5.25H20V6.75H4ZM4 11.25H15V12.75H4ZM4 17.25H10V18.75H4Z" />
+                <TextBlock Classes="title" AutomationProperties.HeadingLevel="2" Text="No indexes" />
+                <TextBlock Text="The collection may be gone from the database. Refresh to read it again." />
+            </StackPanel>
+        </controls:EmptyStateHost>
     </DockPanel>
 </UserControl>

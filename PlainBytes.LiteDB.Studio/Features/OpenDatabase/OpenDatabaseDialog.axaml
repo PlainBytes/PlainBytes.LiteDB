@@ -1,59 +1,30 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
+        xmlns:litedb="using:PlainBytes.LiteDB"
         xmlns:od="using:PlainBytes.LiteDB.Studio.Features.OpenDatabase"
         x:Class="PlainBytes.LiteDB.Studio.Features.OpenDatabase.OpenDatabaseDialog"
         x:DataType="od:OpenDatabaseViewModel"
+        Classes="dialog"
         Title="{Binding Title}"
         Icon="/Assets/app-icon.png"
-        Width="760"
-        SizeToContent="Height"
-        CanResize="False"
-        ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
-    <Window.Styles>
-        <Style Selector="StackPanel.field">
-            <Setter Property="Spacing" Value="{StaticResource Space1}" />
-        </Style>
-        <Style Selector="TextBlock.hint">
-            <Setter Property="Foreground" Value="{DynamicResource InkMutedBrush}" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-    </Window.Styles>
+        AutomationProperties.HelpText="">
+    <!-- No help text, as the theme would read out the labels and hints on their own. -->
+    <Window.Resources>
+        <x:Double x:Key="DialogWidth">760</x:Double>
+    </Window.Resources>
 
-    <Border Classes="dialog">
-        <DockPanel>
-            <StackPanel DockPanel.Dock="Bottom" Spacing="{StaticResource Space3}">
-                <TextBlock x:Name="ErrorText"
-                           Classes="error"
-                           Text="{Binding ErrorMessage}"
-                           IsVisible="{Binding HasError}" />
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{StaticResource Space2}">
-                    <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
-                    <Button x:Name="OpenButton"
-                            Classes="primary"
-                            Content="{Binding ActionText}"
-                            Command="{Binding OpenCommand}"
-                            IsDefault="True" />
-                </StackPanel>
-            </StackPanel>
-
-            <Grid ColumnDefinitions="*,Auto,240" Margin="{DynamicResource DialogSectionMargin}">
+    <Grid RowDefinitions="*,Auto,Auto">
+        <controls:DialogBody>
+            <Grid ColumnDefinitions="*,Auto,240" ColumnSpacing="{StaticResource Space6}">
                 <StackPanel Grid.Column="0" Spacing="{StaticResource Space4}">
-                    <StackPanel Orientation="Horizontal">
-                        <RadioButton x:Name="OpenModeRadio"
-                                     Classes="segment"
-                                     GroupName="Mode"
-                                     Content="Open an existing file"
-                                     IsChecked="{Binding IsOpenMode}" />
-                        <RadioButton x:Name="CreateModeRadio"
-                                     Classes="segment"
-                                     GroupName="Mode"
-                                     Content="Create a new file"
-                                     IsChecked="{Binding IsCreateMode}" />
-                    </StackPanel>
+                    <controls:SegmentedSwitch x:Name="ModeSwitch" AutomationProperties.Name="Database file" Value="{Binding Mode}">
+                        <TabStripItem x:Name="OpenModeOption" Tag="{x:Static od:OpenDatabaseMode.OpenExisting}">Open an existing file</TabStripItem>
+                        <TabStripItem x:Name="CreateModeOption" Tag="{x:Static od:OpenDatabaseMode.CreateNew}">Create a new file</TabStripItem>
+                    </controls:SegmentedSwitch>
 
                     <StackPanel Classes="field">
-                        <TextBlock Classes="label" Text="File" />
+                        <Label>File</Label>
                         <DockPanel>
                             <Button x:Name="BrowseButton"
                                     DockPanel.Dock="Right"
@@ -62,28 +33,27 @@
                                     Command="{Binding BrowseCommand}" />
                             <TextBox x:Name="FilenameBox" Text="{Binding Filename}" />
                         </DockPanel>
+                        <TextBlock x:Name="FilenameErrorText" Classes="error" Text="{Binding FilenameError}" />
                     </StackPanel>
 
                     <StackPanel Classes="field">
-                        <TextBlock Classes="label" Text="Password" />
+                        <Label>Password</Label>
                         <TextBox x:Name="PasswordBox" PasswordChar="•" Text="{Binding Password}" />
-                        <TextBlock Classes="hint" Text="Leave it empty for a file without a password. The Studio never stores it." />
+                        <!-- Its own IsVisible keeps the rule readable beside an error. -->
+                        <TextBlock x:Name="PasswordHintText"
+                                   Classes="hint"
+                                   IsVisible="True"
+                                   Text="Leave it empty for a file without a password. The Studio never stores it." />
+                        <TextBlock x:Name="PasswordErrorText" Classes="error" Text="{Binding PasswordError}" />
                     </StackPanel>
 
-                    <StackPanel Classes="field">
+                    <!-- Not a field, which would name the switch's first choice. -->
+                    <StackPanel Spacing="{StaticResource Space1}">
                         <TextBlock Classes="label" Text="Connection" />
-                        <StackPanel Orientation="Horizontal">
-                            <RadioButton x:Name="DirectRadio"
-                                         Classes="segment"
-                                         GroupName="Connection"
-                                         Content="Direct"
-                                         IsChecked="{Binding IsDirect}" />
-                            <RadioButton x:Name="SharedRadio"
-                                         Classes="segment"
-                                         GroupName="Connection"
-                                         Content="Shared"
-                                         IsChecked="{Binding IsShared}" />
-                        </StackPanel>
+                        <controls:SegmentedSwitch x:Name="ConnectionSwitch" AutomationProperties.Name="Connection" Value="{Binding Connection}">
+                            <TabStripItem x:Name="DirectOption" Tag="{x:Static litedb:ConnectionType.Direct}">Direct</TabStripItem>
+                            <TabStripItem x:Name="SharedOption" Tag="{x:Static litedb:ConnectionType.Shared}">Shared</TabStripItem>
+                        </controls:SegmentedSwitch>
                         <TextBlock Classes="hint" Text="Shared lets other programs use the file at the same time, but runs more slowly." />
                     </StackPanel>
 
@@ -109,18 +79,26 @@
 
                     <StackPanel x:Name="NewFileOptions" Spacing="{StaticResource Space4}" IsVisible="{Binding IsCreateMode}">
                         <StackPanel Classes="field">
-                            <TextBlock Classes="label" Text="Collation culture" />
+                            <Label>Collation culture</Label>
                             <AutoCompleteBox x:Name="CollationCultureBox"
                                              ItemsSource="{Binding Cultures}"
                                              Text="{Binding CollationCulture, Mode=TwoWay}"
                                              FilterMode="StartsWithOrdinal"
                                              MinimumPrefixLength="1" />
-                            <TextBlock Classes="hint" Text="Leave it empty to use the current culture, ignoring case." />
+                            <!-- Its own IsVisible keeps the rule readable beside an error. -->
+                            <TextBlock x:Name="CollationCultureHintText"
+                                       Classes="hint"
+                                       IsVisible="True"
+                                       Text="Leave it empty to use the current culture, ignoring case." />
+                            <TextBlock x:Name="CollationCultureErrorText" Classes="error" Text="{Binding CollationCultureError}" />
                         </StackPanel>
 
-                        <StackPanel Classes="field" IsEnabled="{Binding CanSetCompareOptions}">
+                        <StackPanel Spacing="{StaticResource Space1}" IsEnabled="{Binding CanSetCompareOptions}">
                             <TextBlock Classes="label" Text="Compare options" />
-                            <WrapPanel>
+                            <WrapPanel LineSpacing="{DynamicResource Space2}"
+                                       AutomationProperties.AccessibilityView="Content"
+                                       AutomationProperties.ControlTypeOverride="Group"
+                                       AutomationProperties.Name="Compare options">
                                 <CheckBox x:Name="IgnoreCaseCheck" Content="Ignore case" IsChecked="{Binding IgnoreCase}" Margin="{DynamicResource OptionMargin}" />
                                 <CheckBox x:Name="OrdinalCheck" Content="Compare by character code" IsChecked="{Binding Ordinal}" Margin="{DynamicResource OptionMargin}" />
                                 <CheckBox x:Name="IgnoreNonSpaceCheck" Content="Ignore accents" IsChecked="{Binding IgnoreNonSpace}" IsEnabled="{Binding CanSetCultureCompareOptions}" Margin="{DynamicResource OptionMargin}" />
@@ -132,34 +110,44 @@
                         </StackPanel>
 
                         <StackPanel Classes="field">
-                            <TextBlock Classes="label" Text="Initial size" />
+                            <Label>Initial size</Label>
                             <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space2}">
                                 <TextBox x:Name="InitialSizeBox" Width="120" Text="{Binding InitialSizeText}" />
                                 <ComboBox x:Name="InitialSizeUnitBox"
+                                          AutomationProperties.Name="Unit of the initial size"
                                           ItemsSource="{Binding Units}"
                                           SelectedItem="{Binding InitialSizeUnit}" />
                             </StackPanel>
-                            <TextBlock Classes="hint" Text="A multiple of 8 KB. Leave it empty to let the file grow as needed." />
+                            <!-- Its own IsVisible keeps the rule readable beside an error. -->
+                            <TextBlock x:Name="InitialSizeHintText"
+                                       Classes="hint"
+                                       IsVisible="True"
+                                       Text="A multiple of 8 KB. Leave it empty to let the file grow as needed." />
+                            <TextBlock x:Name="InitialSizeErrorText" Classes="error" Text="{Binding InitialSizeError}" />
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>
 
-                <Border Grid.Column="1" Width="1" Margin="{DynamicResource DialogDividerMargin}" Background="{DynamicResource LineBrush}" />
+                <Border Grid.Column="1" Width="1" Background="{DynamicResource LineBrush}" />
 
                 <DockPanel Grid.Column="2">
-                    <Border Classes="panel-header" DockPanel.Dock="Top">
-                        <TextBlock Text="Recent files" />
-                    </Border>
-                    <TextBlock x:Name="NoRecentFiles"
-                               DockPanel.Dock="Top"
-                               Classes="hint"
-                               Margin="{DynamicResource PanelHeaderPadding}"
-                               Text="No recent files."
-                               IsVisible="{Binding !RecentFiles.Count}" />
+                    <HeaderedContentControl Classes="pane-header" DockPanel.Dock="Top" Background="Transparent" Header="Recent files" />
+                    <StackPanel x:Name="NoRecentFiles" Margin="{DynamicResource EmptyStatePadding}" Classes="empty" DockPanel.Dock="Top" IsVisible="{Binding !RecentFiles.Count}">
+                        <PathIcon Data="M0 0M24 24M12 3A9 9 0 1 1 12 21A9 9 0 1 1 12 3ZM12 4.5A7.5 7.5 0 1 0 12 19.5A7.5 7.5 0 1 0 12 4.5ZM11.25 7H12.75V11.25H16V12.75H11.25Z" />
+                        <TextBlock Classes="title" AutomationProperties.HeadingLevel="2" Text="No recent files" />
+                        <TextBlock Text="Files you open are listed here." />
+                    </StackPanel>
                     <ListBox x:Name="RecentList"
+                             Classes="two-line"
+                             TextBlock.TextWrapping="NoWrap"
+                             AutomationProperties.Name="Recent files"
                              ItemsSource="{Binding RecentFiles}"
-                             SelectedItem="{Binding SelectedRecentFile}"
-                             Background="Transparent">
+                             SelectedItem="{Binding SelectedRecentFile}">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem" x:DataType="od:RecentFileItem">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                            </Style>
+                        </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="od:RecentFileItem">
                                 <StackPanel>
@@ -171,6 +159,19 @@
                     </ListBox>
                 </DockPanel>
             </Grid>
-        </DockPanel>
-    </Border>
+        </controls:DialogBody>
+        <ScrollViewer Grid.Row="1" Classes="dialog-status">
+            <StackPanel>
+                <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding GeneralError}" />
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Classes="actions">
+            <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button x:Name="OpenButton"
+                    Classes="primary"
+                    Content="{Binding ActionText}"
+                    Command="{Binding OpenCommand}"
+                    IsDefault="True" />
+        </StackPanel>
+    </Grid>
 </Window>

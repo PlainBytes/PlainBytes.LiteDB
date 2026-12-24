@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
              xmlns:fs="using:PlainBytes.LiteDB.Studio.Features.FileStorage"
              x:Class="PlainBytes.LiteDB.Studio.Features.FileStorage.FileStorageView"
              x:DataType="fs:FileStorageViewModel">
@@ -21,6 +22,7 @@
                         Content="{x:Static fs:FileStorageToolbar.EditMetadataHeader}"
                         Command="{Binding EditMetadataCommand}" />
                 <Button x:Name="DeleteButton"
+                        Classes="danger"
                         Content="{x:Static fs:FileStorageToolbar.DeleteHeader}"
                         Command="{Binding DeleteCommand}" />
             </WrapPanel>
@@ -34,7 +36,9 @@
                 DockPanel.Dock="Bottom"
                 IsVisible="{Binding HasStatus}">
             <StackPanel>
-                <TextBlock x:Name="ProgressText" IsVisible="{Binding HasProgress}" />
+                <controls:WaitLine IsVisible="{Binding HasProgress}">
+                    <TextBlock x:Name="ProgressText" />
+                </controls:WaitLine>
                 <TextBlock x:Name="TransferErrorText"
                            Classes="error"
                            Text="{Binding TransferError}"
@@ -47,10 +51,9 @@
         </Border>
 
         <Panel>
-            <TextBlock x:Name="Loading"
-                       Classes="message muted"
-                       Text="{x:Static fs:FileStorageViewModel.LoadingText}"
-                       IsVisible="{Binding IsLoading}" />
+            <controls:WaitLine Margin="{DynamicResource MessagePadding}" IsVisible="{Binding IsLoading}">
+                <TextBlock x:Name="Loading" Classes="muted" Text="{x:Static fs:FileStorageViewModel.LoadingText}" />
+            </controls:WaitLine>
             <TextBlock x:Name="Error"
                        Classes="message error"
                        Text="{Binding Error}"
@@ -58,7 +61,7 @@
             <!-- The file list, and the selected file's preview in a side pane. -->
             <Grid x:Name="FilesPane" ColumnDefinitions="*,Auto,320" IsVisible="{Binding IsLoaded}">
                 <ContentControl x:Name="Results" Content="{Binding Results}" />
-                <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+                <GridSplitter Grid.Column="1" ResizeDirection="Columns" AutomationProperties.Name="Resize preview" />
                 <fs:FilePreviewView x:Name="Preview" Grid.Column="2" DataContext="{Binding Preview}" />
             </Grid>
         </Panel>

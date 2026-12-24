@@ -118,6 +118,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
 
         ParametersText = string.Empty;
         Results.ToolbarContent = ResultViews;
+        Results.EmptyText = "The statement returned nothing.";
         Results.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(DocumentResultsViewModel.Mode))
@@ -200,7 +201,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
 
     /// <summary>Whether statements are running.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanRun))]
+    [NotifyPropertyChangedFor(nameof(CanRun), nameof(ShowsNoResults))]
     public partial bool IsRunning { get; private set; }
 
     /// <summary>Whether a run can start: nothing runs and the tab is open.</summary>
@@ -215,7 +216,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
 
     /// <summary>Why the run could not start, in words, or null. A failing statement shows in its result instead.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasRunError))]
+    [NotifyPropertyChangedFor(nameof(HasRunError), nameof(ShowsNoResults))]
     public partial string? RunError { get; private set; }
 
     public bool HasRunError => RunError is not null;
@@ -244,7 +245,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
 
     /// <summary>The result shown below the editor. A run selects each result as it comes.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasValues), nameof(ShowsValues), nameof(ShowsText), nameof(ShowsPlan), nameof(ShowsAffected), nameof(ShowsError), nameof(SelectedAffectedText), nameof(SelectedError))]
+    [NotifyPropertyChangedFor(nameof(HasValues), nameof(ShowsValues), nameof(ShowsText), nameof(ShowsPlan), nameof(ShowsOwnViews), nameof(ShowsAffected), nameof(ShowsError), nameof(ShowsNoResults), nameof(SelectedAffectedText), nameof(SelectedError))]
     public partial StatementResult? SelectedResult { get; set; }
 
     /// <summary>The documents or values of the <see cref="SelectedResult"/>, in the Grid and JSON views.</summary>
@@ -259,7 +260,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
 
     /// <summary>The plan of the selected result when it is an EXPLAIN, otherwise null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsPlan))]
+    [NotifyPropertyChangedFor(nameof(ShowsPlan), nameof(ShowsOwnViews))]
     public partial ExplainPlanViewModel? Plan { get; private set; }
 
     /// <summary>Whether the Text view spreads each value over indented lines, rather than one line each.</summary>
@@ -282,9 +283,18 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
     /// <summary>Whether the selected result shows as its <see cref="Plan"/>.</summary>
     public bool ShowsPlan => HasValues && Plan is not null && ResultViews.View == ResultView.Plan;
 
+    /// <summary>
+    /// Whether the text or the plan shows. One property, so their toolbar stays, and keeps the
+    /// focus, when one follows the other.
+    /// </summary>
+    public bool ShowsOwnViews => ShowsText || ShowsPlan;
+
     public bool ShowsAffected => SelectedResult is { Kind: StatementResultKind.Affected };
 
     public bool ShowsError => SelectedResult is { IsError: true };
+
+    /// <summary>Whether no statement has a result yet, no run goes on and none was refused.</summary>
+    public bool ShowsNoResults => StatementResults.Count == 0 && SelectedResult is null && !IsRunning && !HasRunError;
 
     public string? SelectedAffectedText => SelectedResult?.AffectedText;
 
@@ -641,6 +651,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject, IDocument, ID
         OnPropertyChanged(nameof(ShowsValues));
         OnPropertyChanged(nameof(ShowsText));
         OnPropertyChanged(nameof(ShowsPlan));
+        OnPropertyChanged(nameof(ShowsOwnViews));
         ShowResultText();
     }
 

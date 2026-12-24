@@ -53,6 +53,7 @@ public sealed partial class ImportViewModel : ObservableObject
         _database = database;
         _picker = picker;
         _imported = imported;
+        Preview.EmptyText = "Choose another file to import.";
         if (collection is not null)
         {
             IsExistingCollection = true;
@@ -76,8 +77,11 @@ public sealed partial class ImportViewModel : ObservableObject
     public string FileText => Filename is { } filename ? Path.GetFileName(filename) : "No file chosen";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsJson), nameof(IsCsv))]
+    [NotifyPropertyChangedFor(nameof(IsJson), nameof(IsCsv), nameof(FormatHint))]
     public partial TransferFormat Format { get; set; } = TransferFormat.Json;
+
+    /// <summary>The hint under the formats, or null when the format has none.</summary>
+    public string? FormatHint => IsCsv ? CsvLimitsText : null;
 
     public bool IsJson
     {
@@ -170,12 +174,23 @@ public sealed partial class ImportViewModel : ObservableObject
 
     public bool HasResultText => ResultText is not null;
 
-    /// <summary>Why the preview or the import did not run or did not finish, in words, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    public partial string? Error { get; private set; }
+    [NotifyPropertyChangedFor(nameof(Error), nameof(FilenameError), nameof(FieldNamesError), nameof(NewCollectionError), nameof(ExistingCollectionError), nameof(GeneralError))]
+    private partial FormError? Problem { get; set; }
 
-    public bool HasError => Error is not null;
+    /// <summary>Why the preview or the import did not run or did not finish, in words, or null.</summary>
+    public string? Error => Problem?.Message;
+
+    public string? FilenameError => Problem.At(nameof(Filename));
+
+    public string? FieldNamesError => Problem.At(nameof(FieldNames));
+
+    public string? NewCollectionError => Problem.At(nameof(NewCollectionName));
+
+    public string? ExistingCollectionError => Problem.At(nameof(ExistingCollection));
+
+    /// <summary>The error when it is about the whole form, or null.</summary>
+    public string? GeneralError => Problem.At(null);
 
     public string CloseText => ResultText is null ? "Cancel" : "Close";
 
@@ -260,7 +275,7 @@ public sealed partial class ImportViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Error = $"The collections could not be read. {ex.Message}";
+            Problem = new FormError($"The collections could not be read. {ex.Message}");
         }
     }
 
@@ -329,12 +344,12 @@ public sealed partial class ImportViewModel : ObservableObject
             if (await _picker.PickImportAsync() is { } picked)
             {
                 Filename = picked;
-                Error = null;
+                Problem = null;
             }
         }
         catch (Exception ex)
         {
-            Error = ex.Message;
+            Problem = new FormError(ex.Message, nameof(Filename));
         }
         finally
         {
@@ -352,12 +367,18 @@ public sealed partial class ImportViewModel : ObservableObject
 
         var (filename, options) = prepared;
 
+        if (Preview.Count == 0)
+        {
+            // That the file had no documents may no longer be true, and the read may fail.
+            ClearPreview();
+        }
+
         Start($"Reading the first {PreviewLimit} documents of {Path.GetFileName(filename)}…", PreviewRunningText);
         try
         {
             if (await CheckFileAsync(filename) is { } refusal)
             {
-                Error = refusal;
+                Problem = new FormError(refusal, nameof(Filename));
                 return;
             }
 
@@ -368,7 +389,7 @@ public sealed partial class ImportViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Error = $"The file could not be read. {Words(ex)}";
+            Problem = new FormError($"The file could not be read. {Words(ex)}", nameof(Filename));
         }
         finally
         {
@@ -388,13 +409,13 @@ public sealed partial class ImportViewModel : ObservableObject
 
         if (IsExistingCollection && string.IsNullOrEmpty(ExistingCollection))
         {
-            Error = NoCollectionMessage;
+            Problem = new FormError(NoCollectionMessage, nameof(ExistingCollection));
             return;
         }
 
         if (IsNewCollection && CheckNewName(NewCollectionName) is { } nameError)
         {
-            Error = nameError;
+            Problem = new FormError(nameError, nameof(NewCollectionName));
             return;
         }
 
@@ -405,7 +426,7 @@ public sealed partial class ImportViewModel : ObservableObject
         {
             if (await CheckFileAsync(filename) is { } refusal)
             {
-                Error = refusal;
+                Problem = new FormError(refusal, nameof(Filename));
                 return;
             }
 
@@ -415,7 +436,7 @@ public sealed partial class ImportViewModel : ObservableObject
                 await ReadCollectionsAsync();
                 if (CheckNewName(collection) is { } taken)
                 {
-                    Error = taken;
+                    Problem = new FormError(taken, nameof(NewCollectionName));
                     return;
                 }
             }
@@ -426,7 +447,7 @@ public sealed partial class ImportViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Error = $"The import failed. {Words(ex)}";
+            Problem = new FormError($"The import failed. {Words(ex)}");
             return;
         }
         finally
@@ -453,7 +474,7 @@ public sealed partial class ImportViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Error = $"The documents were imported, but the collections could not be read again. {ex.Message}";
+            Problem = new FormError($"The documents were imported, but the collections could not be read again. {ex.Message}");
         }
     }
 
@@ -462,26 +483,26 @@ public sealed partial class ImportViewModel : ObservableObject
     {
         if (Filename is not { } filename)
         {
-            Error = NoFileMessage;
+            Problem = new FormError(NoFileMessage, nameof(Filename));
             return null;
         }
 
         try
         {
             var options = BuildOptions();
-            Error = null;
+            Problem = null;
             return (filename, options);
         }
         catch (ArgumentException ex)
         {
-            Error = Words(ex);
+            Problem = new FormError(Words(ex), nameof(FieldNames));
             return null;
         }
     }
 
     private void Start(string progress, string running)
     {
-        Error = null;
+        Problem = null;
         _runningText = running;
         ProgressText = progress;
         IsBusy = true;

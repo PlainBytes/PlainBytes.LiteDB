@@ -86,8 +86,8 @@ public sealed class ExportDialogTests : IAsyncLifetime
             Find<Button>(dialog, "ExportButton").Classes.Should().Contain("primary");
             Find<Button>(dialog, "CancelButton").Content.Should().Be("Cancel");
             Find<TextBlock>(dialog, "ErrorText").IsVisible.Should().BeFalse();
-            Find<TextBlock>(dialog, "ProgressText").IsVisible.Should().BeFalse();
-            dialog.GetVisualDescendants().OfType<Border>().Should().Contain(border => border.Classes.Contains("dialog"));
+            Find<TextBlock>(dialog, "ProgressText").IsEffectivelyVisible.Should().BeFalse();
+            dialog.Classes.Should().Contain("dialog");
         }
         finally
         {
@@ -159,7 +159,7 @@ public sealed class ExportDialogTests : IAsyncLifetime
             await viewModel.ExportCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
 
-            var error = Find<TextBlock>(dialog, "ErrorText");
+            var error = Find<TextBlock>(dialog, "FilenameErrorText");
             error.IsEffectivelyVisible.Should().BeTrue();
             error.Text.Should().Be(ExportViewModel.NoFileMessage);
             error.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("SignalFailBrush")!).Color);

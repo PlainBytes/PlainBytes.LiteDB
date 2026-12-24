@@ -47,7 +47,7 @@ public sealed class SystemCollectionTests : IDisposable
             var tab = shell.ActiveDocument.Should().BeOfType<SystemCollectionViewModel>().Subject;
             tab.Title.Should().Be("$cols · data.db");
             tab.Should().BeAssignableTo<IDatabaseDocument>().Which.Database.Should().BeSameAs(node.Database);
-            tab.HasError.Should().BeFalse();
+            tab.Error.Should().BeNull();
             tab.Results.Values.Select(value => value["name"].AsString).Should().Contain("people").And.Contain("$cols");
             shell.GetSidebarContext(new SidebarNode(SidebarNodeKind.Collection, node.Database, "people"))
                 .Should().NotContain(item => item.Header == SystemCollectionsFeature.OpenHeader);
@@ -373,7 +373,7 @@ public sealed class SystemCollectionTests : IDisposable
             Dispatcher.UIThread.RunJobs();
 
             Find<TextBlock>(window, "PromptText").IsEffectivelyVisible.Should().BeTrue();
-            Find<TextBlock>(window, "PromptText").Text.Should().Be("This collection needs a parameter.");
+            Find<TextBlock>(window, "PromptText").Text.Should().Be("This collection needs a parameter");
             Find<TextBox>(window, "ParameterBox").IsEffectivelyVisible.Should().BeTrue();
             Find<Button>(window, "LoadButton").Content.Should().Be("Load documents");
             Find<ContentControl>(window, "Results").IsVisible.Should().BeFalse();
@@ -381,14 +381,14 @@ public sealed class SystemCollectionTests : IDisposable
             Find<TextBox>(window, "ParameterBox").Text = "DELETE people";
             await tab.LoadCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
-            var error = Find<TextBlock>(window, "ErrorText");
+            var error = Find<TextBlock>(window, "ParameterErrorText");
             error.IsEffectivelyVisible.Should().BeTrue();
             error.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("SignalFailBrush")!).Color);
 
             Find<TextBox>(window, "ParameterBox").Text = "SELECT $ FROM people";
             await tab.LoadCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
-            Find<TextBlock>(window, "PromptText").IsVisible.Should().BeFalse();
+            Find<TextBlock>(window, "PromptText").IsEffectivelyVisible.Should().BeFalse();
             Find<ContentControl>(window, "Results").IsEffectivelyVisible.Should().BeTrue();
             error.IsVisible.Should().BeFalse();
         }
@@ -410,7 +410,7 @@ public sealed class SystemCollectionTests : IDisposable
 
             Find<TextBox>(window, "ParameterBox").IsEffectivelyVisible.Should().BeFalse();
             Find<TextBlock>(window, "ParameterHintText").IsVisible.Should().BeFalse();
-            Find<TextBlock>(window, "PromptText").IsVisible.Should().BeFalse();
+            Find<TextBlock>(window, "PromptText").IsEffectivelyVisible.Should().BeFalse();
             Find<ContentControl>(window, "Results").IsEffectivelyVisible.Should().BeTrue();
         }
         finally

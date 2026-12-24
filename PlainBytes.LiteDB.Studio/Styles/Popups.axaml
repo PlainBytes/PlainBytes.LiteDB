@@ -1,25 +1,19 @@
 <!--
-    Things that float (Menu, Dialog's surface, IconButton's tooltip): menus, context menus,
-    drop-downs, flyouts and the completion list are SurfaceRaised panels with a 1px Line edge,
-    RadiusL corners and ShadowOverlay; a menu insets its rows by 4px (Space1) and its rows are
-    ControlM tall with RadiusS corners and app-body type (Lists.axaml). A tooltip (pb-tip) is an
-    Ink panel with Surface text, RadiusS corners, ShadowOverlay, no edge and app-caption type. The
-    editor's search panel is in SqlEditorStyles.axaml.
+    The floating panels PlainBytesTheme leaves to Fluent and AvaloniaEdit: the suggestions of an
+    AutoCompleteBox, and the editor's completion list and its tooltip. The editor's search panel is
+    in SqlEditorStyles.axaml. They look as the theme's own: a SurfaceRaised panel with a 1px Line
+    edge, RadiusL corners, ShadowOverlay and rows inset by 4px.
 
     ShadowOverlay is the one shadow: popups ask the window manager for none of its own. On the
-    desktop a popup is a transparent window as big as its content, so each panel stands in a
-    transparent margin as wide as its shadow reaches, which SpacingResources computes from the
-    ShadowOverlay token. Avalonia places a popup by its child's edges inside the child's margin,
-    so the panel stays where Fluent places it and a drop-down stays aligned to its owner. The
-    margin never covers what the panel opens from: a tooltip has room on every side, a panel
-    that opens below its owner or the pointer none above, and a submenu none on the left either.
-    A press in the margin closes the popup, as one outside it does (PopupMarginDismiss). A
-    drop-down is at least as wide as its owner.
+    desktop a popup is a transparent window as big as its content, so the panel stands in a
+    transparent margin as wide as its shadow reaches: OverlayShadowRoomBelow, which
+    SpacingResources computes from the ShadowOverlay token, with none above, where it would cover
+    what the list opens from. A press in the margin closes the popup, as one outside it does
+    (PopupMarginDismiss).
 
-    Fluent's templates read the panels' brushes as dynamic resources on their parts, which a style
-    can't outrank, so this sets Fluent's and AvaloniaEdit's own keys. Each brush takes its colour
-    from the vendored tokens, per theme. The keys are Light and Dark, as the tokens' are: a
-    Default brush would look for a Default token colour, and there is none.
+    AvaloniaEdit's tooltip reads its brushes as dynamic resources on its parts, which a style
+    can't outrank, so this sets AvaloniaEdit's own keys, per theme. The keys are Default, for light,
+    and Dark, as the tokens' are.
 -->
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -27,48 +21,15 @@
 
     <Styles.Resources>
         <ResourceDictionary>
-            <Thickness x:Key="ToolTipBorderThemeThickness">0</Thickness>
-            <Thickness x:Key="MenuFlyoutPresenterBorderThemeThickness">1</Thickness>
-            <Thickness x:Key="FlyoutBorderThemeThickness">1</Thickness>
-            <Thickness x:Key="ComboBoxDropdownBorderThickness">1</Thickness>
             <Thickness x:Key="AutoCompleteListBorderThemeThickness">1</Thickness>
             <Thickness x:Key="CompletionToolTipBorderThickness">1</Thickness>
-            <StaticResource x:Key="ToolTipContentThemeFontSize" ResourceKey="TypeAppCaptionSize" />
-            <!-- A menu is at least 200px wide (pb-menu). -->
-            <x:Double x:Key="MenuMinWidth">200</x:Double>
             <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="ToolTipBackground" Color="{DynamicResource Ink}" />
-                    <SolidColorBrush x:Key="ToolTipBorderBrush" Color="{DynamicResource Ink}" />
-                    <SolidColorBrush x:Key="ToolTipForeground" Color="{DynamicResource Surface}" />
-                    <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="{DynamicResource SurfaceRaised}" />
-                    <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="{DynamicResource Line}" />
-                    <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="{DynamicResource SurfaceRaised}" />
-                    <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="{DynamicResource Line}" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{DynamicResource SurfaceRaised}" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{DynamicResource Line}" />
-                    <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBackground" Color="{DynamicResource SurfaceRaised}" />
-                    <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBorderBrush" Color="{DynamicResource Line}" />
-                    <SolidColorBrush x:Key="SearchPanelBackgroundBrush" Color="{DynamicResource SurfaceRaised}" />
-                    <SolidColorBrush x:Key="SearchPanelBorderBrush" Color="{DynamicResource Line}" />
+                <ResourceDictionary x:Key="Default">
                     <SolidColorBrush x:Key="CompletionToolTipBackground" Color="{DynamicResource SurfaceRaised}" />
                     <SolidColorBrush x:Key="CompletionToolTipBorderBrush" Color="{DynamicResource Line}" />
                     <SolidColorBrush x:Key="CompletionToolTipForeground" Color="{DynamicResource Ink}" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="ToolTipBackground" Color="{DynamicResource Ink}" />
-                    <SolidColorBrush x:Key="ToolTipBorderBrush" Color="{DynamicResource Ink}" />
-                    <SolidColorBrush x:Key="ToolTipForeground" Color="{DynamicResource Surface}" />
-                    <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="{DynamicResource SurfaceRaised}" />
-                    <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="{DynamicResource Line}" />
-                    <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="{DynamicResource SurfaceRaised}" />
-                    <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="{DynamicResource Line}" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{DynamicResource SurfaceRaised}" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{DynamicResource Line}" />
-                    <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBackground" Color="{DynamicResource SurfaceRaised}" />
-                    <SolidColorBrush x:Key="AutoCompleteBoxSuggestionsListBorderBrush" Color="{DynamicResource Line}" />
-                    <SolidColorBrush x:Key="SearchPanelBackgroundBrush" Color="{DynamicResource SurfaceRaised}" />
-                    <SolidColorBrush x:Key="SearchPanelBorderBrush" Color="{DynamicResource Line}" />
                     <SolidColorBrush x:Key="CompletionToolTipBackground" Color="{DynamicResource SurfaceRaised}" />
                     <SolidColorBrush x:Key="CompletionToolTipBorderBrush" Color="{DynamicResource Line}" />
                     <SolidColorBrush x:Key="CompletionToolTipForeground" Color="{DynamicResource Ink}" />
@@ -84,75 +45,33 @@
     <Style Selector="PopupRoot">
         <Setter Property="WindowManagerAddShadowHint" Value="False" />
     </Style>
-
-    <!-- Menu panels: Fluent's keys reach the menu bar's drop-downs; a context menu sets its own. -->
-    <Style Selector="MenuFlyoutPresenter, ContextMenu">
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusL}" />
-        <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Padding" Value="{DynamicResource MenuFlyoutPresenterThemePadding}" />
-        <Setter Property="MinWidth" Value="{StaticResource MenuMinWidth}" />
-    </Style>
-    <Style Selector="MenuItem /template/ Popup#PART_Popup > Border">
-        <Setter Property="MinWidth" Value="{StaticResource MenuMinWidth}" />
+    <!-- Without a background, a press in the margin would reach nothing. -->
+    <Style Selector="PopupRoot">
+        <Setter Property="Background" Value="Transparent" />
     </Style>
 
-    <!-- Each panel stands in the room its shadow needs, none of it over what it opens from. -->
-    <Style Selector="ToolTip">
-        <Setter Property="Margin" Value="{DynamicResource OverlayShadowRoom}" />
-    </Style>
-    <Style Selector="MenuFlyoutPresenter, ContextMenu, FlyoutPresenter, cc|CompletionList,
-                     ComboBox /template/ Border#PopupBorder,
+    <!-- The room the shadow needs, none of it over what the list opens from. -->
+    <Style Selector="cc|CompletionList,
                      AutoCompleteBox /template/ Border#PART_SuggestionsContainer">
-        <Setter Property="Margin" Value="{DynamicResource OverlayShadowRoomBelow}" />
-    </Style>
-    <Style Selector="MenuItem /template/ Popup#PART_Popup > Border">
-        <Setter Property="Margin" Value="{DynamicResource SubmenuShadowRoom}" />
-    </Style>
-    <Style Selector="Menu > MenuItem /template/ Popup#PART_Popup > Border">
         <Setter Property="Margin" Value="{DynamicResource OverlayShadowRoomBelow}" />
     </Style>
 
     <!-- The one shadow, on the panel that draws the fill. -->
-    <Style Selector="MenuFlyoutPresenter /template/ Border#LayoutRoot,
-                     FlyoutPresenter /template/ Border#LayoutRoot,
-                     ContextMenu /template/ Border,
-                     ToolTip /template/ Border#PART_LayoutRoot,
-                     MenuItem /template/ Popup#PART_Popup > Border,
-                     ComboBox /template/ Border#PopupBorder,
-                     AutoCompleteBox /template/ Border#PART_SuggestionsContainer,
-                     cc|CompletionListBox /template/ Border#border">
+    <Style Selector="AutoCompleteBox /template/ Border#PART_SuggestionsContainer,
+                     cc|CompletionListBox /template/ Border">
         <Setter Property="BoxShadow" Value="{DynamicResource ShadowOverlay}" />
     </Style>
 
-    <!--
-        A submenu's first row is level with the row that opened it, so its popup moves up by the
-        inset and the edge; its horizontal offset is Fluent's MenuFlyoutSubItemPopupHorizontalOffset
-        key, which its template reads. The menu bar's own menus open just under their item.
-    -->
-    <Style Selector="MenuItem /template/ Popup#PART_Popup">
-        <Setter Property="VerticalOffset" Value="{DynamicResource SubmenuVerticalOffset}" />
-    </Style>
-    <Style Selector="Menu > MenuItem /template/ Popup#PART_Popup">
-        <Setter Property="VerticalOffset" Value="0" />
+    <!-- Clipped to their bounds, by PlainBytesTheme or by default, these would lose the shadow. Their
+         padding keeps the scroll bar out of the corners. -->
+    <Style Selector="AutoCompleteBox /template/ Border#PART_SuggestionsContainer,
+                     cc|CompletionList, cc|CompletionListBox">
+        <Setter Property="ClipToBounds" Value="False" />
     </Style>
 
-    <!-- A drop-down is at least as wide as its owner. -->
-    <Style Selector="ComboBox /template/ Border#PopupBorder,
-                     AutoCompleteBox /template/ Border#PART_SuggestionsContainer">
+    <!-- The suggestions are at least as wide as their box. -->
+    <Style Selector="AutoCompleteBox /template/ Border#PART_SuggestionsContainer">
         <Setter Property="MinWidth" Value="{ReflectionBinding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}" />
-    </Style>
-
-    <!-- Flyouts take RadiusL; a tooltip RadiusS and app-caption type. -->
-    <Style Selector="FlyoutPresenter">
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusL}" />
-    </Style>
-    <Style Selector="ToolTip">
-        <Setter Property="CornerRadius" Value="{StaticResource RadiusS}" />
-        <Setter Property="FontFamily" Value="{DynamicResource FontSans}" />
-        <Setter Property="FontSize" Value="{StaticResource TypeAppCaptionSize}" />
-        <Setter Property="FontWeight" Value="{StaticResource TypeAppCaptionWeight}" />
     </Style>
 
     <!-- The completion window: the list is the panel, its rows inset as a menu's. -->
@@ -161,6 +80,6 @@
         <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource RadiusL}" />
-        <Setter Property="Padding" Value="{DynamicResource MenuFlyoutPresenterThemePadding}" />
+        <Setter Property="Padding" Value="{DynamicResource MenuInset}" />
     </Style>
 </Styles>

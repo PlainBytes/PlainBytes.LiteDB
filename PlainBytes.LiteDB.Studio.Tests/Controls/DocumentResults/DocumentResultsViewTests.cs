@@ -1,5 +1,7 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
@@ -58,9 +60,9 @@ public class DocumentResultsViewTests
             cells.Single(text => text.Text == "item 1").Classes.Should().NotContain("mono");
             cells.Should().Contain(text => text.Text == "[\"a\",1]");
 
-            var json = view.GetVisualDescendants().OfType<RadioButton>().Single(button => button.Content as string == "JSON");
-            json.Classes.Should().Contain("segment");
-            json.IsChecked = true;
+            var json = view.GetVisualDescendants().OfType<TabStripItem>().Single(option => option.Content as string == "JSON");
+            json.FindAncestorOfType<TabStrip>()!.Classes.Should().Contain("segmented");
+            json.Click();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
@@ -76,6 +78,42 @@ public class DocumentResultsViewTests
         finally
         {
             window.Close();
+        }
+    }
+
+    // A row holds the whole document as text, so its name is only its number.
+    [AvaloniaFact]
+    public void A_json_row_is_named_by_its_number_which_follows_inserts_and_removals()
+    {
+        var results = new DocumentResultsViewModel { Mode = DocumentResultsMode.Json };
+        results.Show([new BsonDocument { ["_id"] = 1 }, new BsonDocument { ["_id"] = 2 }]);
+        var view = new DocumentResultsView { DataContext = results };
+        var window = new Window { Content = view, Width = 600, Height = 400 };
+        window.Show();
+        try
+        {
+            Names().Should().Equal("Document 1", "Document 2");
+
+            results.Insert(0, new BsonDocument { ["_id"] = 0 });
+            Names().Should().Equal("Document 1", "Document 2", "Document 3");
+
+            results.Remove(1);
+            Names().Should().Equal("Document 1", "Document 2");
+
+            results.Show([3, 4]);
+            Names().Should().Equal("Value 1", "Value 2");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        IEnumerable<string> Names()
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var list = view.GetVisualDescendants().OfType<ListBox>().Single();
+            return Enumerable.Range(0, list.ItemCount).Select(index => ControlAutomationPeer.CreatePeerForElement(list.ContainerFromIndex(index)!).GetName());
         }
     }
 
@@ -149,10 +187,10 @@ public class DocumentResultsViewTests
             results.Select([4]);
             Dispatcher.UIThread.RunJobs();
             grid.SelectedItems.Cast<DocumentRow>().Should().ContainSingle().Which.Index.Should().Be(4);
-            results.IsJsonMode = true;
+            results.Mode = DocumentResultsMode.Json;
             Dispatcher.UIThread.RunJobs();
             list.Selection.SelectedIndexes.Should().Equal(4);
-            results.IsGridMode = true;
+            results.Mode = DocumentResultsMode.Grid;
             Dispatcher.UIThread.RunJobs();
 
             results.ClipboardWriter.Should().NotBeNull("the view writes to its window's clipboard");
@@ -164,7 +202,7 @@ public class DocumentResultsViewTests
             };
 
             grid.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.C, KeyModifiers = KeyModifiers.Control, Source = grid });
-            results.IsJsonMode = true;
+            results.Mode = DocumentResultsMode.Json;
             Dispatcher.UIThread.RunJobs();
             list.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.C, KeyModifiers = KeyModifiers.Control, Source = list });
             await UiWait.UntilAsync(() => copied.Count == 2);
@@ -207,7 +245,7 @@ public class DocumentResultsViewTests
     }
 
     [AvaloniaFact]
-    public void Selected_rows_take_an_accent_tint()
+    public void Selected_rows_take_the_selection_fill()
     {
         var results = new DocumentResultsViewModel();
         results.Show([new BsonDocument { ["_id"] = 1 }, new BsonDocument { ["_id"] = 2 }]);
@@ -222,7 +260,7 @@ public class DocumentResultsViewTests
 
             var row = view.GetVisualDescendants().OfType<DataGridRow>().Single(row => row.DataContext == results.Rows[0]);
             var fill = row.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Rectangle>().Single(shape => shape.Name == "BackgroundRectangle").Fill;
-            window.TryFindResource("AccentSelectedBrush", window.ActualThemeVariant, out var tint).Should().BeTrue();
+            window.TryFindResource("SurfaceSelectedBrush", window.ActualThemeVariant, out var tint).Should().BeTrue();
             var expected = (ISolidColorBrush)tint!;
             var actual = fill.Should().BeAssignableTo<ISolidColorBrush>().Subject;
             actual.Color.Should().Be(expected.Color);
@@ -296,7 +334,7 @@ public class DocumentResultsViewTests
             SelectInControl(results, grid, list, 1, 4);
             list.Selection.SelectedIndexes.Should().BeEmpty("only the visible control syncs");
 
-            results.IsJsonMode = true;
+            results.Mode = DocumentResultsMode.Json;
             Dispatcher.UIThread.RunJobs();
 
             list.Selection.SelectedIndexes.Should().BeEquivalentTo([1, 4]);

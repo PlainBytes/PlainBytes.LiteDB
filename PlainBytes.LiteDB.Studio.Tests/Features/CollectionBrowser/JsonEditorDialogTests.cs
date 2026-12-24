@@ -17,7 +17,7 @@ public sealed class JsonEditorDialogTests
     private readonly List<BsonDocument> _saved = [];
 
     [AvaloniaFact]
-    public void It_shows_the_json_in_code_type_in_a_surface_panel_with_a_line_edge()
+    public void It_shows_the_json_in_code_type_in_a_window_that_resizes()
     {
         var (dialog, _) = Show("{ \"_id\": 1 }");
         try
@@ -26,16 +26,16 @@ public sealed class JsonEditorDialogTests
             var box = Find<TextBox>(dialog, "JsonBox");
             box.Text.Should().Be("{ \"_id\": 1 }");
             box.AcceptsReturn.Should().BeTrue();
+            box.TextWrapping.Should().Be(TextWrapping.NoWrap);
             box.FontFamily.Should().Be(Resource("FontMono"));
             Find<TextBlock>(dialog, "HintText").IsEffectivelyVisible.Should().BeTrue();
             Find<Button>(dialog, "SaveButton").Content.Should().Be("Save document");
             Find<Button>(dialog, "CancelButton").Content.Should().Be("Cancel");
             Find<TextBlock>(dialog, "ErrorText").IsVisible.Should().BeFalse();
 
-            var panel = dialog.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("dialog"));
-            panel.BorderThickness.Should().Be(new Thickness(1));
-            panel.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("SurfaceBrush")!).Color);
-            panel.BorderBrush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("LineBrush")!).Color);
+            dialog.Classes.Should().NotContain("dialog", "a dialog of the theme can't resize");
+            dialog.CanResize.Should().BeTrue();
+            dialog.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("SurfaceBrush")!).Color);
         }
         finally
         {
@@ -142,7 +142,7 @@ public sealed class JsonEditorDialogTests
             dialog.Title.Should().Be("Delete documents");
             Find<TextBlock>(dialog, "MessageText").Text.Should().Be("Delete 2 documents from people? This can't be undone.");
             Find<Button>(dialog, "ConfirmButton").Content.Should().Be("Delete documents");
-            dialog.GetVisualDescendants().OfType<Border>().Should().Contain(border => border.Classes.Contains("dialog"));
+            dialog.Classes.Should().Contain("dialog");
 
             Find<Button>(dialog, button).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs();

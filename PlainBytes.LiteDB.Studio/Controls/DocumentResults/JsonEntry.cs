@@ -1,7 +1,9 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace PlainBytes.LiteDB.Studio.Controls.DocumentResults;
 
 /// <summary>One value in the JSON view, pretty-printed when it first shows.</summary>
-public sealed class JsonEntry
+public sealed partial class JsonEntry : ObservableObject
 {
     private string? _text;
 
@@ -12,7 +14,12 @@ public sealed class JsonEntry
     }
 
     /// <summary>The value's index in <see cref="DocumentResultsViewModel.Values"/>.</summary>
-    public int Index { get; internal set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccessibleName))]
+    public partial int Index { get; internal set; }
+
+    /// <summary>What a screen reader calls the row, which holds the text itself: its number, from 1.</summary>
+    public string AccessibleName => $"{(Value.IsDocument ? "Document" : "Value")} {Index + 1}";
 
     public BsonValue Value { get; }
 

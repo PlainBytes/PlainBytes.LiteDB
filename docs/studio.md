@@ -79,9 +79,13 @@ Choose **File > Open database…** (Ctrl+O) or **File > New database…** (Ctrl+
 - **Open read-only** opens an existing file without writing to it.
 - **Upgrade a file from LiteDB 4** converts an old file when it opens.
 - **Rebuild the file if it is damaged** lets the engine repair the file when it opens.
-- **Collation** and **Initial size** apply to a new file only. Pick a culture and compare options, such as ignore case or ignore accents. The initial size is a multiple of 8 KB.
+- **Collation culture**, **Compare options** and **Initial size** apply to a new file only. Type a culture, such as `en-US`, and choose how text compares, such as **Ignore case** or **Ignore accents**. The initial size is a multiple of 8 KB.
 
 The dialog lists your 10 most recent files with the options you used, but never the password. You can open several databases at once. Each one appears in the sidebar with its collections and, under **System collections**, its system collections, such as `$cols`. Right-click a database for **Refresh** and **Close database**.
+
+Collections, queries and files open in tabs. Choose **File > Close tab** (Ctrl+W), or Cmd+W on macOS, to close the active one.
+
+Dialogs work from the keyboard. Enter chooses the main button, such as **Open** or **Import**, also from a check box or an option, but starts a new line in a box for several lines, such as a query. Space changes the check box or option. Esc cancels. Enter alone never deletes, replaces or rolls back anything: such a dialog starts on the button that keeps things as they are.
 
 ## Run SQL
 
@@ -102,14 +106,14 @@ Choose **File > Open script…**, **Save script** (Ctrl+S) or **Save script as�
 
 ## Browse a collection
 
-Double-click a collection to open it. Page through its documents 50, 100, 500 or 1,000 at a time. Narrow them with a filter expression such as `$.age > 30`, and sort them by an expression such as `$.name`, ascending or descending. Show the documents as a grid or as JSON.
+Double-click a collection, or select it and press Enter, to open it. Page through its documents 50, 100, 500 or 1,000 at a time. Narrow them with a filter expression such as `$.age > 30`, and sort them by an expression such as `$.name`, ascending or descending. Show the documents as a grid or as JSON.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/studio/collection-browser-dark.png">
   <img src="img/studio/collection-browser-light.png" alt="The customers collection open in a tab, with filter and sort boxes, Insert, Edit and Delete buttons, and its documents in a grid of name, email, city, country, tier and active.">
 </picture>
 
-- **Insert** and **Edit** open a JSON editor. The Studio refuses text that isn't one valid document and tells you why. Double-click a row to edit it.
+- **Insert** and **Edit** open a JSON editor. The Studio refuses text that isn't one valid document and tells you why. To edit a document, you can also double-click its row or press F2.
 - **Delete** removes the selected documents after you confirm.
 - **Indexes** lists the collection's indexes. **Create index…** takes a name, an expression such as `LOWER($.email)` and whether to refuse duplicate values. **Drop index…** drops any index except `_id`.
 - Right-click a database for **Create collection…**, and a collection for **Rename collection…** and **Drop collection…**.
@@ -149,7 +153,7 @@ A read-only database shows its settings, but you can't change them, run a checkp
 
 ## Read system collections
 
-Double-click a collection under **System collections**, such as `$cols`, `$indexes` or `$database`, to read it in a read-only tab of up to 1,000 rows. Some take a parameter:
+Double-click a collection under **System collections**, such as `$cols`, `$indexes` or `$database`, to read it in a read-only tab of up to 1,000 rows. Some take a parameter. Type it above the rows, then choose **Load documents** or press Enter:
 
 - `$query` takes a SELECT and shows its result.
 - `$file` takes the full path of a `.json` or `.csv` file and shows its contents.

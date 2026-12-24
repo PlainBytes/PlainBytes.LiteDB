@@ -56,8 +56,8 @@ public sealed class RebuildDialogTests : IAsyncLifetime
             Find<Button>(dialog, "RebuildButton").Classes.Should().Contain("primary");
             Find<Button>(dialog, "CancelButton").Content.Should().Be("Cancel");
             Find<TextBlock>(dialog, "ErrorText").IsVisible.Should().BeFalse();
-            Find<TextBlock>(dialog, "BusyText").IsVisible.Should().BeFalse();
-            dialog.GetVisualDescendants().OfType<Border>().Should().Contain(border => border.Classes.Contains("dialog"));
+            Find<TextBlock>(dialog, "BusyText").IsEffectivelyVisible.Should().BeFalse();
+            dialog.Classes.Should().Contain("dialog");
         }
         finally
         {
@@ -108,7 +108,7 @@ public sealed class RebuildDialogTests : IAsyncLifetime
             await viewModel.RebuildCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
 
-            var error = Find<TextBlock>(dialog, "ErrorText");
+            var error = Find<TextBlock>(dialog, "ConfirmPasswordErrorText");
             error.IsEffectivelyVisible.Should().BeTrue();
             error.Text.Should().Be(RebuildViewModel.PasswordMismatchMessage);
             error.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("SignalFailBrush")!).Color);
@@ -174,7 +174,7 @@ public sealed class RebuildDialogTests : IAsyncLifetime
             await rebuild;
             Dispatcher.UIThread.RunJobs();
 
-            Find<TextBlock>(dialog, "BusyText").IsVisible.Should().BeFalse();
+            Find<TextBlock>(dialog, "BusyText").IsEffectivelyVisible.Should().BeFalse();
             var result = Find<TextBlock>(dialog, "ResultText");
             result.IsEffectivelyVisible.Should().BeTrue();
             result.Text.Should().Be("The database was rebuilt.");

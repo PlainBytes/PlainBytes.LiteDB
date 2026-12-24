@@ -8,4 +8,6 @@ public sealed class CollectionNodeViewModel(SidebarNode node) : SidebarItemViewM
     public override SidebarNode Node { get; } = node;
 
     public string Name => Node.Collection ?? string.Empty;
+
+    public override string AccessibleName => Name;
 }

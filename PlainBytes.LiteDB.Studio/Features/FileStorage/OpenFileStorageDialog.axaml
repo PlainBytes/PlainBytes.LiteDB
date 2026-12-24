@@ -1,50 +1,43 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
         xmlns:fs="using:PlainBytes.LiteDB.Studio.Features.FileStorage"
         x:Class="PlainBytes.LiteDB.Studio.Features.FileStorage.OpenFileStorageDialog"
         x:DataType="fs:OpenFileStorageViewModel"
+        Classes="dialog"
         Title="Open file storage"
         Icon="/Assets/app-icon.png"
-        Width="480"
-        SizeToContent="Height"
-        CanResize="False"
-        ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
+        AutomationProperties.HelpText="">
+    <!-- No help text, as the theme would read out the labels and hints on their own. -->
     <Window.Styles>
         <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/FileStorage/FileStorageStyles.axaml" />
     </Window.Styles>
 
-    <Border Classes="dialog">
-        <DockPanel>
-            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Space2}">
-                <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
-                <Button x:Name="OpenButton"
-                        Classes="primary"
-                        Content="Open file storage"
-                        Command="{Binding OpenCommand}"
-                        IsDefault="True" />
-            </StackPanel>
-
-            <StackPanel Spacing="{DynamicResource Space4}" Margin="{DynamicResource DialogSectionMargin}">
-                <StackPanel Classes="field">
+    <Grid RowDefinitions="*,Auto">
+        <controls:DialogBody>
+            <StackPanel Spacing="{DynamicResource Space4}">
+                <!-- Not a field, which would name the list's first row. -->
+                <StackPanel Spacing="{DynamicResource Space1}">
                     <TextBlock Classes="label" Text="File storages" />
-                    <TextBlock x:Name="LoadingText"
-                               Classes="hint"
-                               Text="{x:Static fs:OpenFileStorageViewModel.LoadingText}"
-                               IsVisible="{Binding IsLoading}" />
-                    <TextBlock x:Name="LoadErrorText"
-                               Classes="error"
-                               Text="{Binding LoadError}"
-                               IsVisible="{Binding HasLoadError}" />
+                    <controls:WaitLine IsVisible="{Binding IsLoading}">
+                        <TextBlock x:Name="LoadingText" Classes="hint" Text="{x:Static fs:OpenFileStorageViewModel.LoadingText}" />
+                    </controls:WaitLine>
+                    <TextBlock x:Name="LoadErrorText" Classes="error" Text="{Binding LoadError}" />
                     <TextBlock x:Name="NoStoragesText"
                                Classes="hint"
                                Text="This database has no file storage yet. Enter a prefix to open a new one; it is saved with the first upload."
                                IsVisible="{Binding HasNoStorages}" />
                     <ListBox x:Name="StorageList"
-                             Classes="storages"
+                             Classes="storages two-line"
+                             AutomationProperties.Name="File storages"
                              ItemsSource="{Binding Storages}"
                              SelectedItem="{Binding SelectedStorage}"
                              IsVisible="{Binding !!Storages.Count}">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem" x:DataType="fs:FileStorageName">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                            </Style>
+                        </ListBox.Styles>
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="fs:FileStorageName">
                                 <StackPanel>
@@ -57,19 +50,28 @@
                 </StackPanel>
 
                 <StackPanel Classes="field">
-                    <TextBlock Classes="label" Text="Prefix" />
-                    <TextBox x:Name="PrefixBox" Classes="code" Text="{Binding Prefix}" />
-                    <TextBlock Classes="hint" Text="Leave it empty for the default storage. Letters, digits, _ and $." />
-                    <TextBlock x:Name="PrefixErrorText"
-                               Classes="error"
-                               Text="{Binding PrefixError}"
-                               IsVisible="{Binding HasPrefixError}" />
+                    <Label>Prefix</Label>
+                    <TextBox x:Name="PrefixBox" Classes="mono" Text="{Binding Prefix}" />
+                    <!-- Its own IsVisible keeps the rule readable beside an error. -->
+                    <TextBlock x:Name="PrefixHintText"
+                               Classes="hint"
+                               IsVisible="True"
+                               Text="Leave it empty for the default storage. Letters, digits, _ and $." />
+                    <TextBlock x:Name="PrefixErrorText" Classes="error" Text="{Binding PrefixError}" />
                     <TextBlock x:Name="CollectionsText"
                                Classes="mono"
                                Text="{Binding CollectionsText}"
                                IsVisible="{Binding !HasPrefixError}" />
                 </StackPanel>
             </StackPanel>
-        </DockPanel>
-    </Border>
+        </controls:DialogBody>
+        <StackPanel Grid.Row="1" Classes="actions">
+            <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+            <Button x:Name="OpenButton"
+                    Classes="primary"
+                    Content="Open file storage"
+                    Command="{Binding OpenCommand}"
+                    IsDefault="True" />
+        </StackPanel>
+    </Grid>
 </Window>

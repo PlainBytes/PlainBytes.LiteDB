@@ -20,7 +20,7 @@ public sealed partial class JsonEditorViewModel : ObservableObject
     /// Writes the document, on the UI thread. Returns null when it is written, or why it was refused
     /// in words. An exception it throws shows as the reason too.
     /// </param>
-    /// <param name="hint">A line over the editor, or null.</param>
+    /// <param name="hint">A line under the editor, or null.</param>
     public JsonEditorViewModel(string title, string actionText, string text, Func<BsonDocument, Task<string?>> save, string? hint = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(title);
@@ -49,10 +49,7 @@ public sealed partial class JsonEditorViewModel : ObservableObject
 
     /// <summary>Why the last save was refused, in words, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
     public partial string? Error { get; private set; }
-
-    public bool HasError => Error is not null;
 
     /// <summary>True while the save runs; the dialog stays open until it ends.</summary>
     [ObservableProperty]

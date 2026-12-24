@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
@@ -10,6 +11,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
 using AvaloniaEdit.CodeCompletion;
+using PlainBytes.LiteDB.Studio.Controls;
 using PlainBytes.LiteDB.Studio.Features.SqlEditor;
 
 namespace PlainBytes.LiteDB.Studio.Tests.Shell.Gallery;
@@ -260,9 +262,9 @@ public sealed class ControlGallery
     {
         foreach (var control in controls.ToList())
         {
-            // A pointer over a menu item selects it, and Fluent draws a menu bar item's hover
-            // from :selected, so the item is selected as well.
-            if (control is MenuItem item && pseudoClass == ":pointerover")
+            // A pointer over a menu item selects it, and its hover look comes from :selected, so
+            // the item is selected as well.
+            if (control is MenuItem item)
             {
                 item.IsSelected = on;
             }
@@ -273,9 +275,27 @@ public sealed class ControlGallery
             foreach (var part in parts)
             {
                 ((IPseudoClasses)part.Classes).Set(pseudoClass, on);
+                if (pseudoClass == ":pressed" && HasNoPressedLook(control))
+                {
+                    ((IPseudoClasses)part.Classes).Set(":pointerover", on);
+                }
             }
         }
     }
+
+    // The controls whose PlainBytesTheme theme has a :pointerover rule and none for :pressed, by
+    // design: a press keeps the hover look, so only a press under the pointer has a look to check.
+    // Rows, menu items, tabs and the options of a segmented switch have none either. What the
+    // Studio styles itself, such as the grid's rows and headers, takes :pressed alone, as Space
+    // held on a focused control does.
+    private static bool HasNoPressedLook(Control control) => control switch
+    {
+        RadioButton => true,
+        ToggleButton toggle => toggle.Classes.Contains("icon"),
+        Button or TextBox or ComboBox or AutoCompleteBox => true,
+        ListBoxItem or TreeViewItem or MenuItem => true,
+        _ => false,
+    };
 
     private IEnumerable<T> Placed<T>() where T : Control =>
         _subjects.SelectMany(subject => subject.GetSelfAndVisualDescendants()).OfType<T>().Where(c => c.TemplatedParent is null);
@@ -285,10 +305,10 @@ public sealed class ControlGallery
     {
         // Accent's rules are the accent keys and the frame's pixels: none of these is a subject.
         Show("PrimaryButton", new Button { Content = "Run", Classes = { "primary" } });
-        Show("CheckedToggle", new ToggleButton { Content = "Wrap", IsChecked = true });
+        Show("CheckedToggle", new ToggleButton { Content = "H", Classes = { "icon" }, IsChecked = true });
         Show("CheckedBox", new CheckBox { Content = "Indent", IsChecked = true });
         Show("CheckedRadio", new RadioButton { Content = "Grid", GroupName = "accent", IsChecked = true });
-        Show("Segments", Segments("accent-segment"));
+        Show("Segments", Segments());
         var focused = new TextBox { Text = "selected text", Width = 180 };
         Show("FocusedTextBox", focused);
         Show("ComboBox", new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, SelectedIndex = 0, Width = 160 });
@@ -308,20 +328,24 @@ public sealed class ControlGallery
     {
         Add("SecondaryButton", new Button { Content = "Refresh" });
         Add("PrimaryButton", new Button { Content = "Run", Classes = { "primary" } });
-        Add("DisabledSecondary", new Button { Content = "Delete", IsEnabled = false });
+        Add("DangerButton", new Button { Content = "Delete", Classes = { "danger" } });
+        Add("DisabledSecondary", new Button { Content = "Previous", IsEnabled = false });
         Add("DisabledPrimary", new Button { Content = "Save", Classes = { "primary" }, IsEnabled = false });
+        Add("DisabledDanger", new Button { Content = "Drop index", Classes = { "danger" }, IsEnabled = false });
         Add("IconButton", new Button { Content = "x", Classes = { "icon" } });
         Add("DisabledIconButton", new Button { Content = "x", Classes = { "icon" }, IsEnabled = false });
         Add("PressedIconToggle", new ToggleButton { Content = "H", Classes = { "icon" }, IsChecked = true });
-        Add("ToggleButton", new ToggleButton { Content = "Wrap" });
-        Add("CheckedToggle", new ToggleButton { Content = "History", IsChecked = true });
-        Add("Segments", Segments("buttons-segment"));
+        Add("IconToggle", new ToggleButton { Content = "W", Classes = { "icon" } });
+        Add("SmallIconButton", new Button { Content = "x", Classes = { "icon", "s" } });
+        Add("SmallPressedIconToggle", new ToggleButton { Content = "H", Classes = { "icon", "s" }, IsChecked = true });
+        Add("Segments", Segments());
+        Add("DisabledSegments", Segments(enabled: false));
         Add("TextBox", new TextBox { Text = "customers", Width = 160 });
         Add("ComboBox", new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, SelectedIndex = 0, Width = 160 });
         Add("AutoCompleteBox", new AutoCompleteBox { ItemsSource = new[] { "en-US", "hu-HU" }, Width = 160 });
         Add("DisabledComboBox", new ComboBox { ItemsSource = new[] { "Shared", "Direct" }, SelectedIndex = 0, Width = 160, IsEnabled = false });
         // Inputs hover too: their edge turns muted ink.
-        AddPointerStages(() => Placed<Control>().Where(c => c is Button and not CheckBox or TextBox or ComboBox or AutoCompleteBox));
+        AddPointerStages(() => Placed<Control>().Where(c => c is Button and not CheckBox or TextBox or ComboBox or AutoCompleteBox or TabStripItem));
     }
 
     private void AddChoices()
@@ -354,7 +378,7 @@ public sealed class ControlGallery
         Add("TreeView", tree);
         var grid = DataGridOf(selected: 1, sorted: true);
         Add("DataGrid", grid);
-        Add("TabStrip", new TabStrip { ItemsSource = new[] { "Query 1", "customers" }, SelectedIndex = 0 });
+        Add("TabStrip", new TabStrip { Items = { ClosableTab("Query 1"), ClosableTab("customers") }, SelectedIndex = 0 });
         var file = new MenuItem
         {
             Header = "File",
@@ -362,10 +386,10 @@ public sealed class ControlGallery
         };
         Add("Menu", new Menu { ItemsSource = new[] { file } });
 
-        // The tabs have no hover rule: only the items of lists, the tree, the grid and the menu bar,
-        // and the grid's column headers, hover.
+        // The items of lists, the tree, the grid, the tab strip and the menu bar, and the grid's
+        // column headers, hover.
         AddPointerStages(() => _subjects.SelectMany(s => s.GetVisualDescendants()).OfType<Control>()
-            .Where(c => c is ListBoxItem and not TabStripItem or TreeViewItem or DataGridRow or DataGridColumnHeader || c is MenuItem { Parent: Menu }));
+            .Where(c => c is ListBoxItem or TreeViewItem or DataGridRow or DataGridColumnHeader || c is MenuItem { Parent: Menu }));
 
         // The selected items while their list has focus, which Fluent draws apart from unfocused.
         Stage("list-focus").Opens(() => Container(list, 1).FirstOrDefault()?.Focus(), () => { });
@@ -398,6 +422,25 @@ public sealed class ControlGallery
         AddCompletion(Stage("completion"));
     }
 
+    // A tab with a close button, as DocumentHostView builds its own.
+    private static TabStripItem ClosableTab(string title) => new()
+    {
+        Content = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Children =
+            {
+                new TextBlock { Text = title },
+                new Button
+                {
+                    Classes = { "close" },
+                    [AutomationProperties.NameProperty] = $"Close {title}",
+                    Content = new PathIcon { Data = Geometry.Parse("M0 0M24 24M12 10.94L6 4.94L4.94 6L10.94 12L4.94 18L6 19.06L12 13.06L18 19.06L19.06 18L13.06 12L19.06 6L18 4.94L12 10.94Z") },
+                },
+            },
+        },
+    };
+
     private static IEnumerable<Control> Container(ItemsControl items, int index) =>
         items.ContainerFromIndex(index) is { } container ? [container] : [];
 
@@ -406,8 +449,7 @@ public sealed class ControlGallery
     // while a menu is open, and the other two close when focus moves elsewhere.
     private void AddPopups()
     {
-        // Fluent fades a tooltip in, so the stage settles until it is opaque.
-        var tip = Stage("tooltip", settleFrames: 60);
+        var tip = Stage("tooltip");
         var tipped = new Button { Content = "Tip", [ToolTip.TipProperty] = "Close tab" };
         Show("ToolTipTarget", tipped);
         tip.Opens(() => ToolTip.SetIsOpen(tipped, true), () => ToolTip.SetIsOpen(tipped, false));
@@ -740,14 +782,11 @@ public sealed class ControlGallery
         Source = new Uri("avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml"),
     };
 
-    private static StackPanel Segments(string group) => new()
+    private static SegmentedSwitch Segments(bool enabled = true) => new()
     {
-        Orientation = Orientation.Horizontal,
-        Children =
-        {
-            new RadioButton { Content = "Grid", GroupName = group, IsChecked = true, Classes = { "segment" } },
-            new RadioButton { Content = "JSON", GroupName = group, Classes = { "segment" } },
-        },
+        Value = "Grid",
+        IsEnabled = enabled,
+        Items = { new TabStripItem { Content = "Grid", Tag = "Grid" }, new TabStripItem { Content = "JSON", Tag = "JSON" } },
     };
 
     // A sorted grid sorts its name column once it shows, as a click on the header does: the rows

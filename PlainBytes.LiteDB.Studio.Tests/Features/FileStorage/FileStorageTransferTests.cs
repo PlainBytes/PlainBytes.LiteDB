@@ -111,7 +111,8 @@ public sealed class FileStorageTransferTests : IDisposable
             texts.Distinct().Should().HaveCountGreaterThanOrEqualTo(2);
             tab.Toolbar.UploadCommand.CanExecute(null).Should().BeFalse();
 
-            // The progress shows in words under the list, with its numbers in mono and no spinner.
+            // The progress shows in words under the list, with its numbers in mono, beside a
+            // spinner and without a progress bar.
             var view = window.GetVisualDescendants().OfType<FileStorageView>().Single();
             var progress = view.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "ProgressText");
             progress.IsEffectivelyVisible.Should().BeTrue();
@@ -122,6 +123,7 @@ public sealed class FileStorageTransferTests : IDisposable
             runs.Where(run => run.Classes.Contains("mono")).Should().OnlyContain(run => Equals(run.FontFamily, mono));
             runs.Should().Contain(run => !run.Classes.Contains("mono") && !Equals(run.FontFamily, mono));
             view.GetVisualDescendants().OfType<ProgressBar>().Should().BeEmpty();
+            await Waits.SpinnerAsync(view, "Uploading big.bin: 16.0 MB of 32.0 MB (50%)");
 
             source.Open();
             await upload;
@@ -130,6 +132,7 @@ public sealed class FileStorageTransferTests : IDisposable
             texts.Should().Contain("Uploading big.bin: 32.0 MB of 32.0 MB (100%)");
             tab.Files.Should().ContainSingle().Which.Length.Should().Be(32 * MiB);
             progress.IsEffectivelyVisible.Should().BeFalse();
+            Waits.Spinners(view).Should().BeEmpty();
         }
         finally
         {

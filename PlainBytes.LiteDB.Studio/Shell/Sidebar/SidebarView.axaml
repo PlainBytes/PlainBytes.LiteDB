@@ -4,38 +4,46 @@
              x:Class="PlainBytes.LiteDB.Studio.Shell.Sidebar.SidebarView"
              x:DataType="sidebar:SidebarViewModel">
     <DockPanel>
-        <Border x:Name="PanelHeader" Classes="panel-header" DockPanel.Dock="Top">
-            <TextBlock Text="{Binding Header}" />
-        </Border>
-        <TreeView x:Name="Tree"
-                  ItemsSource="{Binding Databases}"
-                  SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
-            <TreeView.Styles>
-                <Style Selector="TreeViewItem" x:DataType="sidebar:SidebarItemViewModel">
-                    <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-                </Style>
-            </TreeView.Styles>
-            <TreeView.DataTemplates>
-                <TreeDataTemplate DataType="sidebar:DatabaseNodeViewModel"
-                                  x:DataType="sidebar:DatabaseNodeViewModel"
-                                  ItemsSource="{Binding Children}">
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="{StaticResource Space2}"
-                                Background="Transparent"
-                                ToolTip.Tip="{Binding Path}">
-                        <TextBlock Text="{Binding Name}" />
-                        <TextBlock Classes="muted" Text="{Binding Marker}" IsVisible="{Binding HasMarker}" />
-                    </StackPanel>
-                </TreeDataTemplate>
-                <TreeDataTemplate DataType="sidebar:GroupNodeViewModel"
-                                  x:DataType="sidebar:GroupNodeViewModel"
-                                  ItemsSource="{Binding Items}">
-                    <TextBlock Classes="label muted" Text="{Binding Header}" />
-                </TreeDataTemplate>
-                <DataTemplate DataType="sidebar:CollectionNodeViewModel" x:DataType="sidebar:CollectionNodeViewModel">
-                    <TextBlock Text="{Binding Name}" />
-                </DataTemplate>
-            </TreeView.DataTemplates>
-        </TreeView>
+        <HeaderedContentControl Classes="pane-header" DockPanel.Dock="Top" Header="{Binding Header}" />
+        <Panel>
+            <TreeView x:Name="Tree"
+                      AutomationProperties.Name="{Binding Header}"
+                      ItemsSource="{Binding Databases}"
+                      SelectedItem="{Binding SelectedItem, Mode=TwoWay}">
+                <TreeView.Styles>
+                    <Style Selector="TreeViewItem" x:DataType="sidebar:SidebarItemViewModel">
+                        <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                        <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                    </Style>
+                </TreeView.Styles>
+                <TreeView.DataTemplates>
+                    <TreeDataTemplate DataType="sidebar:DatabaseNodeViewModel"
+                                      x:DataType="sidebar:DatabaseNodeViewModel"
+                                      ItemsSource="{Binding Children}">
+                        <Grid Classes="row" ColumnDefinitions="Auto,*,Auto" ToolTip.Tip="{Binding Path}">
+                            <TextBlock Text="{Binding Name}" />
+                            <TextBlock Classes="facts" Text="{Binding Marker}" IsVisible="{Binding HasMarker}" />
+                        </Grid>
+                    </TreeDataTemplate>
+                    <TreeDataTemplate DataType="sidebar:GroupNodeViewModel"
+                                      x:DataType="sidebar:GroupNodeViewModel"
+                                      ItemsSource="{Binding Items}">
+                        <Grid Classes="row" ColumnDefinitions="Auto,*">
+                            <TextBlock Classes="muted" Text="{Binding Header}" />
+                        </Grid>
+                    </TreeDataTemplate>
+                    <DataTemplate DataType="sidebar:CollectionNodeViewModel" x:DataType="sidebar:CollectionNodeViewModel">
+                        <Grid Classes="row" ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding Name}">
+                            <TextBlock Text="{Binding Name}" />
+                        </Grid>
+                    </DataTemplate>
+                </TreeView.DataTemplates>
+            </TreeView>
+            <StackPanel x:Name="NoDatabases" Classes="empty" IsVisible="{Binding !Databases.Count}">
+                <PathIcon Data="M0 0M24 24M4 4H20V10H4ZM5.5 5.5V8.5H18.5V5.5ZM4 14H20V20H4ZM5.5 15.5V18.5H18.5V15.5Z" />
+                <TextBlock Classes="title" AutomationProperties.HeadingLevel="2" Text="No open databases" />
+                <TextBlock Text="Open one from the File menu." />
+            </StackPanel>
+        </Panel>
     </DockPanel>
 </UserControl>

@@ -40,7 +40,13 @@ public sealed partial class DocumentResultsViewModel : ObservableObject
     /// <summary>The key that leads the inferred columns when any document has it.</summary>
     public const string IdColumn = "_id";
 
+    /// <summary>The <see cref="Caption"/> an owner sets while it reads, to show the wait beside a spinner.</summary>
+    public const string LoadingText = "Loading…";
+
     private List<BsonValue> _values = [];
+
+    /// <summary>Whether the values come from <see cref="Show"/>, not from before the first one or after <see cref="Clear"/>.</summary>
+    private bool _isShown;
     private IReadOnlyList<BsonValue> _selectedValues = [];
     private IReadOnlyList<int> _selectedIndexes = [];
 
@@ -78,8 +84,28 @@ public sealed partial class DocumentResultsViewModel : ObservableObject
     /// shows the count. <see cref="Show"/> sets it.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CountText))]
+    [NotifyPropertyChangedFor(nameof(CountText), nameof(SaysLoading))]
     public partial string? Caption { get; set; }
+
+    /// <summary>Whether the owner reads new values, so that there are none yet says nothing.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SaysLoading), nameof(ShowsEmpty))]
+    public partial bool IsLoading { get; set; }
+
+    /// <summary>Whether the caption is <see cref="LoadingText"/> during a read.</summary>
+    public bool SaysLoading => IsLoading && Caption == LoadingText;
+
+    /// <summary>Whether the owner shows an error, which then says more than that there are no values.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsEmpty))]
+    public partial bool HasError { get; set; }
+
+    /// <summary>Whether a result without values shows, with <see cref="CountText"/> as its title.</summary>
+    public bool ShowsEmpty => _isShown && !IsLoading && !HasError && Count == 0;
+
+    /// <summary>One sentence on why a result has no values or what to do then, or null.</summary>
+    [ObservableProperty]
+    public partial string? EmptyText { get; set; }
 
     /// <summary>The <see cref="Caption"/>, or the count in words, such as "100 documents" or "1 value".</summary>
     public string CountText => Caption ?? Count switch
@@ -93,31 +119,11 @@ public sealed partial class DocumentResultsViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsGridMode), nameof(IsJsonMode))]
     public partial DocumentResultsMode Mode { get; set; }
 
-    /// <summary>Whether the grid shows. Setting it true switches to the grid.</summary>
-    public bool IsGridMode
-    {
-        get => Mode == DocumentResultsMode.Grid;
-        set
-        {
-            if (value)
-            {
-                Mode = DocumentResultsMode.Grid;
-            }
-        }
-    }
+    /// <summary>Whether the grid shows.</summary>
+    public bool IsGridMode => Mode == DocumentResultsMode.Grid;
 
-    /// <summary>Whether the JSON shows. Setting it true switches to JSON.</summary>
-    public bool IsJsonMode
-    {
-        get => Mode == DocumentResultsMode.Json;
-        set
-        {
-            if (value)
-            {
-                Mode = DocumentResultsMode.Json;
-            }
-        }
-    }
+    /// <summary>Whether the JSON shows.</summary>
+    public bool IsJsonMode => Mode == DocumentResultsMode.Json;
 
     /// <summary>
     /// Whether the view only shows. When false, a double-click or F2 on a row raises
@@ -174,11 +180,16 @@ public sealed partial class DocumentResultsViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(values);
 
+        _isShown = true;
         ShowCore(values.Select(value => value ?? BsonValue.Null).ToList(), columns, caption, []);
     }
 
-    /// <summary>Shows nothing.</summary>
-    public void Clear() => Show([]);
+    /// <summary>Shows nothing, and doesn't call it an empty result.</summary>
+    public void Clear()
+    {
+        _isShown = false;
+        ShowCore([], null, null, []);
+    }
 
     /// <summary>
     /// Replaces the value at <paramref name="index"/>, for example after an edit, keeping the
@@ -360,6 +371,7 @@ public sealed partial class DocumentResultsViewModel : ObservableObject
         OnPropertyChanged(nameof(Values));
         OnPropertyChanged(nameof(Count));
         OnPropertyChanged(nameof(CountText));
+        OnPropertyChanged(nameof(ShowsEmpty));
     }
 
     /// <summary>

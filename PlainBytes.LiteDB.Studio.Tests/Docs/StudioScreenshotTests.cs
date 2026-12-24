@@ -123,7 +123,7 @@ public sealed class StudioScreenshotTests : IDisposable
             await Item(shell, database.Node, DatabaseAdminFeature.PropertiesHeader).ExecuteAsync(null);
             var properties = shell.ActiveDocument.Should().BeOfType<DatabasePropertiesViewModel>().Subject;
             await UiWait.UntilAsync(() => properties.Loaded is not null && !properties.IsBusy);
-            properties.HasError.Should().BeFalse();
+            properties.Error.Should().BeNull();
             Shown<DatabasePropertiesView>(window, properties);
             Capture(window, shell, $"properties-{suffix}", Width, Height);
 
@@ -139,14 +139,14 @@ public sealed class StudioScreenshotTests : IDisposable
             await import.LoadAsync();
             await import.PreviewCommand.ExecuteAsync(null);
             await UiWait.UntilAsync(() => import.HasPreview && !import.IsBusy);
-            import.HasError.Should().BeFalse();
+            import.Error.Should().BeNull();
             dialog.RenderScaling.Should().Be(1);
             Dispatcher.UIThread.RunJobs();
             var content = dialog.Content.Should().BeAssignableTo<Control>().Subject;
             content.IsEffectivelyVisible.Should().BeTrue();
             content.Bounds.Width.Should().BeGreaterThan(0);
             content.Bounds.Height.Should().BeGreaterThan(0);
-            Capture(dialog, shell, $"import-{suffix}", (int)dialog.ClientSize.Width, (int)Math.Round(dialog.ClientSize.Height));
+            CaptureDialog(dialog, shell, $"import-{suffix}");
         }
         finally
         {
@@ -167,13 +167,14 @@ public sealed class StudioScreenshotTests : IDisposable
     }
 
     /// <summary>
-    /// Every registered feature, with a SQL editor that keeps no query history and closes unsaved
-    /// tabs without asking, so the run writes nothing to the user's profile. Opening through
+    /// Every registered feature, with a SQL editor that keeps its query history in the temporary
+    /// folder and closes unsaved tabs without asking, so the run writes nothing to the user's
+    /// profile. Opening through
     /// <see cref="MainWindowViewModel.OpenAsync"/> records no recent file: only the open dialog does.
     /// </summary>
-    private static List<IStudioFeature> Features() =>
+    private List<IStudioFeature> Features() =>
         FeatureRegistrations.All
-            .Select(feature => feature is SqlEditorFeature ? new SqlEditorFeature(null, history: null, confirmSave: SqlEditorPrompts.DontSave) : feature)
+            .Select(feature => feature is SqlEditorFeature ? new SqlEditorFeature(null, new QueryHistoryStore(_folder.File("query-history.json")), confirmSave: SqlEditorPrompts.DontSave) : feature)
             .ToList();
 
     /// <summary>Draws the window, checks the frame and saves it as PNG to the temporary folder.</summary>
@@ -188,6 +189,35 @@ public sealed class StudioScreenshotTests : IDisposable
         DistinctColours(frame).Should().BeGreaterThan(1, $"{name} is not blank");
 
         frame.Save(_shots.File($"{name}.png"), PngBitmapEncoderOptions.Default);
+    }
+
+    /// <summary>
+    /// Draws the dialog with its shadow on nothing, as its window is transparent round the panel, and
+    /// saves it as PNG to the temporary folder, so it shows on whatever colour the reader's page has.
+    /// A frame of the window has no transparency, and would show black there.
+    /// </summary>
+    private void CaptureDialog(Window dialog, MainWindowViewModel shell, string name)
+    {
+        Dispatcher.UIThread.RunJobs();
+        shell.ErrorBanner.IsVisible.Should().BeFalse(shell.ErrorBanner.Message);
+
+        var size = PixelSize.FromSize(dialog.ClientSize, 1);
+        using (var picture = new RenderTargetBitmap(size))
+        {
+            picture.Render(dialog);
+            picture.Save(_shots.File($"{name}.png"), PngBitmapEncoderOptions.Default);
+        }
+
+        using var file = File.OpenRead(_shots.File($"{name}.png"));
+        using var saved = WriteableBitmap.Decode(file);
+        saved.PixelSize.Should().Be(size, name);
+        DistinctColours(saved).Should().BeGreaterThan(1, $"{name} is not blank");
+        foreach (var corner in new[] { new PixelPoint(0, 0), new PixelPoint(size.Width - 1, 0), new PixelPoint(0, size.Height - 1), new PixelPoint(size.Width - 1, size.Height - 1) })
+        {
+            Alpha(saved, corner).Should().Be(0, $"{name} is transparent round the panel at {corner}");
+        }
+
+        Alpha(saved, new PixelPoint(size.Width / 2, size.Height / 2)).Should().Be(255, $"the panel of {name} is opaque");
     }
 
     /// <summary>
@@ -277,6 +307,13 @@ public sealed class StudioScreenshotTests : IDisposable
         var spare = list.Bounds.Width - shown;
         pane.ColumnDefinitions[2].Width = new GridLength(Math.Ceiling(pane.ColumnDefinitions[2].ActualWidth + spare));
         Dispatcher.UIThread.RunJobs();
+    }
+
+    private static byte Alpha(WriteableBitmap bitmap, PixelPoint at)
+    {
+        using var buffer = bitmap.Lock();
+        // The fourth byte in both of the formats a PNG decodes to, BGRA and RGBA.
+        return System.Runtime.InteropServices.Marshal.ReadByte(buffer.Address, (at.Y * buffer.RowBytes) + (at.X * 4) + 3);
     }
 
     private static int DistinctColours(WriteableBitmap bitmap)

@@ -32,6 +32,9 @@ public sealed class QueryHistoryItem
     /// <summary>Its first line with text, trimmed, with <c>…</c> when more lines follow.</summary>
     public string FirstLine { get; }
 
+    /// <summary>What a screen reader calls the row: its time, that it failed, and its first line.</summary>
+    public string AccessibleName => Failed ? $"{TimeText}, {FailedText}, {FirstLine}" : $"{TimeText}, {FirstLine}";
+
     private static string FirstLineOf(string sql)
     {
         var lines = sql.Split('\n').Select(line => line.Trim()).SkipWhile(line => line.Length == 0).ToList();
@@ -94,6 +97,10 @@ public sealed partial class QueryHistoryViewModel : ObservableObject
 
     /// <summary>The queries, newest first.</summary>
     public ObservableCollection<QueryHistoryItem> Entries { get; } = [];
+
+    /// <summary>Whether the history was read and has no query.</summary>
+    [ObservableProperty]
+    public partial bool IsEmpty { get; private set; }
 
     /// <summary>The query Run again and Insert take.</summary>
     [ObservableProperty]
@@ -173,6 +180,8 @@ public sealed partial class QueryHistoryViewModel : ObservableObject
         {
             Entries.Add(new QueryHistoryItem(entry));
         }
+
+        IsEmpty = Entries.Count == 0;
 
         // A run of the newest query again replaces it in the store with a newer entry: that one is the pick then.
         Selected = Entries.FirstOrDefault(item => item.Entry == selected)

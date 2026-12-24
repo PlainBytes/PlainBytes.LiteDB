@@ -9,6 +9,8 @@ public sealed class GroupNodeViewModel(string header, SidebarNodeKind itemKind, 
 {
     public string Header { get; } = header;
 
+    public override string AccessibleName => Header;
+
     /// <summary>A group is not a node features act on.</summary>
     public override SidebarNode? Node => null;
 

@@ -8,41 +8,41 @@
         field and Load documents; one that needs it says so until it first loads. Enter in the field
         loads. The rows show in the shared results view, at most 1,000.
     -->
-    <UserControl.Styles>
-        <StyleInclude Source="avares://PlainBytes.LiteDB.Studio/Features/SystemCollections/SystemCollectionsStyles.axaml" />
-    </UserControl.Styles>
-
     <DockPanel>
         <Border Classes="toolbar" DockPanel.Dock="Top" IsVisible="{Binding HasParameterField}">
-            <Grid x:Name="ParameterBar" Classes="system-parameter" ColumnDefinitions="Auto,*,Auto">
-                <TextBlock Grid.Column="0" Classes="label" Text="{Binding ParameterLabel}" />
-                <TextBox x:Name="ParameterBox"
-                         Grid.Column="1"
-                         Classes="code"
-                         PlaceholderText="{Binding ParameterPlaceholder}"
-                         Text="{Binding ParameterText}" />
-                <Button x:Name="LoadButton"
-                        Grid.Column="2"
-                        Classes="primary"
-                        Content="Load documents"
-                        Command="{Binding LoadCommand}" />
-            </Grid>
+            <StackPanel x:Name="ParameterBar" Classes="field">
+                <Label Content="{Binding ParameterLabel}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Space2}">
+                    <TextBox x:Name="ParameterBox"
+                             Classes="mono"
+                             PlaceholderText="{Binding ParameterPlaceholder}"
+                             Text="{Binding ParameterText}" />
+                    <Button x:Name="LoadButton"
+                            Grid.Column="1"
+                            Classes="primary"
+                            Content="Load documents"
+                            Command="{Binding LoadCommand}" />
+                </Grid>
+                <!-- Its own IsVisible keeps the rule readable beside an error. -->
+                <TextBlock x:Name="ParameterHintText"
+                           Classes="hint"
+                           Text="{Binding ParameterHint}"
+                           IsVisible="{Binding HasParameterHint}" />
+                <TextBlock x:Name="ParameterErrorText" Classes="error" Text="{Binding ParameterError}" />
+            </StackPanel>
         </Border>
-        <TextBlock x:Name="ParameterHintText"
-                   DockPanel.Dock="Top"
-                   Classes="muted system-prompt"
-                   Text="{Binding ParameterHint}"
-                   IsVisible="{Binding HasParameterHint}" />
-        <TextBlock x:Name="PromptText"
-                   DockPanel.Dock="Top"
-                   Classes="muted system-prompt"
-                   Text="{x:Static sys:SystemCollectionViewModel.NeedsParameterText}"
-                   IsVisible="{Binding ShowsPrompt}" />
         <TextBlock x:Name="ErrorText"
                    DockPanel.Dock="Top"
-                   Classes="error system-error"
-                   Text="{Binding Error}"
-                   IsVisible="{Binding HasError}" />
-        <ContentControl x:Name="Results" Content="{Binding Results}" IsVisible="{Binding !ShowsPrompt}" />
+                   Classes="error"
+                   Margin="{DynamicResource ToolbarPadding}"
+                   Text="{Binding GeneralError}" />
+        <Panel>
+            <StackPanel x:Name="Prompt" Classes="empty" IsVisible="{Binding ShowsPrompt}">
+                <PathIcon Data="M0 0M24 24M4 5.25H20V6.75H4ZM4 11.25H15V12.75H4ZM4 17.25H10V18.75H4Z" />
+                <TextBlock x:Name="PromptText" Classes="title" AutomationProperties.HeadingLevel="2" Text="{x:Static sys:SystemCollectionViewModel.NeedsParameterText}" />
+                <TextBlock Text="Type it above, then load the documents." />
+            </StackPanel>
+            <ContentControl x:Name="Results" Content="{Binding Results}" IsVisible="{Binding !ShowsPrompt}" />
+        </Panel>
     </DockPanel>
 </UserControl>

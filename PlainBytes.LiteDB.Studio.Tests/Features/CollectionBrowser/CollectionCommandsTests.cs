@@ -361,7 +361,7 @@ public sealed class CollectionCommandsTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task The_name_dialog_is_a_surface_panel_that_shows_a_refusal_in_signal_fail_and_stays_open()
+    public async Task The_name_dialog_is_a_raised_panel_that_shows_a_refusal_in_signal_fail_and_stays_open()
     {
         var saved = new List<string>();
         var dialogModel = new NameDialogViewModel("Rename collection people", "Rename collection", "people", name =>
@@ -380,9 +380,9 @@ public sealed class CollectionCommandsTests : IDisposable
             Find<Button>(dialog, "SaveButton").Content.Should().Be("Rename collection");
             Find<Button>(dialog, "CancelButton").Content.Should().Be("Cancel");
             Find<TextBlock>(dialog, "ErrorText").IsVisible.Should().BeFalse();
-            var panel = dialog.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("dialog"));
+            var panel = DialogPanel.Of(dialog);
             panel.BorderThickness.Should().Be(new Thickness(1));
-            panel.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("SurfaceBrush")!).Color);
+            panel.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("SurfaceRaisedBrush")!).Color);
             panel.BorderBrush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)Resource("LineBrush")!).Color);
 
             Find<TextBox>(dialog, "NameBox").Text = "my people";

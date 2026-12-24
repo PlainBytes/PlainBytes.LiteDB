@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:PlainBytes.LiteDB.Studio.Controls"
              xmlns:browser="using:PlainBytes.LiteDB.Studio.Features.CollectionBrowser"
              x:Class="PlainBytes.LiteDB.Studio.Features.CollectionBrowser.CollectionBrowserView"
              x:DataType="browser:CollectionBrowserViewModel">
@@ -21,14 +22,16 @@
                 <StackPanel x:Name="EditButtons" Classes="browser-edit">
                     <Button x:Name="InsertButton" Content="Insert" Command="{Binding InsertCommand}" />
                     <Button x:Name="EditButton" Content="Edit" Command="{Binding EditCommand}" />
-                    <Button x:Name="DeleteButton" Content="Delete" Command="{Binding DeleteCommand}" />
+                    <Button x:Name="DeleteButton" Classes="danger" Content="Delete" Command="{Binding DeleteCommand}" />
                 </StackPanel>
                 <StackPanel x:Name="Pager" Classes="browser-pager">
                     <Button x:Name="PreviousButton" Content="Previous" Command="{Binding PreviousCommand}" />
                     <Button x:Name="NextButton" Content="Next" Command="{Binding NextCommand}" />
-                    <TextBlock Classes="muted" Text="Page size" />
+                    <Label Padding="0" Target="{Binding #PageSizeBox}">
+                        <TextBlock Classes="muted" Text="Page size" />
+                    </Label>
                     <ComboBox x:Name="PageSizeBox"
-                              Classes="browser-page-size"
+                              AutomationProperties.Name="Page size"
                               ItemsSource="{x:Static browser:CollectionBrowserViewModel.PageSizes}"
                               SelectedItem="{Binding PageSize}">
                         <ComboBox.ItemTemplate>
@@ -46,46 +49,36 @@
     <DockPanel>
         <Border x:Name="BrowserToolbar" Classes="toolbar" DockPanel.Dock="Top">
             <!--
-                The switch, the filter, the sort and the order buttons share one row when they fit;
-                else the switch keeps the first row and the rest share the second; else each takes
+                The view switch, the filter, the sort and the order switch share one row when they fit;
+                else the view switch keeps the first row and the rest share the second; else each takes
                 a row of its own. The panel picks from the parts' own widths.
             -->
             <browser:BrowserToolbarPanel x:Name="ToolbarPanel"
                                          ColumnSpacing="{StaticResource Space3}"
                                          RowSpacing="{StaticResource Space2}">
-                <StackPanel x:Name="ViewSwitch" Classes="browser-view-switch">
-                    <RadioButton x:Name="DocumentsButton"
-                                 Classes="segment"
-                                 Content="Documents"
-                                 IsChecked="{Binding IsDocumentsShown}" />
-                    <RadioButton x:Name="IndexesButton"
-                                 Classes="segment"
-                                 Content="Indexes"
-                                 IsChecked="{Binding IsIndexesShown}" />
-                </StackPanel>
+                <controls:SegmentedSwitch x:Name="ViewSwitch" AutomationProperties.Name="Collection view" Value="{Binding IsIndexesShown}">
+                    <TabStripItem x:Name="DocumentsOption" Tag="{x:False}">Documents</TabStripItem>
+                    <TabStripItem x:Name="IndexesOption" Tag="{x:True}">Indexes</TabStripItem>
+                </controls:SegmentedSwitch>
                 <TextBox x:Name="FilterBox"
-                         Classes="code browser-expression"
+                         Classes="mono browser-expression"
+                         AutomationProperties.Name="Filter"
                          PlaceholderText="Filter: $.age &gt; 30"
                          Text="{Binding FilterText}"
                          IsVisible="{Binding IsDocumentsShown}" />
                 <TextBox x:Name="SortBox"
-                         Classes="code browser-expression"
+                         Classes="mono browser-expression"
+                         AutomationProperties.Name="Sort"
                          PlaceholderText="Sort: $.name"
                          Text="{Binding SortText}"
                          IsVisible="{Binding IsDocumentsShown}" />
-                <StackPanel x:Name="OrderButtons"
-                            Classes="browser-order"
-                            Orientation="Horizontal"
-                            IsVisible="{Binding IsDocumentsShown}">
-                    <RadioButton x:Name="AscendingButton"
-                                 Classes="segment"
-                                 Content="Ascending"
-                                 IsChecked="{Binding IsAscending}" />
-                    <RadioButton x:Name="DescendingButton"
-                                 Classes="segment"
-                                 Content="Descending"
-                                 IsChecked="{Binding IsDescending}" />
-                </StackPanel>
+                <controls:SegmentedSwitch x:Name="OrderSwitch"
+                                          AutomationProperties.Name="Sort order"
+                                          Value="{Binding IsDescending}"
+                                          IsVisible="{Binding IsDocumentsShown}">
+                    <TabStripItem x:Name="AscendingOption" Tag="{x:False}">Ascending</TabStripItem>
+                    <TabStripItem x:Name="DescendingOption" Tag="{x:True}">Descending</TabStripItem>
+                </controls:SegmentedSwitch>
             </browser:BrowserToolbarPanel>
         </Border>
         <Panel>

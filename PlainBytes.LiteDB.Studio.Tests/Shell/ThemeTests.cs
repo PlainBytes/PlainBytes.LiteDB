@@ -21,6 +21,9 @@ public class ThemeTests
         { "Light", "LineStrongBrush", "#8A8A93" },
         { "Light", "IndigoBrush", "#4F46D8" },
         { "Light", "OnIndigoBrush", "#FFFFFF" },
+        { "Light", "ButtonPrimaryHoverBrush", "#4641BB" },
+        { "Light", "SurfaceHoverBrush", "#F0F0F2" },
+        { "Light", "SurfaceSelectedBrush", "#EBEBF3" },
         { "Light", "SignalFailBrush", "#C03A2B" },
         { "Dark", "SurfaceBrush", "#18181B" },
         { "Dark", "SurfaceSunkenBrush", "#1F1F23" },
@@ -30,6 +33,9 @@ public class ThemeTests
         { "Dark", "LineStrongBrush", "#6C6C75" },
         { "Dark", "IndigoBrush", "#9B95F7" },
         { "Dark", "OnIndigoBrush", "#18181B" },
+        { "Dark", "ButtonPrimaryHoverBrush", "#A6A2F7" },
+        { "Dark", "SurfaceHoverBrush", "#27272C" },
+        { "Dark", "SurfaceSelectedBrush", "#2B2A36" },
         { "Dark", "SignalFailBrush", "#F2826F" },
     };
 
@@ -83,19 +89,18 @@ public class ThemeTests
     [AvaloniaTheory]
     [InlineData("FontSans", "Archivo")]
     [InlineData("FontMono", "JetBrains Mono")]
-    public void Fonts_resolve_to_the_bundled_files(string key, string family)
+    public void Fonts_resolve_to_the_packages_files(string key, string family)
     {
         Application.Current!.TryGetResource(key, null, out var value).Should().BeTrue();
         var fontFamily = value.Should().BeOfType<FontFamily>().Subject;
 
         fontFamily.Key.Should().NotBeNull();
-        fontFamily.Key!.Source.ToString().Should().StartWith("avares://PlainBytes.LiteDB.Studio/Assets/Fonts");
+        fontFamily.Key!.Source.ToString().Should().Contain("avares://PlainBytes.Ui.Avalonia/Assets/Fonts");
         FontManager.Current.TryGetGlyphTypeface(new Typeface(fontFamily), out var glyphTypeface).Should().BeTrue();
         glyphTypeface!.FamilyName.Should().Be(family);
     }
 
-    // Archivo ships 400 to 700; JetBrains Mono ships 400 only, because the upstream static
-    // Medium file has weight class 436, which Avalonia doesn't select for 500.
+    // The package ships Archivo in 400 to 700 and JetBrains Mono in 400 and 500.
     [AvaloniaTheory]
     [InlineData("FontSans", 400, 400)]
     [InlineData("FontSans", 500, 500)]
@@ -103,7 +108,7 @@ public class ThemeTests
     [InlineData("FontSans", 650, 700)]
     [InlineData("FontSans", 700, 700)]
     [InlineData("FontMono", 400, 400)]
-    [InlineData("FontMono", 500, 400)]
+    [InlineData("FontMono", 500, 500)]
     public void Each_token_weight_selects_a_real_face(string key, int weight, int face)
     {
         Application.Current!.TryGetResource(key, null, out var value).Should().BeTrue();

@@ -29,6 +29,9 @@ public sealed record RecentFileItem(ConnectionOptions Options)
     public string Name => Path.GetFileName(Options.Filename);
 
     public string Folder => Path.GetDirectoryName(Options.Filename) ?? string.Empty;
+
+    /// <summary>What a screen reader calls the row.</summary>
+    public string AccessibleName => $"{Name}, {Folder}";
 }
 
 /// <summary>
@@ -95,7 +98,6 @@ public sealed partial class OpenDatabaseViewModel : ObservableObject
     public partial bool ReadOnly { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsDirect), nameof(IsShared))]
     public partial ConnectionType Connection { get; set; } = ConnectionType.Direct;
 
     /// <summary>The collation culture of a new file, such as <c>en-US</c>. Empty uses the default.</summary>
@@ -145,66 +147,22 @@ public sealed partial class OpenDatabaseViewModel : ObservableObject
 
     /// <summary>Why the options can't be used, or null.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ErrorMessage), nameof(HasError))]
+    [NotifyPropertyChangedFor(nameof(ErrorMessage), nameof(FilenameError), nameof(PasswordError), nameof(CollationCultureError), nameof(InitialSizeError), nameof(GeneralError))]
     [NotifyCanExecuteChangedFor(nameof(OpenCommand))]
-    public partial string? ValidationError { get; private set; }
+    private partial FormError? Refusal { get; set; }
 
     /// <summary>Why the last open failed, or null. Cleared when an option changes.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ErrorMessage), nameof(HasError))]
-    public partial string? OpenError { get; private set; }
+    [NotifyPropertyChangedFor(nameof(ErrorMessage), nameof(FilenameError), nameof(PasswordError), nameof(CollationCultureError), nameof(InitialSizeError), nameof(GeneralError))]
+    private partial FormError? OpenFailure { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OpenCommand), nameof(CancelCommand), nameof(BrowseCommand))]
     public partial bool IsBusy { get; private set; }
 
-    public bool IsOpenMode
-    {
-        get => Mode == OpenDatabaseMode.OpenExisting;
-        set
-        {
-            if (value)
-            {
-                Mode = OpenDatabaseMode.OpenExisting;
-            }
-        }
-    }
+    public bool IsOpenMode => Mode == OpenDatabaseMode.OpenExisting;
 
-    public bool IsCreateMode
-    {
-        get => Mode == OpenDatabaseMode.CreateNew;
-        set
-        {
-            if (value)
-            {
-                Mode = OpenDatabaseMode.CreateNew;
-            }
-        }
-    }
-
-    public bool IsDirect
-    {
-        get => Connection == ConnectionType.Direct;
-        set
-        {
-            if (value)
-            {
-                Connection = ConnectionType.Direct;
-            }
-        }
-    }
-
-    public bool IsShared
-    {
-        get => Connection == ConnectionType.Shared;
-        set
-        {
-            if (value)
-            {
-                Connection = ConnectionType.Shared;
-            }
-        }
-    }
+    public bool IsCreateMode => Mode == OpenDatabaseMode.CreateNew;
 
     /// <summary>Upgrade and auto-rebuild write to the file, so they don't apply to a read-only open.</summary>
     public bool CanWrite => !(IsOpenMode && ReadOnly);
@@ -220,9 +178,20 @@ public sealed partial class OpenDatabaseViewModel : ObservableObject
     public string ActionText => IsCreateMode ? "Create" : "Open";
 
     /// <summary>The error to show: the failed open, else why the options can't be used.</summary>
-    public string? ErrorMessage => OpenError ?? ValidationError;
+    public string? ErrorMessage => Problem?.Message;
 
-    public bool HasError => ErrorMessage is not null;
+    public string? FilenameError => Problem.At(nameof(Filename));
+
+    public string? PasswordError => Problem.At(nameof(Password));
+
+    public string? CollationCultureError => Problem.At(nameof(CollationCulture));
+
+    public string? InitialSizeError => Problem.At(nameof(InitialSizeText));
+
+    /// <summary>The error when it is about the whole form, or null.</summary>
+    public string? GeneralError => Problem.At(null);
+
+    private FormError? Problem => OpenFailure ?? Refusal;
 
     /// <summary>Forgets the password. The dialog calls it when it closes, however it closes.</summary>
     public void ClearSecrets() => Password = null;
@@ -248,7 +217,7 @@ public sealed partial class OpenDatabaseViewModel : ObservableObject
     /// opening an existing one, and read-only is left out when creating one.
     /// </summary>
     /// <returns>The options, or null with the reason. Both are null while no file is chosen.</returns>
-    public (ConnectionOptions? Options, string? Error) Validate()
+    public (ConnectionOptions? Options, FormError? Error) Validate()
     {
         var filename = Filename.Trim();
         if (filename.Length == 0)
@@ -263,7 +232,7 @@ public sealed partial class OpenDatabaseViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            return (null, "The file name is not valid.");
+            return (null, new FormError("The file name is not valid.", nameof(Filename)));
         }
 
         var password = string.IsNullOrEmpty(Password) ? null : Password;
@@ -279,7 +248,7 @@ public sealed partial class OpenDatabaseViewModel : ObservableObject
         {
             if (!File.Exists(fullPath))
             {
-                return (null, "The file does not exist. Choose another file, or create a new database.");
+                return (null, new FormError("The file does not exist. Choose another file, or create a new database.", nameof(Filename)));
             }
 
             return ReadOnly
@@ -289,29 +258,29 @@ public sealed partial class OpenDatabaseViewModel : ObservableObject
 
         if (File.Exists(fullPath) || Directory.Exists(fullPath))
         {
-            return (null, "This file already exists. Open it instead, or choose another name.");
+            return (null, new FormError("This file already exists. Open it instead, or choose another name.", nameof(Filename)));
         }
 
         if (!Directory.Exists(Path.GetDirectoryName(fullPath)))
         {
-            return (null, "The folder of this file does not exist.");
+            return (null, new FormError("The folder of this file does not exist.", nameof(Filename)));
         }
 
         var (initialSize, sizeError) = ParseInitialSize();
         if (sizeError is not null)
         {
-            return (null, sizeError);
+            return (null, new FormError(sizeError, nameof(InitialSizeText)));
         }
 
         if (initialSize > 0 && password is not null)
         {
-            return (null, "An initial size cannot be set for an encrypted file. Clear the password or the initial size.");
+            return (null, new FormError("An initial size cannot be set for an encrypted file. Clear the password or the initial size.", nameof(InitialSizeText)));
         }
 
         var (collation, collationError) = BuildCollation();
         if (collationError is not null)
         {
-            return (null, collationError);
+            return (null, new FormError(collationError, nameof(CollationCulture)));
         }
 
         return (options with { Collation = collation, InitialSize = initialSize }, null);
@@ -323,8 +292,8 @@ public sealed partial class OpenDatabaseViewModel : ObservableObject
 
         if (e.PropertyName is { } name && Inputs.Contains(name))
         {
-            OpenError = null;
-            ValidationError = Validate().Error;
+            OpenFailure = null;
+            Refusal = Validate().Error;
             OpenCommand.NotifyCanExecuteChanged();
         }
     }
@@ -348,19 +317,19 @@ public sealed partial class OpenDatabaseViewModel : ObservableObject
         }
 
         IsBusy = true;
-        OpenError = null;
+        OpenFailure = null;
         try
         {
             await _opener.OpenAsync(options);
         }
         catch (DatabaseOpenException ex)
         {
-            OpenError = ex.Message;
+            OpenFailure = new FormError(ex.Message, InputOf(ex.Error));
             return;
         }
         catch (Exception ex)
         {
-            OpenError = $"The database could not be opened. {ex.Message}";
+            OpenFailure = new FormError($"The database could not be opened. {ex.Message}");
             return;
         }
         finally
@@ -398,6 +367,15 @@ public sealed partial class OpenDatabaseViewModel : ObservableObject
             Filename = path;
         }
     }
+
+    /// <summary>The input a failed open is about, or null for the whole form.</summary>
+    private static string? InputOf(DatabaseOpenError error) => error switch
+    {
+        DatabaseOpenError.PasswordRequired or DatabaseOpenError.WrongPassword or DatabaseOpenError.NotEncrypted => nameof(Password),
+        DatabaseOpenError.NotADatabase or DatabaseOpenError.FileNotFound or DatabaseOpenError.FolderNotFound
+            or DatabaseOpenError.AccessDenied or DatabaseOpenError.FileInUse or DatabaseOpenError.AlreadyOpen => nameof(Filename),
+        _ => null,
+    };
 
     private (long Bytes, string? Error) ParseInitialSize()
     {
